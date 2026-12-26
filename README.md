@@ -6,7 +6,7 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 - Responsive account creation and sign-in.
 - Unified Intelligence task routing for engineering, research, sports analytics, markets/probability, creative work, and execution planning.
 - Universal Research Gateway API: authenticated, rate-limited multi-provider search across Brave, Tavily and Exa plus keyless Wikipedia, OpenAlex academic search, and GitHub repository discovery; normalized HTTPS source records, duplicate removal, provider status, and graceful partial failure. Requires one or more server-side provider keys; automatically invoked for explicit current/source-oriented requests in chat and available as a dedicated Research Gateway workspace in AETHER Intelligence. Sources are displayed with provider and freshness metadata; provider keys are optional and remain server-side.
-- Native AETHER Core adapter for a self-hosted OpenAI-compatible model runtime, plus OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
+- Native AETHER Core adapter for a self-hosted OpenAI-compatible model runtime, including a private local Ollama Docker Compose setup, plus optional OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
 - Live model discovery from connected provider accounts. OpenRouter exposes a large multi-vendor model catalog through one API connection.
 - Independent-first inference: Auto select routes only to AETHER Core; external OpenAI/Anthropic/Gemini/OpenRouter connections are optional and require explicit selection. A live model-host probe distinguishes configured from reachable.
 - Per-user API keys encrypted at rest with AES-256-GCM.
