@@ -51,3 +51,25 @@ test("uses the no-key Wikipedia provider for a basic research fallback",async t=
   for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
  }
 });
+
+test("merges results from multiple configured providers",async t=>{
+ const keys=["BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ process.env.BRAVE_SEARCH_API_KEY="test-brave-key";
+ process.env.TAVILY_API_KEY="test-tavily-key";
+ delete process.env.EXA_API_KEY;
+ t.mock.method(globalThis,"fetch",async(url,options)=>{
+  const target=String(url);
+  if(target.includes("api.search.brave.com"))return new Response(JSON.stringify({web:{results:[{title:"Brave source",url:"https://brave.example/story",description:"Brave snippet"}]}}),{status:200,headers:{"Content-Type":"application/json"}});
+  if(target.includes("api.tavily.com"))return new Response(JSON.stringify({results:[{title:"Tavily source",url:"https://tavily.example/story",content:"Tavily snippet"}]}),{status:200,headers:{"Content-Type":"application/json"}});
+  throw new Error("Unexpected search endpoint");
+ });
+ try{
+  const result=await searchResearch({query:"provider integration test",count:4,providers:["brave","tavily"]});
+  assert.deepEqual(result.providersUsed,["brave","tavily"]);
+  assert.deepEqual(result.results.map(item=>item.provider),["brave","tavily"]);
+  assert.equal(result.results[1].snippet,"Tavily snippet");
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
+ }
+});
