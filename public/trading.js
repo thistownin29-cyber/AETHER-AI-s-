@@ -33,3 +33,31 @@ $("#overround-form")?.addEventListener("submit",event=>{event.preventDefault();t
 $("#finance-ai-review")?.addEventListener("click",async event=>{const question=$("#finance-ai-question").value.trim();if(!question){status("finance-ai-status","Enter a question or paste the data you want reviewed.",true);return;}const button=event.currentTarget;button.disabled=true;status("finance-ai-status","AETHER is reviewing the information…");try{if(!window.aetherApi)throw new Error("Sign in to use AETHER analysis.");const proposalContext=state.proposals.length?"\n\nAETHER candidate queue (user-supplied assumptions; not live-verified): "+JSON.stringify(state.proposals.slice(0,30)): "";const prompt="Act as a cautious quantitative research and risk-analysis assistant. Analyze the user's supplied information, state assumptions, distinguish verified data from estimates, show calculations where useful, discuss downside scenarios and uncertainty, and identify missing data. Do not fabricate live prices, odds, sources, or backtest results. Do not give guaranteed-return claims or execute financial/gambling actions. Challenge subjective probabilities, show sensitivity to lower win rates and worse fills, flag stale or missing data, and recommend no action when evidence is insufficient. This is educational analysis, not personalized financial advice.\n\n"+question+proposalContext;const result=await window.aetherApi("/api/chat",{method:"POST",body:JSON.stringify({message:prompt,provider:$("#provider-select")?.value||"auto",model:$("#model-id")?.value.trim()||undefined,mode:"unified"})});const output=$("#finance-ai-result");if(output)output.textContent=result.reply||"No response returned.";status("finance-ai-status","Analysis complete. This is a model-generated assessment; verify data and calculations independently.");}catch(error){status("finance-ai-status",error.message||"Analysis failed.",true);}finally{button.disabled=false;}});
 window.addEventListener("aether:workspace-ready",load);
 document.addEventListener("DOMContentLoaded",load);
+
+let secStatusLoaded=false;
+async function loadSecStatus(){
+ if(secStatusLoaded||!window.aetherApi)return;
+ secStatusLoaded=true;
+ try{
+  const result=await window.aetherApi("/api/finance/sec/status");
+  status("sec-company-status",result.configured?"SEC EDGAR is ready. Enter a US ticker to load official filings.":"SEC connector is built but awaiting server configuration. Set SEC_USER_AGENT in Render to an AETHER identifier plus a monitored contact email.");
+ }catch(error){status("sec-company-status",error.message||"Could not check SEC connector status.",true);}
+}
+function renderSecCompany(data){
+ const summary=$("#sec-company-summary"),list=$("#sec-company-filings");
+ if(summary){summary.replaceChildren();const company=data.company;const heading=element("strong","",company.name+" ("+company.ticker+")");const meta=element("p","muted","CIK "+company.cik+" · "+(company.exchanges.join(", ")||"Exchange not listed")+" · Retrieved "+new Date(data.retrievedAt).toLocaleString());summary.append(heading,meta);}
+ if(list){list.replaceChildren();if(!data.filings.length){list.append(element("p","muted","No recent filing records were returned by SEC EDGAR."));return;}for(const filing of data.filings){const item=element("div","finance-row");const copy=element("div");copy.append(element("strong","",filing.form+" · "+filing.filedAt),element("div","muted",filing.description||"SEC filing"));const link=element("a","text-button","Open official filing ↗");link.href=filing.url;link.target="_blank";link.rel="noopener noreferrer";if(!/^https:\/\/www\\.sec\\.gov\//.test(filing.url)){continue;}item.append(copy,link);list.append(item);}}
+}
+$("#sec-company-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const symbol=$("#sec-company-symbol").value.trim().toUpperCase();
+ const button=event.currentTarget.querySelector('button[type="submit"]');
+ if(!/^[A-Z0-9.-]{1,16}$/.test(symbol)){status("sec-company-status","Enter a valid US ticker symbol.",true);return;}
+ if(!window.aetherApi){status("sec-company-status","Sign in to use SEC EDGAR lookup.",true);return;}
+ button.disabled=true;status("sec-company-status","Retrieving official SEC company and filing data…");
+ try{const data=await window.aetherApi("/api/finance/sec/"+encodeURIComponent(symbol));renderSecCompany(data);status("sec-company-status",data.filings.length+" official SEC filings loaded for "+data.company.ticker+". Data is cached briefly to respect SEC fair-access limits.");}
+ catch(error){status("sec-company-status",error.message||"SEC lookup failed.",true);$("#sec-company-summary")?.replaceChildren();$("#sec-company-filings")?.replaceChildren();}
+ finally{button.disabled=false;}
+});
+window.addEventListener("aether:workspace-ready",loadSecStatus);
+
