@@ -1297,3 +1297,32 @@ footer{color:#77777e;border-color:var(--line)}
 @media(prefers-reduced-motion:reduce){
   #workspace-view .aether-sidebar.chat-sidebar{transition:none!important}
 }
+
+
+/* Model & Tools sheet: final mobile/tablet interaction and stacking fix */
+@media (max-width:1120px){
+  #workspace-view #chat-section .ai-module{display:none!important}
+  body.model-sheet-open #workspace-view #chat-section .ai-module{
+    position:fixed!important;inset:auto 12px calc(12px + env(safe-area-inset-bottom)) 12px!important;
+    z-index:1202!important;display:block!important;width:auto!important;max-width:none!important;
+    max-height:min(78dvh,720px)!important;margin:0!important;overflow-y:auto!important;
+    transform:none!important;visibility:visible!important;pointer-events:auto!important;
+    border-radius:22px!important;background:#1c1c1e!important;
+  }
+  body.model-sheet-open #model-sheet-backdrop{
+    display:block!important;position:fixed!important;inset:0!important;z-index:1201!important;
+    width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;
+    border:0!important;border-radius:0!important;background:rgba(0,0,0,.58)!important;
+    pointer-events:auto!important;touch-action:manipulation!important;
+  }
+  body.model-sheet-open #workspace-view .workspace-head,
+  body.model-sheet-open #workspace-view .workspace-main{pointer-events:none}
+  body.model-sheet-open #workspace-view #chat-section .ai-module,
+  body.model-sheet-open #model-sheet-backdrop{pointer-events:auto}
+}
+@media (min-width:681px) and (max-width:1120px){
+  body.model-sheet-open #workspace-view #chat-section .ai-module{
+    left:50%!important;right:auto!important;bottom:auto!important;top:50%!important;
+    width:min(560px,calc(100vw - 32px))!important;transform:translate(-50%,-50%)!important;
+  }
+}
