@@ -54,11 +54,11 @@ test("rejects invalid backtest periods and price histories",()=>{
 });
 
 test("parses chronological closing prices from a CSV header",()=>{
- const values=parseCloseCsv('Date,Open,Close\\n2025-01-02,10,12\\n2025-01-01,9,11\\n2025-01-03,12,13\\n');
+ const values=parseCloseCsv('Date,Open,Close\n2025-01-02,10,12\n2025-01-01,9,11\n2025-01-03,12,13\n');
  assert.deepEqual(values,[11,12,13]);
 });
 test("rejects malformed or ambiguous price CSV files",()=>{
- assert.throws(()=>parseCloseCsv('Date,Open\\n2025-01-01,1\\n2025-01-02,2'),RangeError);
- assert.throws(()=>parseCloseCsv('Date,Close\\n2025-01-01,10\\n2025-01-01,11'),RangeError);
- assert.throws(()=>parseCloseCsv('Date,Close\\n2025-01-01,not-a-price\\n2025-01-02,11'),RangeError);
+ assert.throws(()=>parseCloseCsv('Date,Open\n2025-01-01,1\n2025-01-02,2'),RangeError);
+ assert.throws(()=>parseCloseCsv('Date,Close\n2025-01-01,10\n2025-01-01,11'),RangeError);
+ assert.throws(()=>parseCloseCsv('Date,Close\n2025-01-01,not-a-price\n2025-01-02,11'),RangeError);
 });
