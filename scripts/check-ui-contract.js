@@ -49,6 +49,10 @@ const trendsMarkers=["navigator.share","createRadialGradient","visibilitychange"
 const missingTrendsMarkers=trendsMarkers.filter(marker=>!workspace.includes(marker));
 const composerMarkers=["resizeComposer();","requestSubmit()"];
 const missingComposerMarkers=composerMarkers.filter(marker=>!app.includes(marker));
+const menuButtonCount=(html.match(/id="sidebar-toggle"/g)||[]).length;
+const chatLayoutMarkers=["width:100%!important","max-width:760px!important","position:static!important",":has(#workspace-view:not(.hidden))"];
+const missingChatLayoutMarkers=chatLayoutMarkers.filter(marker=>!premium.includes(marker));
+
 const deepWorkMarkers=["generateDeepReply","qualityPass","AETHER DEEP WORK MODE","claude-opus-5-6","map(m=>m.content).filter(Boolean).join"]; 
 const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
@@ -56,7 +60,7 @@ const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.include
 const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
-if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length){
+if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||missingChatLayoutMarkers.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(unmatchedRoutes.length)console.error("Frontend calls have no matching backend route:",unmatchedRoutes.join(", "));
@@ -69,7 +73,9 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingTrendsIds.length)console.error("Trends Lab is missing required controls:",missingTrendsIds.join(", "));
  if(missingTrendsMarkers.length)console.error("Trends Lab behavior is missing:",missingTrendsMarkers.join(", "));
  if(missingComposerMarkers.length)console.error("Composer behavior is missing:",missingComposerMarkers.join(", "));
+ if(menuButtonCount!==1)console.error("Expected exactly one sidebar menu button in the workspace header; found:",menuButtonCount);
+ if(missingChatLayoutMarkers.length)console.error("Chat viewport/composer safeguards are missing:",missingChatLayoutMarkers.join(", "));
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, Trends Lab, Coding Studio, and Deep Work checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-width Chat composer, single menu control, Trends Lab, Coding Studio, and Deep Work checks passed.");
