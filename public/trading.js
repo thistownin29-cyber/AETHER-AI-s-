@@ -61,3 +61,39 @@ $("#sec-company-form")?.addEventListener("submit",async event=>{
 });
 window.addEventListener("aether:workspace-ready",loadSecStatus);
 
+let marketStatusLoaded=false;
+async function loadMarketStatus(){
+ if(marketStatusLoaded||!window.aetherApi)return;
+ marketStatusLoaded=true;
+ try{const result=await window.aetherApi("/api/finance/market/status");status("market-live-status",result.configured?"Finnhub is configured. Enter a US stock ticker to request a quote and daily chart.":"Finnhub connector is ready but awaiting FINNHUB_API_KEY in Render. API key stays server-side.");}
+ catch(error){status("market-live-status",error.message||"Could not check market-data provider status.",true);}
+}
+function renderMarketChart(data){
+ const root=$("#market-live-chart");if(!root)return;root.replaceChildren();
+ const values=data.candles.map(item=>item.close),min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+ const points=values.map((value,index)=>{const x=24+(index/(values.length-1))*592;const y=148-((value-min)/span)*120;return x.toFixed(1)+","+y.toFixed(1);}).join(" ");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 640 180");svg.setAttribute("role","img");svg.setAttribute("aria-label",data.symbol+" daily closing prices over "+data.range);
+ const line=document.createElementNS("http://www.w3.org/2000/svg","polyline");line.setAttribute("points",points);line.setAttribute("fill","none");line.setAttribute("stroke","currentColor");line.setAttribute("stroke-width","3");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.append(line);
+ const start=document.createElementNS("http://www.w3.org/2000/svg","text");start.setAttribute("x","24");start.setAttribute("y","172");start.textContent=data.candles[0].time;
+ const end=document.createElementNS("http://www.w3.org/2000/svg","text");end.setAttribute("x","616");end.setAttribute("y","172");end.setAttribute("text-anchor","end");end.textContent=data.candles[data.candles.length-1].time;
+ const high=document.createElementNS("http://www.w3.org/2000/svg","text");high.setAttribute("x","24");high.setAttribute("y","16");high.textContent="High "+max.toFixed(2);
+ const low=document.createElementNS("http://www.w3.org/2000/svg","text");low.setAttribute("x","616");low.setAttribute("y","16");low.setAttribute("text-anchor","end");low.textContent="Low "+min.toFixed(2);
+ svg.append(start,end,high,low);root.append(svg);
+}
+$("#market-live-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const symbol=$("#market-live-symbol").value.trim().toUpperCase(),range=$("#market-live-range").value;
+ const button=event.currentTarget.querySelector('button[type="submit"]');
+ if(!/^[A-Z0-9.-]{1,16}$/.test(symbol)){status("market-live-status","Enter a valid US ticker symbol.",true);return;}
+ if(!window.aetherApi){status("market-live-status","Sign in to use market data.",true);return;}
+ button.disabled=true;status("market-live-status","Requesting on-demand quote and historical daily candles…");
+ try{
+  const [quote,chart]=await Promise.all([window.aetherApi("/api/finance/market/quote/"+encodeURIComponent(symbol)),window.aetherApi("/api/finance/market/candles/"+encodeURIComponent(symbol)+"?range="+encodeURIComponent(range))]);
+  const root=$("#market-live-quote");if(root){root.replaceChildren();const price=element("strong","",quote.symbol+" · "+quote.price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4}));const change=element("p","muted",(quote.change>=0?"+":"")+Number(quote.change||0).toFixed(2)+" ("+(quote.changePercent>=0?"+":"")+Number(quote.changePercent||0).toFixed(2)+"%) · Previous close "+quote.previousClose+" · Retrieved "+new Date(quote.retrievedAt).toLocaleString());root.append(price,change);}
+  renderMarketChart(chart);status("market-live-status",quote.provider+" quote loaded. Daily chart contains "+chart.candles.length+" observations. Cached briefly; this is not a streaming feed.");
+ }catch(error){status("market-live-status",error.message||"Market-data request failed.",true);$("#market-live-quote")?.replaceChildren();$("#market-live-chart")?.replaceChildren();}
+ finally{button.disabled=false;}
+});
+window.addEventListener("aether:workspace-ready",loadMarketStatus);
+
+
