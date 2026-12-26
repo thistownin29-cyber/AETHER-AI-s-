@@ -838,3 +838,24 @@ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-
 @media(max-width:1100px){.coding-workbench{grid-template-columns:180px minmax(0,1fr)}.coding-assistant{grid-column:1/-1;min-height:unset}.coding-assistant .coding-ai-result{max-height:180px}}
 @media(max-width:700px){.coding-heading{align-items:flex-start;flex-direction:column}.coding-heading-actions{width:100%}.coding-heading-actions .button{flex:1}.coding-toolbar{align-items:stretch}.coding-project-select,.coding-project-select select{width:100%;min-width:0}.coding-toolbar-actions{width:100%}.coding-toolbar-actions .button{flex:1}.coding-save-state{width:100%;margin-left:0}.coding-workbench{grid-template-columns:minmax(0,1fr)}.coding-files{min-height:0}.coding-file-list,#code-file-list{grid-template-columns:repeat(2,minmax(0,1fr))}.coding-editor{min-height:470px}.coding-editor-body textarea{min-height:390px;font-size:11px!important}.coding-assistant{grid-column:auto}.coding-preview iframe{height:340px}}
 @media(max-width:420px){#coding-section{padding-left:8px;padding-right:8px}.coding-editor-body{grid-template-columns:32px minmax(0,1fr)}.coding-editor-body pre{padding:12px 5px;font-size:10px}.coding-editor-body textarea{padding:12px 9px!important;font-size:10px!important}.coding-preview iframe{height:280px}}
+/* Final responsive corrections for tablet and compact desktop widths */
+@media (min-width:768px) and (max-width:1120px){
+  #chat-section .chat-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  #chat-section .chat-panel{min-height:620px}
+  #chat-section .ai-module{position:relative;inset:auto;transform:none;max-height:none;width:100%;max-width:100%;display:block}
+  #workspace-view .workspace-main{padding-left:18px;padding-right:18px}
+}
+@media (min-width:1121px){
+  #chat-section .chat-layout{grid-template-columns:minmax(0,1fr) 285px}
+}
+@media(max-width:767px){
+  #coding-section{padding-bottom:90px}
+  #coding-section .coding-editor-body textarea{min-width:0}
+  #coding-section .coding-preview iframe{max-width:100%}
+}
+@media(max-width:360px){
+  #workspace-view .workspace-head{padding-left:8px;padding-right:8px}
+  #workspace-view .workspace-head .icon-button{flex-basis:34px;width:34px;height:34px}
+  #coding-section .coding-file-list,#coding-section #code-file-list{grid-template-columns:minmax(0,1fr)}
+  #coding-section .coding-toolbar-actions .button{padding:8px 7px;font-size:9px}
+}
