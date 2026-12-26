@@ -1,28 +1,38 @@
 # Deploy AETHER AI
 
 ## Railway deployment checklist
-1. Connect the Railway app to your ChatGPT session, then create a project from the GitHub repository `thistownin29-cyber/AETHER-AI-s-` on branch `main`.
-2. Add a PostgreSQL service to the same Railway project.
-3. Configure the web service variables:
+
+1. Connect the Railway project to GitHub and deploy repository `thistownin29-cyber/AETHER-AI-s-` from branch `main`.
+2. Add a PostgreSQL service to the same Railway project. Wait until it is provisioned.
+3. In the web service, add these variables. Generate secrets in a password manager or secure terminal; never paste them into chat or commit them:
    - `NODE_ENV=production`
-   - `PORT` should be supplied by Railway.
-   - `DATABASE_URL` should reference the Railway PostgreSQL service's private connection URL.
-   - `APP_ORIGIN` must be the final public HTTPS origin of the web app (no trailing slash).
-   - `JWT_SECRET` must be a newly generated random secret of at least 32 characters.
-   - `JWT_ISSUER` should be a stable HTTPS issuer identifier for this deployment.
+   - `DATABASE_URL=${{Postgres.DATABASE_URL}}` (use the actual PostgreSQL service name if it is not `Postgres`; choose its private connection URL).
+   - `APP_ORIGIN=https://YOUR-AETHER-DOMAIN` (exact public HTTPS origin, no trailing slash).
+   - `JWT_SECRET`: a new random value of at least 32 characters.
+   - `JWT_ISSUER=https://YOUR-AETHER-DOMAIN`
    - `JWT_AUDIENCE=aether-ai`
-   - `CREDENTIAL_ENCRYPTION_KEY` must be generated with `openssl rand -hex 32` and kept only in Railway variables.
-   - `TRUST_PROXY_HOPS` must match the trusted proxy topology. Verify it against the hosting platform before setting a nonzero value.
-4. Run the SQL files against PostgreSQL in order: `db/schema.sql`, `db/ai-schema.sql`, then `db/jarvis-schema.sql`.
-5. Keep `JARVIS_SCHEDULER_ENABLED=false` until the migration is confirmed. Then set it to `true` to activate scheduled in-app briefings; voice briefings also require `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID`, and `TWILIO_CALLER_ID` as server-side secrets. The global daily call cap defaults to 50 and can be adjusted with `JARVIS_GLOBAL_CALLS_PER_DAY`.
-6. Deploy and wait for `GET /health` to return HTTP 200.
-7. Open the public HTTPS URL, create an account, then connect your own provider API key in the app.
+   - `CREDENTIAL_ENCRYPTION_KEY`: exactly 64 hexadecimal characters, generated with `openssl rand -hex 32`.
+   - `CEO_EMAIL=aethermedia.business@gmail.com`
+   - `CEO_SETUP_TOKEN`: a unique random value of at least 32 characters. Remove it after the CEO account has claimed ownership.
+   - `TRUST_PROXY_HOPS=1` only if the hosting platform's current proxy topology confirms one trusted proxy; otherwise verify the value before changing it from `0`.
+4. In the Railway web service Settings → Deploy, set **Pre-deploy Command** to `npm run migrate`. This runs the ordered, idempotent SQL migrations before the web process starts. It applies `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, and `db/ceo-schema.sql`. A failed migration stops deployment.
+5. Set the health check path to `/health`. Keep `JARVIS_SCHEDULER_ENABLED=false` initially.
+6. Deploy. Confirm the deployment is healthy and `GET /health` returns HTTP 200 with `{"status":"ok","database":"connected"}`.
+7. Open the public HTTPS URL, create the CEO account using the configured email and a strong password, then claim CEO access with the one-time setup token. Remove `CEO_SETUP_TOKEN` from Railway variables immediately afterward and redeploy.
+8. Connect an AI provider using an API key you own. Test a new conversation and reload the page to verify session restoration and saved history.
 
-## Security notes
-- Never put JWT, database, encryption, or provider secrets in GitHub source files.
-- Keep a secure backup of the encryption key. If it is lost, saved provider credentials cannot be decrypted.
-- Do not share provider keys between users. Each account has separate encrypted credentials.
-- Confirm HTTPS and secure cookies before inviting other users.
-- Run a database backup and restore test before production use.
+## Optional JARVIS phone calls
 
-Railway's project connection and environment variables require the owner's account authorization. Do not paste secrets into chat.
+Scheduled in-app briefings and voice calls are separate from the core chat workspace. Keep the scheduler disabled until the migrations and app are verified. In-app scheduled briefings require an enabled schedule, explicit in-app channel consent, and a connected AI provider. Outbound calls additionally require explicit voice consent, a verified destination, and Twilio server-side configuration: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID`, and `TWILIO_CALLER_ID`. Never enable calling without the account owner's explicit authorization. The global daily call cap defaults to 50.
+
+## Security and operating notes
+
+- Never put database, JWT, encryption, CEO setup, Twilio, or provider secrets in GitHub source files or chat.
+- Back up the encryption key securely. If it is lost, stored provider credentials cannot be decrypted.
+- Confirm HTTPS and secure cookies before inviting users.
+- Run and verify a database backup/restore test before production use.
+- AETHER has no fixed daily message cap, but hosting capacity, provider quotas/charges, and short-window anti-abuse limits still apply.
+- This repository does not bypass provider subscriptions or API charges.
+- Full production end-to-end testing, email verification, password reset, MFA, and disaster-recovery testing remain outstanding.
+
+Railway project creation, database provisioning, and secret entry require authorization in the owner's Railway account. Do not share those secrets with anyone.
