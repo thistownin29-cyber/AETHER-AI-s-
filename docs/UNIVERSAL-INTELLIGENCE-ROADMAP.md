@@ -61,7 +61,7 @@ Follow current MCP authorization guidance and OWASP LLM/agent security guidance.
 
 ## Implementation status
 
-- [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration for explicit current/source-oriented prompts, visible clickable citations, and no-fabrication fallback when providers are not configured. See [Research Gateway](RESEARCH-GATEWAY.md).
+- [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration for explicit current/source-oriented prompts, visible clickable citations, and no-fabrication fallback when live providers fail. See [Research Gateway](RESEARCH-GATEWAY.md).
 - [ ] Stage 1 remaining: richer source quality/freshness scoring, direct-source adapters and evaluation.
 
 ## Implementation sequence
