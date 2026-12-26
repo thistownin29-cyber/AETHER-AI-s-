@@ -66,7 +66,19 @@ async function requestProvider(provider,apiKey,model,messages){
  else if(provider==="openrouter"){headers.Authorization="Bearer "+apiKey;body={model,messages};}
  const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const data=await response.json().catch(()=>({}));
- if(!response.ok){const error=data.error?.message||data.message||"The AI provider rejected the request.";throw Object.assign(new Error(error),{status:502});}
+ if(!response.ok){
+  const details=data.error||{},raw=String(details.message||data.message||"The AI provider rejected the request."),code=String(details.code||details.type||data.code||"").toLowerCase(),diagnostic=(code+" "+raw).toLowerCase();
+  if(/insufficient_quota|payment_required|billing|credit balance|out of credits|hard_limit/.test(diagnostic)){
+   throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. If another provider is connected, switch to Auto select."),{status:402});
+  }
+  if(response.status===429){
+   throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or switch to Auto select if another provider is connected."),{status:429});
+  }
+  if(response.status===401||response.status===403){
+   throw Object.assign(new Error(spec.label+" rejected its API key or account permission. Reconnect a valid key in AI Connections."),{status:401});
+  }
+  throw Object.assign(new Error(raw),{status:502});
+ }
  const text=provider==="openai"?data.output?.flatMap(item=>item.type==="message"?(item.content||[]).filter(part=>part.type==="output_text").map(part=>part.text):[]).join("\n"):provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):provider==="openrouter"?data.choices?.[0]?.message?.content:data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
  if(!text)throw Object.assign(new Error("The provider returned an empty response."),{status:502});
  return text;
