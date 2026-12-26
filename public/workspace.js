@@ -99,7 +99,7 @@ $$(".trends-tab").forEach(tab=>tab.addEventListener("click",()=>selectTrendLab(t
 $("#trendsCopyBtn")?.addEventListener("click",async()=>{
  const active=$(".trends-tab.active")?.dataset.lab||"dj",data=trendLabs[active];if(!data)return;
  const summary=data.title+"\n"+data.paragraphs.join("\n\n");
- try{await navigator.clipboard.writeText(summary);$("#trendsStatus").textContent="Lab overview copied.";}
+ try{const favorites=JSON.parse(localStorage.getItem("aether:trends-favorites")||"[]");if(!favorites.includes(active))favorites.push(active);localStorage.setItem("aether:trends-favorites",JSON.stringify(favorites));$("#trendsStatus").textContent=data.title+" saved to finalists.";}
  catch{$("#trendsStatus").textContent="Clipboard unavailable in this browser.";}
 });
 
@@ -137,5 +137,5 @@ $("#trendsDownloadBtn")?.addEventListener("click",()=>{
   }
   if(!reduced)raf=requestAnimationFrame(draw);
  };
- resize();draw();window.addEventListener("resize",()=>{cancelAnimationFrame(raf);resize();draw();},{passive:true});
+ resize();draw();const section=$("#trends-section");if(section){const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")){cancelAnimationFrame(raf);resize();draw();}});observer.observe(section,{attributes:true,attributeFilter:["class"]});}window.addEventListener("resize",()=>{cancelAnimationFrame(raf);resize();draw();},{passive:true});
 })();
