@@ -2,9 +2,9 @@
 
 ## Current capabilities
 
-The Trading & Betting section is an educational, local-only research and simulation workspace.
+The Trading & Betting section is an educational research and simulation workspace. Paper journals remain local to the browser; optional market and SEC data are retrieved server-side from their named providers.
 
-- **Official SEC filings:** look up a US-listed ticker against the SEC company directory and retrieve recent official EDGAR filings (10-K, 10-Q, 8-K and other forms), with links to original filing documents. This is primary-source company disclosure data, not a live quote feed. Requires a declared `SEC_USER_AGENT` contact identity on the server.
+- **Live market quotes and charts:** on-demand US stock quote snapshots and historical daily candles via Finnhub when `FINNHUB_API_KEY` is configured. See the Live US stock quote and chart connector section below.\n- **SEC XBRL fundamentals:** reported company facts with filing provenance when SEC access is configured.\n- **Official SEC filings:** look up a US-listed ticker against the SEC company directory and retrieve recent official EDGAR filings (10-K, 10-Q, 8-K and other forms), with links to original filing documents. This is primary-source company disclosure data, not a live quote feed. Requires a declared `SEC_USER_AGENT` contact identity on the server.
 - **Watchlist:** symbols and user-entered reference prices. These are notes, not live market quotes.
 - **Paper trade journal:** hypothetical long/short entries, manual exit prices, realized price-only P/L, open-position count, win rate, profit factor, and aggregate performance summary.
 - **Position risk sizing:** derives a hypothetical quantity from equity, risk percentage, entry and stop distance. Risk is capped at 5% of the supplied equity per calculation.
