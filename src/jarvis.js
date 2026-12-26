@@ -195,10 +195,14 @@ async function deliverBriefing(job){
   if(globalCalls.rows[0].total>=config.JARVIS_GLOBAL_CALLS_PER_DAY){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  }
  try{
-  const history=await pool.query("SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16",[job.user_id]);
-  const messages=[{role:"system",content:"You are "+(settings.assistant_name||"AETHER")+", preparing a brief daily update. Follow this personality preset: "+(settings.personality||"friendly")+". Preferred tone: "+(settings.tone||"warm")+". Additional user instructions: "+(settings.custom_personality||"none")+". Focus on these categories: "+(settings.categories||[]).join(", ")+". Summarize only themes and unfinished tasks from recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say there are no new workspace updates. Keep it discreet and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
-  const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
-  const spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
+  const reused=await pool.query("SELECT body FROM notification_jobs WHERE user_id=$1 AND category='daily_briefing' AND channel<>$2 AND status='sent' AND created_at>now()-interval '2 hours' ORDER BY created_at DESC LIMIT 1",[job.user_id,job.channel]);
+  let spoken=reused.rows[0]?.body;
+  if(!spoken){
+   const history=await pool.query("SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16",[job.user_id]);
+   const messages=[{role:"system",content:"You are "+(settings.assistant_name||"AETHER")+", preparing a brief daily update. Follow this personality preset: "+(settings.personality||"friendly")+". Preferred tone: "+(settings.tone||"warm")+". Additional user instructions: "+(settings.custom_personality||"none")+". Focus on these categories: "+(settings.categories||[]).join(", ")+". Summarize only themes and unfinished tasks from recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say there are no new workspace updates. Keep it discreet and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
+   const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
+   spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
+  }
   const consentCheck=await pool.query("SELECT enabled,verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel=$2",[job.user_id,job.channel]);
   const jobCheck=await pool.query("SELECT status FROM notification_jobs WHERE id=$1",[job.id]);
   if(!consentCheck.rows[0]?.enabled||(job.channel==="voice"&&!consentCheck.rows[0]?.verified_at)||jobCheck.rows[0]?.status!=="processing"){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
