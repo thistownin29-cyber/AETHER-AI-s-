@@ -2204,3 +2204,11 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 @media(max-width:620px){.vault-bridge{align-items:flex-start;flex-direction:column}.vault-bridge>a{padding-left:50px}}
 @media(prefers-reduced-motion:no-preference){.intelligence-orbit{animation:aether-orbit-glow 7s ease-in-out infinite alternate}@keyframes aether-orbit-glow{from{filter:drop-shadow(0 0 12px rgba(115,242,195,.12))}to{filter:drop-shadow(0 0 26px rgba(141,234,255,.28))}}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Native AETHER Core status */
+.aether-core-card{position:relative;overflow:hidden}
+.aether-core-card:after{content:"";position:absolute;right:-80px;top:-100px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(115,242,195,.13),transparent 68%);pointer-events:none}
+.aether-core-status{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:14px 0;border:1px solid rgba(115,242,195,.2);border-radius:12px;background:rgba(115,242,195,.055);color:#c5f8e7;font-size:12px;line-height:1.5}
+.aether-core-status.error{color:#ffb3c0;border-color:rgba(255,130,155,.25);background:rgba(255,100,130,.06)}
+.aether-core-pulse{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#77869a;box-shadow:0 0 0 4px rgba(120,140,160,.09)}
+.aether-core-status:not(.error) .aether-core-pulse{background:#73f2c3;box-shadow:0 0 0 4px rgba(115,242,195,.1),0 0 16px rgba(115,242,195,.55)}
