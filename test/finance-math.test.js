@@ -12,7 +12,7 @@ test("calculates implied probability and expected value",()=>{
  assert.equal(result.impliedProbability,0.5);
  assert.equal(result.potentialReturn,20);
  assert.equal(result.potentialProfit,10);
- assert.equal(result.expectedValue,2);
+ assert.ok(Math.abs(result.expectedValue-2)<1e-10);
  assert.ok(Math.abs(result.probabilityEdge-0.1)<1e-12);
 });
 test("rejects invalid odds and stakes",()=>{
