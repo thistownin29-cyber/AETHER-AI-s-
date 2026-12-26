@@ -857,3 +857,10 @@ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-
   #coding-section .coding-file-list,#coding-section #code-file-list{grid-template-columns:minmax(0,1fr)}
   #coding-section .coding-toolbar-actions .button{padding:8px 7px;font-size:9px}
 }
+/* Keep desktop navigation in the sidebar; reserve mobile bottom-tab space */
+@media(min-width:768px){.app-nav,.more-menu{display:none!important}}
+@media(max-width:767px){
+  #chat-section .chat-layout{padding:0 12px calc(84px + env(safe-area-inset-bottom))}
+  #chat-section .chat-panel{height:calc(100dvh - 158px);min-height:0;max-height:calc(100dvh - 158px)}
+  #chat-section .composer-wrap{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
