@@ -56,37 +56,6 @@ export async function logout(req,res){
  const token=req.cookies?.[COOKIE];if(token)await pool.query("UPDATE refresh_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE token_hash=$1",[hash(token)]);
  clearCookie(res);res.status(204).end();
 }
-export async function requestPasswordReset(req,res){
- const {email}=req.validatedResetRequest;
- if(!config.RESEND_API_KEY||!config.MAIL_FROM)return res.status(503).json({error:"Email password recovery is not configured yet. Please contact AETHER support."});
- const userResult=await pool.query("SELECT id,email FROM users WHERE email_normalized=lower(trim($1)) AND disabled_at IS NULL",[email]);
- const user=userResult.rows[0];
- if(user){
-  const token=randomBytes(32).toString("base64url"),tokenHash=hash(token),expiresAt=new Date(Date.now()+30*60*1000);
-  await pool.query("UPDATE password_reset_tokens SET used_at=COALESCE(used_at,now()) WHERE user_id=$1 AND used_at IS NULL",[user.id]);
-  await pool.query("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES($1,$2,$3)",[user.id,tokenHash,expiresAt]);
-  const link=config.APP_ORIGIN+"/?reset="+encodeURIComponent(token);
-  const mail=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+config.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:config.MAIL_FROM,to:[user.email],subject:"Reset your AETHER AI password",text:"We received a request to reset your AETHER AI password. Open this link within 30 minutes to choose a new password: "+link+"\n\nIf you did not request this, you can ignore this email.",html:"<p>We received a request to reset your AETHER AI password.</p><p><a href='"+link+"'>Reset your password</a></p><p>This link expires in 30 minutes. If you did not request this, you can ignore this email.</p>"})});
-  if(!mail.ok){await pool.query("UPDATE password_reset_tokens SET used_at=now() WHERE token_hash=$1",[tokenHash]);throw Object.assign(new Error("The reset email could not be sent. Please try again later."),{status:502});}
- }
- res.json({success:true,message:"If an account exists for that email, a password reset link has been sent."});
-}
-export async function completePasswordReset(req,res){
- const {token,password}=req.validatedResetComplete,tokenHash=hash(token),client=await pool.connect();
- try{
-  await client.query("BEGIN");
-  const result=await client.query("SELECT id,user_id FROM password_reset_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() FOR UPDATE",[tokenHash]);
-  const reset=result.rows[0];
-  if(!reset){await client.query("ROLLBACK");return res.status(400).json({error:"This password reset link is invalid, expired, or already used. Request a new one."});}
-  const passwordHash=await argon2.hash(password,{type:argon2.argon2id});
-  await client.query("UPDATE users SET password_hash=$1,updated_at=now() WHERE id=$2 AND disabled_at IS NULL",[passwordHash,reset.user_id]);
-  await client.query("UPDATE refresh_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE user_id=$1",[reset.user_id]);
-  await client.query("UPDATE password_reset_tokens SET used_at=now() WHERE id=$1",[reset.id]);
-  await client.query("UPDATE password_reset_tokens SET used_at=COALESCE(used_at,now()) WHERE user_id=$1 AND id<>$2",[reset.user_id,reset.id]);
-  await client.query("COMMIT");clearCookie(res);
-  res.json({success:true,message:"Password updated. Sign in with your new password."});
- }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
-}
 export async function claimCeo(req,res){
  const supplied=req.body?.setupToken;
  if(!config.CEO_EMAIL||!config.CEO_SETUP_TOKEN||typeof supplied!=="string")return res.status(503).json({error:"CEO setup is not configured on the server."});
