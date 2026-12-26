@@ -159,7 +159,7 @@ export async function listDeliveries(req,res){
  res.json({deliveries:q.rows});
 }
 
-let briefingWorkerRunning=false;
+let briefingWorkerRunning=false,lastJarvisCleanup=0;
 function xmlEscape(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
 async function queueDueBriefings(){
  await pool.query("INSERT INTO notification_jobs(user_id,channel,category,title,body,scheduled_at,status,idempotency_key) "+
@@ -216,7 +216,7 @@ async function deliverBriefing(job){
 export async function runScheduledBriefings(){
  if(briefingWorkerRunning)return;
  briefingWorkerRunning=true;
- try{await queueDueBriefings();const jobs=await claimBriefings();for(const job of jobs)await deliverBriefing(job);}
+ try{if(Date.now()-lastJarvisCleanup>86400000){await pool.query("DELETE FROM notification_jobs WHERE created_at<now()-interval '30 days'");lastJarvisCleanup=Date.now();}await queueDueBriefings();const jobs=await claimBriefings();for(const job of jobs)await deliverBriefing(job);}
  catch(e){console.error("AETHER JARVIS scheduler error:",e.message);}
  finally{briefingWorkerRunning=false;}
 }
