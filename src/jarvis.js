@@ -81,12 +81,12 @@ export async function revokeConsent(req,res){
  res.status(204).end();
 }
 
-function twilioReady(){return Boolean(config.TWILIO_ACCOUNT_SID&&config.TWILIO_AUTH_TOKEN&&config.TWILIO_VERIFY_SERVICE_SID&&config.TWILIO_CALLER_ID);}
+function twilioReady(){return Boolean(config.TWILIO_ACCOUNT_SID&&config.TWILIO_API_KEY_SID&&config.TWILIO_API_KEY_SECRET&&config.TWILIO_VERIFY_SERVICE_SID&&config.TWILIO_CALLER_ID);}
 function encryptionKey(){if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Phone-number encryption is not configured."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");}
 function encryptDestination(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encryptionKey(),iv);const data=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return [iv.toString("base64"),cipher.getAuthTag().toString("base64"),data.toString("base64")].join(".");}
 function decryptDestination(value){const [iv,tag,data]=value.split(".");const decipher=createDecipheriv("aes-256-gcm",encryptionKey(),Buffer.from(iv,"base64"));decipher.setAuthTag(Buffer.from(tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(data,"base64")),decipher.final()]).toString("utf8");}
 async function twilioPost(path,params){
- const auth=Buffer.from(config.TWILIO_ACCOUNT_SID+":"+config.TWILIO_AUTH_TOKEN).toString("base64");
+ const auth=Buffer.from(config.TWILIO_API_KEY_SID+":"+config.TWILIO_API_KEY_SECRET).toString("base64");
  const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+config.TWILIO_ACCOUNT_SID+"/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(data.message||"Telephony provider request failed."),{status:502});
