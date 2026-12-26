@@ -44,7 +44,9 @@ const missingCodingIds=requiredCodingIds.filter(id=>!seen.has(id));
 const deepWorkIds=["work-mode","sidebar-toggle","sidebar-backdrop","sidebar-close"];
 const missingDeepWorkIds=deepWorkIds.filter(id=>!seen.has(id));
 const deepWorkMarkers=["generateDeepReply","qualityPass","AETHER DEEP WORK MODE","claude-opus-5-6","map(m=>m.content).filter(Boolean).join"]; 
-const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));\nconst navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];\nconst missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
+const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));
+const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
+const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
 const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
@@ -56,7 +58,8 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(cssBraceDelta!==0)console.error("CSS brace balance is invalid:",cssBraceDelta);
  if(missingCodingIds.length)console.error("Coding Studio is missing required controls:",missingCodingIds.join(", "));
  if(missingDeepWorkIds.length)console.error("Deep Work UI is missing controls:",missingDeepWorkIds.join(", "));
- if(missingDeepWorkMarkers.length)console.error("Deep Work backend/provider behavior is missing:",missingDeepWorkMarkers.join(", "));\n if(missingNavigationMarkers.length)console.error("Navigation layout fixes are missing:",missingNavigationMarkers.join(", "));
+ if(missingDeepWorkMarkers.length)console.error("Deep Work backend/provider behavior is missing:",missingDeepWorkMarkers.join(", "));
+ if(missingNavigationMarkers.length)console.error("Navigation layout fixes are missing:",missingNavigationMarkers.join(", "));
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
