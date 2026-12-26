@@ -18,7 +18,7 @@ function normalizeItem(item,provider){
  const url=safeUrl(item.url||item.link);
  if(!url)return null;
  const title=cleanText(item.title||item.name,240);
- const snippet=cleanText(item.description||item.snippet||item.text,1400);
+ const snippet=cleanText(item.description||item.snippet||item.content||item.text,1400);
  if(!title||!snippet)return null;
  const date=cleanText(item.published_date||item.publishedDate||item.page_age||item.age||"",80);
  return {title,url,snippet,provider,publishedAt:date||null,retrievedAt:new Date().toISOString()};
@@ -84,7 +84,7 @@ export async function searchResearch({query,count=6,providers:requestedProviders
  const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(id==="wikipedia"||keys[id]));
  if(!selected.length)throw Object.assign(new Error("No research search provider is configured. Add BRAVE_SEARCH_API_KEY, TAVILY_API_KEY, or EXA_API_KEY to the AETHER server environment."),{status:503});
  const boundedCount=Math.max(1,Math.min(MAX_RESULTS,Number.isInteger(count)?count:6));
- const settled=await Promise.allSettled(selected.map(async id=>({provider:id,results:await adapters[id](normalizedQuery,boundedCount,keys[id])})));
+ const settled=await Promise.allSettled(selected.map(async id=>({provider:id,results:await adapters[id](normalizedQuery,Math.max(1,Math.ceil(boundedCount/selected.length)),keys[id])})));
  const results=[],failures=[];
  for(let i=0;i<settled.length;i++){
   const result=settled[i];
