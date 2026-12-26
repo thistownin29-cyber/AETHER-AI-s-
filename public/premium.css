@@ -2255,3 +2255,14 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 .market-chart svg{display:block;width:100%;height:auto;overflow:visible}
 .market-chart text{fill:currentColor;font-size:10px;opacity:.8}
 .market-chart polyline{vector-effect:non-scaling-stroke}
+
+/* Sports Intelligence */
+.sports-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.sports-results{display:grid;gap:10px}
+.sports-event{min-width:0;padding:14px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:14px;background:var(--panel,rgba(18,17,22,.9));display:grid;gap:8px}
+.sports-event>strong{font-size:14px;overflow-wrap:anywhere}
+.sports-event h4{font-size:12px;margin:4px 0 0}
+.sports-score{font-size:20px;font-variant-numeric:tabular-nums}
+.sports-outcomes{display:flex;flex-wrap:wrap;gap:7px}
+.sports-outcome{font-size:11px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:999px;padding:6px 8px}
+@media(max-width:760px){.sports-results-grid{grid-template-columns:1fr}}
