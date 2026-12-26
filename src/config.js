@@ -11,8 +11,6 @@ const schema=z.object({
  APP_ORIGIN:z.string().url(),
  CEO_EMAIL:z.preprocess(v=>typeof v==="string"?v.trim().toLowerCase():v,z.string().email().optional()),
  CEO_SETUP_TOKEN:z.preprocess(v=>v===""?undefined:v,z.string().min(32).optional()),
- RESEND_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(10).optional()),
- MAIL_FROM:z.preprocess(v=>v===""?undefined:v,z.string().min(3).optional()),
  CREDENTIAL_ENCRYPTION_KEY:z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
  TRUST_PROXY_HOPS:z.coerce.number().int().min(0).max(5).default(0),
  ACCESS_TOKEN_TTL_SECONDS:z.coerce.number().int().min(60).max(3600).default(900),
