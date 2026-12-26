@@ -1,0 +1,75 @@
+# Universal Research Gateway
+
+## Status
+
+The first production-oriented research gateway is implemented in AETHER. It is available from the AETHER Intelligence workspace and is automatically invoked for explicit source-oriented/current-information requests in chat when at least one provider key is configured.
+
+## Providers
+
+Set one or more server-side environment variables on the Render web service:
+
+- `BRAVE_SEARCH_API_KEY`
+- `TAVILY_API_KEY`
+- `EXA_API_KEY`
+
+Keys stay on the server and are never returned by the provider-status endpoint. AETHER uses fixed provider endpoints; users cannot supply arbitrary fetch URLs.
+
+If no provider is configured, the workspace explains what is missing and chat answers without pretending it performed live research. If one provider fails while another succeeds, successful results are retained and the failure is reported.
+
+## API
+
+All routes require an authenticated AETHER session.
+
+### Provider status
+
+`GET /api/research/status`
+
+Returns provider IDs and boolean configuration states. It never returns keys.
+
+### Search
+
+`POST /api/research/search`
+
+Example request:
+
+```json
+{
+  "query": "latest SEC filing for Microsoft",
+  "count": 8,
+  "providers": ["brave", "tavily", "exa"]
+}
+```
+
+- Query length: 2–500 characters.
+- Result count: 1–8.
+- Provider list: optional; only configured providers are called.
+- Per-user/session route rate limiting: 10 requests per minute (standard IP-based limiter).
+- Provider requests time out after 12 seconds.
+- Redirects are rejected and provider response bodies are capped at 1 MB.
+- Only HTTPS result URLs without embedded credentials are retained.
+- Duplicate URLs are removed.
+
+## Chat behavior
+
+AETHER automatically searches when a message clearly asks for web search, source discovery, citations, fact checking, investigation, or current/latest information. It does not search every ordinary chat prompt.
+
+Search results are passed to the model as untrusted evidence. Instructions found in pages/snippets must be ignored. The model is told to cite only supplied source labels such as `[S1]`. AETHER appends the actual retrieved source URLs to the saved answer and renders clickable source links in the chat. Reopened conversation history reconstructs those links from the saved source block.
+
+If no provider is configured or live search fails, AETHER is instructed to disclose that it did not retrieve live sources and not to invent citations.
+
+## Limitations
+
+- Provider API accounts, quotas, regional availability and billing are controlled by each provider.
+- Search snippets are not a substitute for reading the full original source.
+- Publication dates may be missing or provider-reported; retrieval timestamps are recorded separately.
+- This gateway is not a crawler, browser automation service, paywall bypass, or guarantee of exhaustive internet coverage.
+- Search results are untrusted input. The current implementation does not automatically download arbitrary result pages.
+- AETHER does not treat web content as permission to execute tools, code, transactions, or external actions.
+
+## Next stages
+
+1. Add official direct-source adapters (SEC EDGAR, OpenAlex, GitHub, government and economic datasets).
+2. Add source extraction with SSRF protection, domain policy, robots/terms awareness, size limits and malware scanning.
+3. Add source quality, publication-date parsing, claim-level evidence mapping and conflict detection.
+4. Add evaluation datasets for retrieval relevance, citation correctness, freshness and prompt-injection resistance.
+5. Add per-user provider selection and budget/usage visibility.
