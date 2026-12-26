@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -51,4 +51,14 @@ test("rejects invalid backtest periods and price histories",()=>{
  assert.throws(()=>backtestMovingAverage([1,2,3],{fastPeriod:2,slowPeriod:2}),RangeError);
  assert.throws(()=>backtestMovingAverage([1,2,3,4,5],{fastPeriod:2,slowPeriod:4}),RangeError);
  assert.throws(()=>backtestMovingAverage([1,2,0,4,5,6,7],{fastPeriod:2,slowPeriod:4}),RangeError);
+});
+
+test("parses chronological closing prices from a CSV header",()=>{
+ const values=parseCloseCsv('Date,Open,Close\\n2025-01-02,10,12\\n2025-01-01,9,11\\n2025-01-03,12,13\\n');
+ assert.deepEqual(values,[11,12,13]);
+});
+test("rejects malformed or ambiguous price CSV files",()=>{
+ assert.throws(()=>parseCloseCsv('Date,Open\\n2025-01-01,1\\n2025-01-02,2'),RangeError);
+ assert.throws(()=>parseCloseCsv('Date,Close\\n2025-01-01,10\\n2025-01-01,11'),RangeError);
+ assert.throws(()=>parseCloseCsv('Date,Close\\n2025-01-01,not-a-price\\n2025-01-02,11'),RangeError);
 });
