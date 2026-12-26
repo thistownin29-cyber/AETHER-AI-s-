@@ -57,6 +57,6 @@ export function backtestMovingAverage(closes,{fastPeriod=10,slowPeriod=30,feeBps
   peak=Math.max(peak,equity);
   maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);
  }
- if(position===1&&entryPrice!==null){equity*=1-cost;const tradeReturn=values.at(-1)/entryPrice-1-2*cost;closedTrades++;if(tradeReturn>0){wins++;grossWins+=tradeReturn;}else grossLosses+=Math.abs(tradeReturn);}
+ if(position===1&&entryPrice!==null){equity*=1-cost;const tradeReturn=values.at(-1)/entryPrice-1-2*cost;closedTrades++;if(tradeReturn>0){wins++;grossWins+=tradeReturn;}else grossLosses+=Math.abs(tradeReturn);peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);}
  return {strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[slow-1]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage};
 }
