@@ -27,6 +27,8 @@ test("reports provider configuration without exposing API keys",()=>{
  assert.equal(status.providers.length,6);
  assert.equal(status.providers.find(p=>p.id==="openalex").configured,true);
  assert.equal(status.providers.find(p=>p.id==="github").configured,true);
+ assert.equal(status.providers.find(p=>p.id==="openalex").configured,true);
+ assert.equal(status.providers.find(p=>p.id==="github").configured,true);
  assert.equal(status.providers.find(p=>p.id==="wikipedia").configured,true);
  assert.ok(status.providers.every(p=>typeof p.configured==="boolean"));
  assert.ok(!JSON.stringify(status).includes("API_KEY"));
