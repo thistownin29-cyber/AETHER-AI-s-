@@ -1,0 +1,16 @@
+import "dotenv/config";
+import { z } from "zod";
+const schema=z.object({
+ NODE_ENV:z.enum(["development","test","production"]).default("development"),
+ PORT:z.coerce.number().int().positive().default(3000),
+ DATABASE_URL:z.string().min(1),
+ JWT_SECRET:z.string().min(32),
+ JWT_ISSUER:z.string().url(),
+ JWT_AUDIENCE:z.string().min(1),
+ APP_ORIGIN:z.string().url(),
+ ACCESS_TOKEN_TTL_SECONDS:z.coerce.number().int().min(60).max(3600).default(900),
+ REFRESH_TOKEN_TTL_DAYS:z.coerce.number().int().min(1).max(90).default(30)
+});
+const parsed=schema.safeParse(process.env);
+if(!parsed.success){console.error("Invalid environment configuration:",parsed.error.flatten().fieldErrors);process.exit(1);}
+export const config={...parsed.data,jwtSecret:new TextEncoder().encode(parsed.data.JWT_SECRET),secureCookies:parsed.data.NODE_ENV==="production"};
