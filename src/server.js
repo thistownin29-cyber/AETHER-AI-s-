@@ -11,7 +11,7 @@ import {pool} from "./db.js";
 import {register,login,refresh,logout,authenticate,me} from "./auth.js";
 import {listProviders,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
-import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries} from "./jarvis.js";
+import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -57,5 +57,7 @@ app.get("/api/jarvis/deliveries",authenticate,wrap(listDeliveries));
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{console.error("Unhandled API error:",e.message);res.status(e.status||500).json({error:e.status?e.message:"Internal server error."});});
 const server=app.listen(config.PORT,()=>console.log(`AETHER API and web app listening on ${config.PORT}`));
-async function stop(){server.close();await pool.end();}
+const jarvisScheduler=setInterval(()=>{void runScheduledBriefings();},30000);
+void runScheduledBriefings();
+async function stop(){clearInterval(jarvisScheduler);server.close();await pool.end();}
 process.on("SIGTERM",stop);process.on("SIGINT",stop);
