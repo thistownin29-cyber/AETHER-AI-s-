@@ -4,9 +4,9 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 
 ## Included
 - Responsive account creation and sign-in.
-- OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
+- Native AETHER Core adapter for a self-hosted OpenAI-compatible model runtime, plus OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
 - Live model discovery from connected provider accounts. OpenRouter exposes a large multi-vendor model catalog through one API connection.
-- Automatic provider selection and manual provider/model selection.
+- Automatic provider selection (AETHER Core first, then explicitly connected external providers) and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
 - AETHER Coding Studio with account-scoped local projects, a multi-file editor, syntax colors, sandboxed HTML/CSS/JavaScript preview, AI code review/debugging, file deletion, and project export. Coding projects are currently stored in the current browser/device rather than synced to PostgreSQL.
@@ -28,7 +28,7 @@ Requires Node.js 22+ and PostgreSQL 14+.
 
 Production requires HTTPS, a managed PostgreSQL database, strong secrets, backups, monitoring, and deployment-specific trusted proxy settings.
 
-See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md).
+See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md). Configure AETHER Core with the server-only `AETHER_MODEL_BASE_URL` and related variables described in the AI engine guide.
 
 ## Important
 AETHER has no fixed daily message quota, but it is not a promise of infinite compute or guaranteed uninterrupted service. Short-window anti-abuse rate limits, hosting capacity, and provider account quotas still apply. Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. Model availability is account-, region-, and provider-dependent. OpenRouter provides a broad catalog across many AI labs, but does not mean every model ever released is accessible. Users still need an authorized API key and provider billing/credits. OAuth, email verification, password reset, MFA, billing, token-weighted cost controls, automated tests, and production deployment remain future work. Never commit real keys or secrets.
