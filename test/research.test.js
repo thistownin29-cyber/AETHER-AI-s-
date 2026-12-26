@@ -75,3 +75,41 @@ test("merges results from multiple configured providers",async t=>{
   for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
  }
 });
+
+test("routes academic queries to OpenAlex without a provider key",async t=>{
+ const keys=["BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ for(const key of keys)delete process.env[key];
+ t.mock.method(globalThis,"fetch",async url=>{
+  const target=String(url);
+  if(target.includes("api.openalex.org"))return new Response(JSON.stringify({results:[{id:"https://openalex.org/W123",title:"A study of AI systems",publication_year:2025,primary_location:{source:{display_name:"Journal of AI"}}}]}),{status:200,headers:{"Content-Type":"application/json"}});
+  if(target.includes("en.wikipedia.org"))return new Response(JSON.stringify({query:{search:[]}}),{status:200,headers:{"Content-Type":"application/json"}});
+  throw new Error("Unexpected research endpoint");
+ });
+ try{
+  const result=await searchResearch({query:"Find academic papers about AI systems"});
+  assert.ok(result.providersUsed.includes("openalex"));
+  assert.ok(result.results.some(item=>item.provider==="openalex"&&item.title==="A study of AI systems"));
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
+ }
+});
+
+test("routes software repository discovery to GitHub without a provider key",async t=>{
+ const keys=["BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ for(const key of keys)delete process.env[key];
+ t.mock.method(globalThis,"fetch",async url=>{
+  const target=String(url);
+  if(target.includes("api.github.com"))return new Response(JSON.stringify({items:[{full_name:"example/awesome-tool",html_url:"https://github.com/example/awesome-tool",description:"A useful developer tool",stargazers_count:321,updated_at:"2026-12-20T00:00:00Z"}]}),{status:200,headers:{"Content-Type":"application/json"}});
+  if(target.includes("en.wikipedia.org"))return new Response(JSON.stringify({query:{search:[]}}),{status:200,headers:{"Content-Type":"application/json"}});
+  throw new Error("Unexpected research endpoint");
+ });
+ try{
+  const result=await searchResearch({query:"Find GitHub repositories for a useful developer tool"});
+  assert.ok(result.providersUsed.includes("github"));
+  assert.ok(result.results.some(item=>item.provider==="github"&&item.title==="example/awesome-tool"));
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
+ }
+});
