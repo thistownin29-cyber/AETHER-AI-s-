@@ -14,6 +14,7 @@ import {aetherCoreStatus} from "./aether-core.js";
 import {searchResearch,researchProviderStatus} from "./research.js";
 import {getSecCompanyOverview,getSecCompanyFundamentals,secProviderStatus} from "./sec.js";
 import {getMarketQuote,getMarketCandles,marketDataStatus} from "./market-data.js";
+import {listSports,getSportsOdds,getSportsScores,sportsDataStatus} from "./sports-data.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 import {listKnowledge,createKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
@@ -34,6 +35,7 @@ const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
 const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Research search limit reached. Try again shortly."}});
 const financeDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Financial data lookup limit reached. Try again shortly."}});
+const sportsDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Sports data lookup limit reached. Try again shortly."}});
 const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
@@ -53,6 +55,10 @@ app.get("/api/finance/sec/status",authenticate,(_req,res)=>res.json(secProviderS
 app.get("/api/finance/market/status",authenticate,(_req,res)=>res.json(marketDataStatus()));
 app.get("/api/finance/market/quote/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const result=await getMarketQuote(req.params.symbol);res.json(result);}));
 app.get("/api/finance/market/candles/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const range=z.enum(["30d","90d","1y"]).safeParse(req.query.range||"90d");if(!range.success)return res.status(400).json({error:"Choose a 30d, 90d or 1y chart range."});const result=await getMarketCandles(req.params.symbol,range.data);res.json(result);}));
+app.get("/api/sports/status",authenticate,(_req,res)=>res.json(sportsDataStatus()));
+app.get("/api/sports/leagues",authenticate,sportsDataLimit,wrap(async(_req,res)=>res.json(await listSports())));
+app.get("/api/sports/:sport/odds",authenticate,sportsDataLimit,wrap(async(req,res)=>{const query=z.object({region:z.enum(["us","us2","uk","eu","au"]).default("us"),market:z.enum(["h2h","spreads","totals"]).default("h2h"),format:z.enum(["decimal","american"]).default("decimal")}).safeParse(req.query);if(!query.success)return res.status(400).json({error:"Invalid sports odds filters."});res.json(await getSportsOdds(req.params.sport,query.data));}));
+app.get("/api/sports/:sport/scores",authenticate,sportsDataLimit,wrap(async(req,res)=>{const days=z.coerce.number().int().min(0).max(3).default(1).safeParse(req.query.daysFrom??1);if(!days.success)return res.status(400).json({error:"daysFrom must be from 0 to 3."});res.json(await getSportsScores(req.params.sport,days.data));}));
 app.get("/api/finance/sec/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyOverview(symbol.data);res.json(result);}));
 app.get("/api/finance/sec/:symbol/facts",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyFundamentals(symbol.data);res.json(result);}));
 app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia","openalex","github"])).max(6).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
