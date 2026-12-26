@@ -2226,3 +2226,8 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 #workspace-view .finance-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px}
 #workspace-view .finance-toolbar .chat-status{flex:1 1 100%;margin:0}
 #workspace-view .finance-toolbar button{min-height:38px}
+
+#workspace-view .finance-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+#workspace-view .finance-stat{display:grid;gap:5px;padding:11px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
+#workspace-view .finance-stat .muted{font-size:10px;line-height:1.35}
+#workspace-view .finance-stat strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
