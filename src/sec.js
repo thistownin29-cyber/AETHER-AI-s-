@@ -7,7 +7,13 @@ let tickerMapExpires=0;
 const companyCache=new Map();
 
 function clean(value,max=300){
- return typeof value==="string"?value.replace(/[\\u0000-\\u001f\\u007f]/g," ").replace(/\\s+/g," ").trim().slice(0,max):"";
+ if(typeof value!=="string")return "";
+ let out="";
+ for(const character of value){
+  const code=character.charCodeAt(0);
+  out+=code<32||code===127?" ":character;
+ }
+ return out.trim().split(" ").filter(Boolean).join(" ").slice(0,max);
 }
 function normalizeTicker(value){
  const ticker=clean(value,16).toUpperCase();
