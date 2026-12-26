@@ -66,6 +66,12 @@ async function loadModelCatalog(provider){
  catch(error){if(label)label.textContent="Model catalog unavailable";const option=document.createElement("option");option.value=providerDefaults[provider]||"";option.label="Provider default (catalog unavailable)";list.append(option);}
 }
 document.querySelector("#provider-select").addEventListener("change",event=>{loadModelCatalog(event.target.value);});
+document.querySelector("#topTrendsBtn")?.addEventListener("click",()=>activateSection("trends-section"));
+document.querySelector("#closeTrendsBtn")?.addEventListener("click",()=>activateSection("chat-section"));
+const composerInput=document.querySelector("#chat-input");
+function resizeComposer(){if(!composerInput)return;composerInput.style.height="auto";composerInput.style.height=Math.min(composerInput.scrollHeight,140)+"px";}
+composerInput?.addEventListener("input",resizeComposer);
+composerInput?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();document.querySelector("#chat-form")?.requestSubmit();}});
 document.querySelector("#chat-search")?.addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();document.querySelectorAll("#conversation-list .conversation-row").forEach(row=>{const title=row.querySelector(".conversation-open")?.textContent?.toLowerCase()||"";row.hidden=Boolean(q)&&!title.includes(q);});});
 document.querySelector("#new-chat").addEventListener("click",newConversation);
 
