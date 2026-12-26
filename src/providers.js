@@ -4,7 +4,7 @@ import {config} from "./config.js";
 
 const providers={
  openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/responses"},
- anthropic:{label:"Claude",defaultModel:"claude-sonnet-4-5",endpoint:"https://api.anthropic.com/v1/messages"},
+ anthropic:{label:"Claude",defaultModel:"claude-opus-5-6",endpoint:"https://api.anthropic.com/v1/messages"},
  gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
  openrouter:{label:"OpenRouter (multi-provider)",defaultModel:"openai/gpt-4.1-mini",endpoint:"https://openrouter.ai/api/v1/chat/completions"}
 };
@@ -59,7 +59,7 @@ export async function removeProvider(req,res){const {provider}=req.params;if(!pr
 async function credential(userId,provider){const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
 async function requestProvider(provider,apiKey,model,messages){
  const spec=providers[provider];let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
- const system=messages.find(m=>m.role==="system")?.content;
+ const system=messages.filter(m=>m.role==="system").map(m=>m.content).filter(Boolean).join("\n\n");
  if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system")};}
  else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:4096,messages:messages.filter(m=>m.role!=="system"),system};}
  else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
