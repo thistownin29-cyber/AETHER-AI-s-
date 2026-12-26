@@ -176,7 +176,7 @@ async function claimBriefings(){
  try{
   await client.query("BEGIN");
   await client.query("UPDATE notification_jobs SET status='pending',claimed_at=null WHERE status='processing' AND claimed_at<now()-interval '10 minutes'");
-  const q=await client.query("SELECT id,user_id FROM notification_jobs WHERE channel='voice' AND category='daily_briefing' AND status='pending' AND scheduled_at<=now() ORDER BY scheduled_at FOR UPDATE SKIP LOCKED LIMIT 3");
+  const q=await client.query("SELECT id,user_id FROM notification_jobs WHERE channel='voice' AND category='daily_briefing' AND status='pending' AND scheduled_at<=now() ORDER BY scheduled_at LIMIT 3 FOR UPDATE SKIP LOCKED");
   if(q.rows.length)await client.query("UPDATE notification_jobs SET status='processing',claimed_at=now() WHERE id=ANY($1::uuid[])",[q.rows.map(r=>r.id)]);
   await client.query("COMMIT");
   return q.rows;
