@@ -64,7 +64,7 @@ const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(mar
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
-const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("capability:orchestration.route");
+const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
 const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
 const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
