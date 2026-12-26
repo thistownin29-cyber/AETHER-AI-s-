@@ -44,10 +44,11 @@ CREATE TABLE IF NOT EXISTS notification_jobs (
  title TEXT NOT NULL,
  body TEXT NOT NULL,
  scheduled_at TIMESTAMPTZ NOT NULL,
- status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sent','failed','cancelled')),
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing','sent','failed','cancelled')),
  idempotency_key TEXT NOT NULL UNIQUE,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
- sent_at TIMESTAMPTZ
+ sent_at TIMESTAMPTZ,
+ claimed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS notification_jobs_due_idx ON notification_jobs(scheduled_at) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS notification_jobs_user_idx ON notification_jobs(user_id,created_at DESC);
