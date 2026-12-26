@@ -1,4 +1,5 @@
 import {config} from "./config.js";
+import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText} from "./aether-core-utils.js";
 
 export function aetherCoreStatus(){
  return {
