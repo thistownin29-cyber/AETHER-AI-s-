@@ -123,3 +123,9 @@ test("leaves unmarked positions out of unrealized P/L",()=>{
  assert.equal(result.markedPositions,0);
  assert.equal(result.unrealizedPnl,0);
 });
+
+test("rejects numeric overflow instead of returning Infinity",()=>{
+ assert.throws(()=>calculateOdds({odds:1e308,stake:1e308}),RangeError);
+ assert.throws(()=>calculatePositionRisk({equity:1000,riskPercent:1,entry:1e-300,stop:5e-301}),RangeError);
+ assert.throws(()=>calculatePnl({entry:1,exit:1e308,quantity:1e308}),RangeError);
+});
