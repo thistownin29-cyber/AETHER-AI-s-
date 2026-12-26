@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -35,4 +35,20 @@ test("validates stop direction and risk cap",()=>{
 test("calculates long and short paper P/L",()=>{
  assert.equal(calculatePnl({entry:100,exit:110,quantity:2,side:"buy"}),20);
  assert.equal(calculatePnl({entry:100,exit:90,quantity:2,side:"sell"}),20);
+});
+
+test("backtests a long/cash moving-average strategy with cost assumptions",()=>{
+ const prices=[...Array.from({length:20},(_,i)=>120-i),...Array.from({length:50},(_,i)=>101+i*1.5)];
+ const gross=backtestMovingAverage(prices,{fastPeriod:3,slowPeriod:7});
+ const net=backtestMovingAverage(prices,{fastPeriod:3,slowPeriod:7,feeBps:5,slippageBps:5});
+ assert.equal(gross.observations,prices.length);
+ assert.ok(Number.isFinite(gross.strategyReturnPct));
+ assert.ok(gross.closedTrades>=1);
+ assert.ok(net.strategyReturnPct<gross.strategyReturnPct);
+ assert.ok(net.maxDrawdownPct>=0);
+});
+test("rejects invalid backtest periods and price histories",()=>{
+ assert.throws(()=>backtestMovingAverage([1,2,3],{fastPeriod:2,slowPeriod:2}),RangeError);
+ assert.throws(()=>backtestMovingAverage([1,2,3,4,5],{fastPeriod:2,slowPeriod:4}),RangeError);
+ assert.throws(()=>backtestMovingAverage([1,2,0,4,5,6,7],{fastPeriod:2,slowPeriod:4}),RangeError);
 });
