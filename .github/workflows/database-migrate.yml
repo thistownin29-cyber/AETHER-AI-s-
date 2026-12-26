@@ -2,6 +2,13 @@ name: AETHER database migrations
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/**"
+      - "scripts/migrate.js"
+      - ".github/workflows/database-migrate.yml"
 
 permissions:
   contents: read
