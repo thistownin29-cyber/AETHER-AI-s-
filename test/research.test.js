@@ -4,7 +4,7 @@ import {normalizeResearchResults,deduplicateResearchResults,researchProviderStat
 
 test("normalizes safe HTTPS results and drops unsafe or incomplete entries",()=>{
  const rows=normalizeResearchResults([
-  {title:"Example",url:"https://example.com/story#section",description:"  Useful\\n result  ",published_date:"2026-12-25"},
+  {title:"Example",url:"https://example.com/story#section",description:"  Useful\n result  ",published_date:"2026-12-25"},
   {title:"Insecure",url:"http://example.com",description:"No"},
   {title:"Credentials",url:"https://user:pass@example.com",description:"No"},
   {title:"Missing snippet",url:"https://example.org"}
