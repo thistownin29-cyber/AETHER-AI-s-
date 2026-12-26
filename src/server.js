@@ -11,7 +11,7 @@ import {pool} from "./db.js";
 import {register,login,refresh,logout,authenticate,me} from "./auth.js";
 import {listProviders,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
-import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent} from "./jarvis.js";
+import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall} from "./jarvis.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -48,6 +48,9 @@ app.put("/api/jarvis/preferences",authenticate,trusted,wrap(updatePreferences));
 app.get("/api/jarvis/consents",authenticate,wrap(listConsents));
 app.post("/api/jarvis/consents/:channel",authenticate,trusted,wrap(setConsent));
 app.delete("/api/jarvis/consents/:channel",authenticate,trusted,wrap(revokeConsent));
+app.post("/api/jarvis/phone/verification",authenticate,trusted,wrap(startPhoneVerification));
+app.post("/api/jarvis/phone/verification/confirm",authenticate,trusted,wrap(confirmPhoneVerification));
+app.post("/api/jarvis/preview",authenticate,trusted,wrap(previewCall));
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{console.error("Unhandled API error:",e.message);res.status(e.status||500).json({error:e.status?e.message:"Internal server error."});});
 const server=app.listen(config.PORT,()=>console.log(`AETHER API and web app listening on ${config.PORT}`));
