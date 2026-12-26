@@ -81,7 +81,7 @@ export async function chat(req,res){
   const modelMessages=[...systemMessages,...messages];
   const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages):await generateReply(req.user.id,provider,model,modelMessages);
 
-  const citationCheck=research?.results?.length?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};
+  const citationCheck=research?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};
   const citedText=research?.results?.length?citationCheck.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
   try{
    await client.query("BEGIN");
