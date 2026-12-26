@@ -99,7 +99,7 @@ Implemented in the repository:
 Still not implemented or activated:
 - Actual scheduled briefing generation and dispatch worker.
 - Push/email/SMS delivery adapters and destination verification.
-- Automated scheduled outbound briefings, provider status webhooks, and end-to-end production call testing.
+- Provider status webhooks and end-to-end production call testing. Scheduled voice briefings are implemented but depend on Twilio configuration, an enabled and verified voice channel, an enabled schedule, and a connected AI provider; they have not been end-to-end tested in production.
 - Delivery history UI, integration monitoring, and production end-to-end tests.
 
 Do not advertise external notifications or calls as available until configured and tested end to end. Apply `db/jarvis-schema.sql` after the two existing schema files before using these routes.
@@ -113,4 +113,4 @@ Set these server-side variables in the hosting platform only (never in browser c
 - `TWILIO_VERIFY_SERVICE_SID`
 - `TWILIO_CALLER_ID` (E.164 voice-enabled Twilio number)
 
-The existing `CREDENTIAL_ENCRYPTION_KEY` is also required to encrypt verified phone destinations. Apply the JARVIS migration after the two original SQL schemas. A user must request an SMS verification code, confirm it, explicitly enable voice-call consent, and manually request a test call. The current implementation does not yet run recurring calls or daily briefings automatically. Calls are subject to provider charges and regional restrictions.
+The existing `CREDENTIAL_ENCRYPTION_KEY` is also required to encrypt verified phone destinations. Apply the JARVIS migration after the two original SQL schemas. A user must request an SMS verification code, confirm it, explicitly enable voice-call consent, and manually request a test call. Scheduled voice briefings run from the application worker every 30 seconds when configured and opted in. They summarize recent AETHER conversations using the user’s connected AI provider; they do not yet include external calendar, news, or weather integrations. Production end-to-end testing is still required. Calls are subject to provider charges and regional restrictions.
