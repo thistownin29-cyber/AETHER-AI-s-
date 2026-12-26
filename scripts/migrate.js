@@ -1,0 +1,32 @@
+import {readFile} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import {dirname,join} from "node:path";
+import {pool} from "../src/db.js";
+
+const root=dirname(fileURLToPath(import.meta.url));
+const migrations=["../db/schema.sql","../db/ai-schema.sql","../db/jarvis-schema.sql","../db/ceo-schema.sql"];
+
+try{
+ const client=await pool.connect();
+ try{
+  for(const relativePath of migrations){
+   const path=join(root,relativePath);
+   const sql=await readFile(path,"utf8");
+   await client.query("BEGIN");
+   try{
+    await client.query(sql);
+    await client.query("COMMIT");
+    console.log("Applied database migration:",relativePath);
+   }catch(error){
+    await client.query("ROLLBACK");
+    throw new Error("Migration failed ("+relativePath+"): "+error.message);
+   }
+  }
+ }finally{client.release();}
+ console.log("AETHER database is ready.");
+}catch(error){
+ console.error(error.message);
+ process.exitCode=1;
+}finally{
+ await pool.end();
+}
