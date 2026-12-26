@@ -15,7 +15,7 @@
    - `CEO_EMAIL=aethermedia.business@gmail.com`
    - `CEO_SETUP_TOKEN`: a unique random value of at least 32 characters. Remove it after the CEO account has claimed ownership.
    - `TRUST_PROXY_HOPS=1` only if the hosting platform's current proxy topology confirms one trusted proxy; otherwise verify the value before changing it from `0`.
-   - Optional `SEC_USER_AGENT=AETHER AI contact your-monitored-email@example.com` to enable SEC EDGAR filing lookups. Use a contact email you monitor; do not use the example address.
+   - Optional `SEC_USER_AGENT=AETHER AI contact your-monitored-email@example.com` to enable SEC EDGAR filing lookups. Use a contact email you monitor; do not use the example address.\n   - Optional `FINNHUB_API_KEY` to enable on-demand US stock quotes and historical daily candles in Trading & Betting. Obtain the key from Finnhub and keep it server-side; do not paste it into browser code.
 4. In the Railway web service Settings → Deploy, set **Pre-deploy Command** to `npm run migrate`. This runs the ordered, idempotent SQL migrations before the web process starts. It applies `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, and `db/ceo-schema.sql`. A failed migration stops deployment.
 5. Set the health check path to `/health`. Keep `JARVIS_SCHEDULER_ENABLED=false` initially.
 6. Deploy. Confirm the deployment is healthy and `GET /health` returns HTTP 200 with `{"status":"ok","database":"connected"}`.
