@@ -75,3 +75,10 @@ export function parseCloseCsv(source){
  if(dateIndex>=0){values.sort((a,b)=>a.date-b.date);for(let i=1;i<values.length;i++)if(values[i].date===values[i-1].date)throw new RangeError("CSV has duplicate timestamps. Use one closing price per date.");}
  return values.map(x=>x.value);
 }
+
+export function calculateOverround(oddsList,format="decimal"){
+ if(!Array.isArray(oddsList)||oddsList.length<2||oddsList.length>50)throw new RangeError("Enter odds for 2 to 50 mutually exclusive outcomes.");
+ const decimals=oddsList.map(value=>toDecimalOdds(value,format));
+ const probabilities=decimals.map(value=>1/value),total=probabilities.reduce((sum,value)=>sum+value,0);
+ return {overroundPct:(total-1)*100,impliedProbabilitySum:total,fairProbabilities:probabilities.map(value=>value/total),decimalOdds:decimals};
+}
