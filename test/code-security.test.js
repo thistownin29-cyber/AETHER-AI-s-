@@ -16,8 +16,8 @@ test("redacts common API tokens and credential assignments",()=>{
  assert.doesNotMatch(result,/super-secret-value-123/);
  assert.doesNotMatch(result,/ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456/);
  assert.doesNotMatch(result,/Bearer abcdefghijklmnopqrstuvwxyz123456/);
- assert.match(result,/\\[REDACTED\\]/);
- assert.match(result,/\\[REDACTED TOKEN\\]/);
+ assert.match(result,/\[REDACTED\]/);
+ assert.match(result,/\[REDACTED TOKEN\]/);
 });
 test("redacts PEM private-key blocks",()=>{
  const source="-----BEGIN RSA PRIVATE KEY-----\\nsecret-material\\n-----END RSA PRIVATE KEY-----";
