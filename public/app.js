@@ -5,7 +5,21 @@ function setBusy(busy){submit.disabled=busy;submitLabel.textContent=busy?"Please
 function setMode(next){mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
 function showWorkspace(user){authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();loadWorkspace();}
 function showAuth(){accessToken=null;workspaceView.classList.add("hidden");authView.classList.remove("hidden");logoutButton.classList.add("hidden");}
-async function api(path,options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(accessToken)headers.Authorization="Bearer "+accessToken;const response=await fetch(path,{...options,headers,credentials:"same-origin"});if(response.status===204)return null;const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));if(!response.ok)throw new Error(data.error||"Request failed. Please try again.");return data;}
+let refreshPromise=null;
+async function api(path,options={},retry=true){
+ const headers={"Content-Type":"application/json",...(options.headers||{})};if(accessToken)headers.Authorization="Bearer "+accessToken;
+ const response=await fetch(path,{...options,headers,credentials:"same-origin"});
+ if(response.status===401&&retry&&path!=="/api/auth/refresh"&&path!=="/api/auth/login"&&path!=="/api/auth/register"){
+  if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).finally(()=>{refreshPromise=null;});
+  const refreshed=await refreshPromise;
+  if(refreshed?.accessToken){accessToken=refreshed.accessToken;return api(path,options,false);}
+  showAuth();throw new Error("Your session expired. Please sign in again.");
+ }
+ if(response.status===204)return null;
+ const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
+ if(!response.ok)throw new Error(data.error||"Request failed. Please try again.");
+ return data;
+}
 async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch{showAuth();}}
 function status(text,error=false){const el=document.querySelector("#chat-status");el.textContent=text;el.classList.toggle("error",error);}
 function appendMessage(role,content,meta=""){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";const body=document.createElement("p");body.textContent=content;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}root.append(item);root.scrollTop=root.scrollHeight;}
