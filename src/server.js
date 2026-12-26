@@ -12,7 +12,7 @@ import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js"
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {aetherCoreStatus} from "./aether-core.js";
 import {searchResearch,researchProviderStatus} from "./research.js";
-import {getSecCompanyOverview,secProviderStatus} from "./sec.js";
+import {getSecCompanyOverview,getSecCompanyFundamentals,secProviderStatus} from "./sec.js";
 import {getMarketQuote,getMarketCandles,marketDataStatus} from "./market-data.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
@@ -54,6 +54,7 @@ app.get("/api/finance/market/status",authenticate,(_req,res)=>res.json(marketDat
 app.get("/api/finance/market/quote/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const result=await getMarketQuote(req.params.symbol);res.json(result);}));
 app.get("/api/finance/market/candles/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const range=z.enum(["30d","90d","1y"]).safeParse(req.query.range||"90d");if(!range.success)return res.status(400).json({error:"Choose a 30d, 90d or 1y chart range."});const result=await getMarketCandles(req.params.symbol,range.data);res.json(result);}));
 app.get("/api/finance/sec/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyOverview(symbol.data);res.json(result);}));
+app.get("/api/finance/sec/:symbol/facts",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyFundamentals(symbol.data);res.json(result);}));
 app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia","openalex","github"])).max(6).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
 app.get("/api/providers",authenticate,wrap(listProviders));
 app.get("/api/providers/models",authenticate,wrap(listModels));
