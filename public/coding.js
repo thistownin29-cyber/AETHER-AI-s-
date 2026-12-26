@@ -1,10 +1,9 @@
+import {isSensitiveFile,redactSecrets} from "./code-security.js";
 const q = (s) => document.querySelector(s);
 const storeKey = () => 'aether:coding-studio:' + (q('#account-email').textContent.trim().toLowerCase() || 'guest');
 let projects = [], currentProject = null, currentFile = null, aiAnswer = '', previewTimer = null, codingConversationId = null;
 function newProject(name) { return { id: String(Date.now()) + Math.random(), name, files: [{name:'index.html',content:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AETHER project</title><link rel="stylesheet" href="style.css"></head><body><main><h1>Hello AETHER</h1><p>Your project starts here.</p></main><script src="app.js"></script></body></html>'},{name:'style.css',content:'body{font:18px system-ui;background:#101827;color:white;padding:40px}h1{color:#72f5c1}'},{name:'app.js',content:'console.log("AETHER ready")'}] }; }
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(projects)); q('#code-save-state').textContent = 'Saved on this device'; } catch (e) { q('#code-save-state').textContent = 'Storage full — export a backup'; } }
-function isSensitiveFile(name){return /(^|\/)(?:\.env(?:\..*)?|id_rsa|id_ed25519|credentials(?:\.json)?|secrets?\.(?:json|ya?ml))$/i.test(name)||/\.(?:pem|key|p12|pfx)$/i.test(name);}
-function redactSecrets(source){return String(source).replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,"[REDACTED PRIVATE KEY]").replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/g,"[REDACTED TOKEN]").replace(/(\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|secret)\b\s*[:=]\s*)(["'])[^"']{8,}\2/gi,"$1$2[REDACTED]$2").replace(/(\bBearer\s+)[A-Za-z0-9._~-]{20,}/gi,"$1[REDACTED]");}
 function sync() { if (currentFile) currentFile.content = q('#code-editor').value; }
 function paintHighlight(){
  const raw=q('#code-editor').value,ext=(currentFile?.name.split('.').pop()||'').toLowerCase();
