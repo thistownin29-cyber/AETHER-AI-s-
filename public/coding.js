@@ -1,7 +1,7 @@
 const q = (s) => document.querySelector(s);
 const storeKey = () => 'aether:coding-studio:' + (q('#account-email').textContent.trim().toLowerCase() || 'guest');
 let projects = [], currentProject = null, currentFile = null, aiAnswer = '', previewTimer = null, codingConversationId = null;
-function newProject(name) { return { id: String(Date.now()) + Math.random(), name, files: [{name:'index.html',content:'<!doctype html><html><head><title>AETHER</title></head><body><h1>Hello AETHER</h1></body></html>'},{name:'style.css',content:'body{font:18px system-ui;background:#101827;color:white;padding:40px}h1{color:#72f5c1}'},{name:'app.js',content:'console.log("AETHER ready")'}] }; }
+function newProject(name) { return { id: String(Date.now()) + Math.random(), name, files: [{name:'index.html',content:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AETHER project</title></head><body><main><h1>Hello AETHER</h1><p>Your project starts here.</p></main></body></html>'},{name:'style.css',content:'body{font:18px system-ui;background:#101827;color:white;padding:40px}h1{color:#72f5c1}'},{name:'app.js',content:'console.log("AETHER ready")'}] }; }
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(projects)); q('#code-save-state').textContent = 'Saved on this device'; } catch (e) { q('#code-save-state').textContent = 'Storage full — export a backup'; } }
 function sync() { if (currentFile) currentFile.content = q('#code-editor').value; }
 function paintHighlight(){
@@ -42,7 +42,14 @@ function runPreview(){
  q('#code-preview').srcdoc=html;
  q('#code-save-state').textContent='Preview refreshed';
 }
-function boot() { codingConversationId=null; try { projects=JSON.parse(localStorage.getItem(storeKey())||'[]'); } catch(e) { projects=[]; } if(!Array.isArray(projects)||!projects.length) projects=[newProject('My first project')]; currentProject=projects[0];currentFile=currentProject.files[0];render();save();runPreview(); }
+function boot() {
+ codingConversationId=null;
+ try { projects=JSON.parse(localStorage.getItem(storeKey())||'[]'); } catch(e) { projects=[]; }
+ if(!Array.isArray(projects))projects=[];
+ projects=projects.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.files)&&p.files.length>0&&p.files.every(f=>f&&typeof f.name==='string'&&typeof f.content==='string'));
+ if(!projects.length)projects=[newProject('My first project')];
+ currentProject=projects[0];currentFile=currentProject.files[0];render();save();runPreview();
+}
 q('#code-editor').addEventListener('input',()=>{sync();updateEditor();save();clearTimeout(previewTimer);previewTimer=setTimeout(runPreview,650);});
 q('#code-editor').addEventListener('click',updateEditor);q('#code-editor').addEventListener('keyup',updateEditor);q('#code-editor').addEventListener('scroll',()=>{q('#code-highlight').scrollTop=q('#code-editor').scrollTop;q('#code-highlight').scrollLeft=q('#code-editor').scrollLeft;});
 q('#code-editor').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();sync();save();}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runPreview();}if(e.key==='Tab'){e.preventDefault();const t=e.currentTarget;t.setRangeText('  ',t.selectionStart,t.selectionEnd,'end');sync();updateEditor();save();}});
