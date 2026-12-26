@@ -13,6 +13,7 @@ const schema=z.object({
  TRUST_PROXY_HOPS:z.coerce.number().int().min(0).max(5).default(0),
  ACCESS_TOKEN_TTL_SECONDS:z.coerce.number().int().min(60).max(3600).default(900),
  REFRESH_TOKEN_TTL_DAYS:z.coerce.number().int().min(1).max(90).default(30),
+ JARVIS_GLOBAL_CALLS_PER_DAY:z.coerce.number().int().min(1).max(500).default(50),
  TWILIO_ACCOUNT_SID:z.preprocess(v=>v===""?undefined:v,z.string().regex(/^AC[0-9a-fA-F]{32}$/).optional()),
  TWILIO_AUTH_TOKEN:z.preprocess(v=>v===""?undefined:v,z.string().min(20).optional()),
  TWILIO_VERIFY_SERVICE_SID:z.preprocess(v=>v===""?undefined:v,z.string().regex(/^VA[0-9a-fA-F]{32}$/).optional()),
