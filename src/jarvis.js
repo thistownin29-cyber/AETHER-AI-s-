@@ -92,6 +92,13 @@ async function twilioPost(path,params){
  if(!response.ok)throw Object.assign(new Error(data.message||"Telephony provider request failed."),{status:502});
  return data;
 }
+async function twilioVerifyPost(path,params){
+ const auth=Buffer.from(config.TWILIO_ACCOUNT_SID+":"+config.TWILIO_AUTH_TOKEN).toString("base64");
+ const response=await fetch("https://verify.twilio.com/v2/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Object.assign(new Error(data.message||"Phone verification provider request failed."),{status:502});
+ return data;
+}
 export async function startPhoneVerification(req,res){
  if(!twilioReady())return res.status(503).json({error:"Phone verification is not configured. The site owner must add Twilio server credentials first."});
  const phone=req.body?.phone;
@@ -99,7 +106,7 @@ export async function startPhoneVerification(req,res){
  const encrypted=encryptDestination(phone);
  await pool.query(`INSERT INTO notification_channel_consents(user_id,channel,enabled,destination_encrypted,verified_at,consented_at,revoked_at)
  VALUES($1,'voice',false,$2,null,null,null) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=false,destination_encrypted=EXCLUDED.destination_encrypted,verified_at=null,consented_at=null,revoked_at=now(),updated_at=now()`,[req.user.id,encrypted]);
- await twilioPost("Verify/Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/Verifications", {To:phone,Channel:"sms"});
+ await twilioVerifyPost("Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/Verifications", {To:phone,Channel:"sms"});
  res.status(202).json({message:"Verification code sent. Calls remain disabled until you confirm the code and enable voice consent."});
 }
 export async function confirmPhoneVerification(req,res){
@@ -109,7 +116,7 @@ export async function confirmPhoneVerification(req,res){
  const q=await pool.query("SELECT destination_encrypted FROM notification_channel_consents WHERE user_id=$1 AND channel='voice'",[req.user.id]);
  if(!q.rows[0]?.destination_encrypted)return res.status(409).json({error:"Request a verification code first."});
  const phone=decryptDestination(q.rows[0].destination_encrypted);
- const result=await twilioPost("Verify/Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/VerificationCheck",{To:phone,Code:code});
+ const result=await twilioVerifyPost("Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/VerificationCheck",{To:phone,Code:code});
  if(result.status!=="approved")return res.status(400).json({error:"That code was not approved. Check it and try again."});
  await pool.query("UPDATE notification_channel_consents SET verified_at=now(),enabled=false,updated_at=now() WHERE user_id=$1 AND channel='voice'",[req.user.id]);
  res.json({verified:true,message:"Phone verified. Enable Phone calls separately to give explicit call consent."});
