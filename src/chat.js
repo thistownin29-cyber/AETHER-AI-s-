@@ -81,7 +81,7 @@ export async function chat(req,res){
   const modelMessages=[...systemMessages,...messages];
   const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages):await generateReply(req.user.id,provider,model,modelMessages);
 
-  const citedText=research?.results?.length?answer.text+"\n\nSources\n"+research.results.map((item,index)=>"["+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;\n  const client=await pool.connect();
+  const citedText=research?.results?.length?answer.text+"\n\nSources\n"+research.results.map((item,index)=>"["+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
   try{
    await client.query("BEGIN");
    const owned=await client.query("SELECT id FROM conversations WHERE id=$1 AND user_id=$2 FOR UPDATE",[id,req.user.id]);
