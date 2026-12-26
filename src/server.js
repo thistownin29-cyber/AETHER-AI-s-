@@ -51,7 +51,7 @@ app.get("/api/jarvis/consents",authenticate,wrap(listConsents));
 app.post("/api/jarvis/consents/:channel",authenticate,trusted,wrap(setConsent));
 app.delete("/api/jarvis/consents/:channel",authenticate,trusted,wrap(revokeConsent));
 app.post("/api/jarvis/phone/verification",authenticate,trusted,phoneVerificationLimit,wrap(startPhoneVerification));
-app.post("/api/jarvis/phone/verification/confirm",authenticate,trusted,wrap(confirmPhoneVerification));
+app.post("/api/jarvis/phone/verification/confirm",authenticate,trusted,phoneVerificationLimit,wrap(confirmPhoneVerification));
 app.post("/api/jarvis/preview",authenticate,trusted,phoneCallLimit,wrap(previewCall));
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{console.error("Unhandled API error:",e.message);res.status(e.status||500).json({error:e.status?e.message:"Internal server error."});});
