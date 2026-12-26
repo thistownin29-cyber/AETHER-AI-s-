@@ -131,7 +131,7 @@ function inQuietHours(now,start,end){
 }
 export async function previewCall(req,res){
  if(!twilioReady())return res.status(503).json({error:"Phone calling is not configured on this AETHER server."});
- const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,COALESCE(p.timezone,'UTC') AS timezone,COALESCE(p.quiet_hours_enabled,true) AS quiet_hours_enabled,COALESCE(p.quiet_start,'21:00'::time) AS quiet_start,COALESCE(p.quiet_end,'08:00'::time) AS quiet_end,COALESCE(p.max_calls_per_day,1) AS max_calls_per_day,COALESCE(p.max_calls_per_week,3) AS max_calls_per_week,COALESCE(p.locale,'en-US') AS locale
+ const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,COALESCE(p.timezone,'UTC') AS timezone,COALESCE(p.quiet_hours_enabled,true) AS quiet_hours_enabled,COALESCE(p.quiet_start,'21:00'::time) AS quiet_start,COALESCE(p.quiet_end,'08:00'::time) AS quiet_end,COALESCE(p.max_calls_per_day,1) AS max_calls_per_day,COALESCE(p.max_calls_per_week,3) AS max_calls_per_week,COALESCE(p.locale,'en-US') AS locale,COALESCE(p.assistant_name,'AETHER') AS assistant_name
  FROM notification_channel_consents c LEFT JOIN assistant_preferences p ON p.user_id=c.user_id
  WHERE c.user_id=$1 AND c.channel='voice'`,[req.user.id]);
  const row=q.rows[0];
