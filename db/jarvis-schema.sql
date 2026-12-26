@@ -61,3 +61,18 @@ CREATE TABLE IF NOT EXISTS notification_delivery_events (
  error_code TEXT,
  occurred_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Explicit, revocable consent before any provider key is stored or used.
+ALTER TABLE provider_credentials DROP CONSTRAINT IF EXISTS provider_credentials_provider_check;
+ALTER TABLE provider_credentials ADD CONSTRAINT provider_credentials_provider_check
+ CHECK(provider IN ('openai','anthropic','gemini','openrouter'));
+CREATE TABLE IF NOT EXISTS provider_connection_consents (
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ provider TEXT NOT NULL CHECK(provider IN ('openai','anthropic','gemini','openrouter')),
+ disclosure_version TEXT NOT NULL,
+ accepted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ revoked_at TIMESTAMPTZ,
+ PRIMARY KEY(user_id,provider)
+);
+CREATE INDEX IF NOT EXISTS provider_connection_consents_active_idx
+ ON provider_connection_consents(user_id,provider) WHERE revoked_at IS NULL;
