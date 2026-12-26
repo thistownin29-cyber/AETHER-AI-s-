@@ -27,8 +27,8 @@ export async function listModels(req,res){
  const provider=String(req.query.provider||"");
  if(!providers[provider])return res.status(400).json({error:"Choose a supported provider."});
  if(provider==="aether"){
-  const core=aetherCoreStatus();
-  if(!core.configured)return res.status(409).json({error:core.description});
+  const core=await probeAetherCore();
+  if(!core.reachable)return res.status(409).json({error:core.description+(core.reason==="not_configured"?"":" The configured model host is not reachable.")});
   return res.json({provider,models:[{id:config.AETHER_MODEL_NAME,name:"AETHER Core · "+config.AETHER_MODEL_NAME,contextLength:null}],source:"AETHER server model configuration"});
  }
  const apiKey=await credential(req.user.id,provider);
@@ -85,7 +85,7 @@ async function requestProvider(provider,apiKey,model,messages){
  if(!response.ok){
   const details=data.error||{},raw=String(details.message||data.message||"The AI provider rejected the request."),code=String(details.code||details.type||data.code||"").toLowerCase(),diagnostic=(code+" "+raw).toLowerCase();
   if(/insufficient_quota|payment_required|billing|credit balance|out of credits|hard_limit/.test(diagnostic)){
-   throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. If another provider is connected, switch to Auto select."),{status:402});
+   throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. To stay independent, configure AETHER Core and select Auto; external providers require explicit manual selection."),{status:402});
   }
   if(response.status===429){
    throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or switch to Auto select if another provider is connected."),{status:429});
