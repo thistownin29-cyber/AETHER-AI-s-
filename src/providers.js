@@ -19,7 +19,7 @@ async function requestProvider(provider,apiKey,model,messages){
  const spec=providers[provider];let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
  if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,messages,temperature:0.7};}
  else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:2048,messages:messages.filter(m=>m.role!=="system"),system:messages.find(m=>m.role==="system")?.content};}
- else{url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:messages.find(m=>m.role==="system")?{parts:[{text:messages.find(m=>m.role==="system").content}]}:undefined,generationConfig:{maxOutputTokens:2048}};}
+ else{headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:messages.find(m=>m.role==="system")?{parts:[{text:messages.find(m=>m.role==="system").content}]}:undefined,generationConfig:{maxOutputTokens:2048}};}
  const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const data=await response.json().catch(()=>({}));
  if(!response.ok){const error=data.error?.message||data.message||"The AI provider rejected the request.";throw Object.assign(new Error(error),{status:502});}
