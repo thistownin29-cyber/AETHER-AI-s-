@@ -9,7 +9,7 @@ import {dirname,join} from "node:path";
 import {config} from "./config.js";
 import {pool} from "./db.js";
 import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js";
-import {listProviders,saveProvider,removeProvider} from "./providers.js";
+import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 
@@ -40,6 +40,7 @@ app.get("/api/auth/me",authenticate,me);
 app.post("/api/ceo/claim",authenticate,trusted,authLimit,wrap(claimCeo));
 app.get("/api/ceo/status",authenticate,(req,res)=>{if(req.user.role!=="ceo")return res.status(403).json({error:"CEO access required."});res.json({role:"ceo",email:req.user.email,ownerOnly:true});});
 app.get("/api/providers",authenticate,wrap(listProviders));
+app.get("/api/providers/models",authenticate,wrap(listModels));
 app.post("/api/providers",authenticate,trusted,providerLimit,wrap(saveProvider));
 app.delete("/api/providers/:provider",authenticate,trusted,providerLimit,wrap(removeProvider));
 app.post("/api/chat",authenticate,trusted,chatLimit,wrap(chat));
