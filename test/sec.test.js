@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getSecCompanyOverview,normalizeRecentFilings,secProviderStatus} from "../src/sec.js";
+import {getSecCompanyOverview,getSecCompanyFundamentals,normalizeRecentFilings,secProviderStatus} from "../src/sec.js";
 
 test("normalizes SEC filing rows and rejects unsafe document paths",()=>{
  const rows=normalizeRecentFilings({
@@ -60,6 +60,31 @@ test("requires a configured SEC contact and validates ticker input",async()=>{
  try{
   await assert.rejects(getSecCompanyOverview("AAPL"),{status:503});
   await assert.rejects(getSecCompanyOverview("AAPL/.."),{status:400});
+ }finally{
+  if(previous===undefined)delete process.env.SEC_USER_AGENT;else process.env.SEC_USER_AGENT=previous;
+ }
+});
+
+test("retrieves SEC XBRL fundamentals with filing provenance",async t=>{
+ const previous=process.env.SEC_USER_AGENT;process.env.SEC_USER_AGENT="AETHER AI contact research@example.org";
+ t.mock.method(globalThis,"fetch",async url=>{
+  if(String(url).includes("companyfacts"))return new Response(JSON.stringify({
+   entityName:"Apple Inc.",
+   facts:{ "us-gaap":{
+    RevenueFromContractWithCustomerExcludingAssessedTax:{units:{USD:[{val:1000,form:"10-K",filed:"2026-11-01",end:"2026-09-30",start:"2025-10-01"},{val:800,form:"10-Q",filed:"2026-08-01",end:"2026-06-30",start:"2026-04-01"}]}},
+    NetIncomeLoss:{units:{USD:[{val:250,form:"10-K",filed:"2026-11-01",end:"2026-09-30",start:"2025-10-01"}]}},
+    Assets:{units:{USD:[{val:5000,form:"10-K",filed:"2026-11-01",end:"2026-09-30"}]}}
+   }}
+  }),{status:200,headers:{"Content-Type":"application/json"}});
+  throw new Error("Unexpected SEC URL "+url);
+ });
+ try{
+  const result=await getSecCompanyFundamentals("AAPL");
+  assert.equal(result.company.ticker,"AAPL");
+  assert.equal(result.metrics.length,3);
+  assert.equal(result.metrics.find(x=>x.name==="Revenue").value,1000);
+  assert.equal(result.metrics.find(x=>x.name==="Total assets").form,"10-K");
+  assert.equal(result.metrics.find(x=>x.name==="Net income").filedAt,"2026-11-01");
  }finally{
   if(previous===undefined)delete process.env.SEC_USER_AGENT;else process.env.SEC_USER_AGENT=previous;
  }
