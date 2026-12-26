@@ -22,7 +22,7 @@ Requires Node.js 22+ and PostgreSQL 14+.
 
 Production requires HTTPS, a managed PostgreSQL database, strong secrets, backups, monitoring, and deployment-specific trusted proxy settings.
 
-See [Authentication](docs/AUTHENTICATION.md) and [AI engine](docs/AI-ENGINE.md).
+See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md).
 
 ## Important
 Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. This is an initial three-provider implementation, not every AI model. OAuth, email verification, password reset, MFA, billing, token-weighted quotas, automated tests, and production deployment remain future work. Never commit real keys or secrets.
