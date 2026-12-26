@@ -117,3 +117,22 @@ test("routes software repository discovery to GitHub without a provider key",asy
   for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
  }
 });
+
+test("keeps free sources when a configured search provider fails",async t=>{
+ const previous=process.env.BRAVE_SEARCH_API_KEY;
+ process.env.BRAVE_SEARCH_API_KEY="test-brave-key";
+ t.mock.method(globalThis,"fetch",async url=>{
+  const target=String(url);
+  if(target.includes("api.search.brave.com"))return new Response(JSON.stringify({error:"rate limited"}),{status:429,headers:{"Content-Type":"application/json"}});
+  if(target.includes("en.wikipedia.org"))return new Response(JSON.stringify({query:{search:[{title:"Fallback article",pageid:456,snippet:"A usable public source."}]}}),{status:200,headers:{"Content-Type":"application/json"}});
+  throw new Error("Unexpected research endpoint");
+ });
+ try{
+  const result=await searchResearch({query:"basic reference lookup",providers:["brave","wikipedia"]});
+  assert.ok(result.providersUsed.includes("wikipedia"));
+  assert.equal(result.failures[0].provider,"brave");
+  assert.equal(result.results[0].title,"Fallback article");
+ }finally{
+  if(previous===undefined)delete process.env.BRAVE_SEARCH_API_KEY;else process.env.BRAVE_SEARCH_API_KEY=previous;
+ }
+});
