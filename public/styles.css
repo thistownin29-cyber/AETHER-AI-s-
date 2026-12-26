@@ -7,3 +7,5 @@
 .phone-setup{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.phone-setup h3{font-size:15px;margin:0}.phone-setup .muted{margin:7px 0 12px}.phone-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:12px 0}.phone-form label{font-size:11px;color:#b9c5d8}.phone-form input{display:block;margin-top:6px}.phone-form .button{white-space:nowrap}.phone-setup>#jarvis-test-call{width:auto;margin-top:6px}@media(max-width:650px){.phone-form{grid-template-columns:1fr}.phone-form .button,.phone-setup>#jarvis-test-call{width:100%}}
 
 .delivery-history{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}.delivery-history h3{font-size:15px;margin:0 0 8px}.delivery-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.delivery-row strong{font-size:11px}.delivery-row small{font-size:9px;color:var(--muted);text-align:right}
+
+.delivery-row p{grid-column:1/-1;flex-basis:100%;font-size:11px;line-height:1.6;color:#c4cfdf;margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.delivery-row{flex-wrap:wrap}
