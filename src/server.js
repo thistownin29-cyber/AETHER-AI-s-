@@ -46,7 +46,7 @@ app.post("/api/ceo/claim",authenticate,trusted,authLimit,wrap(claimCeo));
 app.get("/api/ceo/status",authenticate,(req,res)=>{if(req.user.role!=="ceo")return res.status(403).json({error:"CEO access required."});res.json({role:"ceo",email:req.user.email,ownerOnly:true});});
 app.get("/api/aether/status",authenticate,(req,res)=>res.json(aetherCoreStatus()));
 app.get("/api/research/status",authenticate,(req,res)=>res.json(researchProviderStatus()));
-app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia"])).max(3).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
+app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia"])).max(4).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
 app.get("/api/providers",authenticate,wrap(listProviders));
 app.get("/api/providers/models",authenticate,wrap(listModels));
 app.post("/api/providers",authenticate,trusted,providerLimit,wrap(saveProvider));
