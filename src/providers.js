@@ -12,7 +12,25 @@ function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
 export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel}));
 export async function listProviders(req,res){const q=await pool.query("SELECT provider FROM provider_credentials WHERE user_id=$1",[req.user.id]);res.json({providers:providerInfo.map(p=>({...p,connected:q.rows.some(r=>r.provider===p.id)}))});}
-export async function saveProvider(req,res){const {provider,apiKey}=req.body??{};if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});const encrypted=encrypt(apiKey);await pool.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);res.status(201).json({connected:true,provider});}
+async function verifyProviderKey(provider,apiKey){
+ const endpoints={
+  openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
+  anthropic:{url:"https://api.anthropic.com/v1/models",headers:{"x-api-key":apiKey,"anthropic-version":"2026-10-21"}},
+  gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}}
+ };
+ const target=endpoints[provider];
+ try{
+  const response=await fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Object.assign(new Error("The provider rejected this API key (HTTP "+response.status+"). Check the key and its account access."),{status:400});
+  const data=await response.json().catch(()=>null);
+  const available=provider==="gemini"?data?.models:data?.data;
+  if(!Array.isArray(available))throw Object.assign(new Error("The provider returned an unexpected model-list response."),{status:502});
+ }catch(error){
+  if(error.status)throw error;
+  throw Object.assign(new Error("Could not verify the provider key because the provider could not be reached. Try again."),{status:502});
+ }
+}
+export async function saveProvider(req,res){const {provider,apiKey}=req.body??{};if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey);await pool.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);res.status(201).json({connected:true,provider});}
 export async function removeProvider(req,res){const {provider}=req.params;if(!providers[provider])return res.status(400).json({error:"Unknown provider."});await pool.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);res.status(204).end();}
 async function credential(userId,provider){const q=await pool.query("SELECT ciphertext,iv,auth_tag FROM provider_credentials WHERE user_id=$1 AND provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
 async function requestProvider(provider,apiKey,model,messages){
