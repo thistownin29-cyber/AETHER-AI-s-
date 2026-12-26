@@ -85,7 +85,8 @@ const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(ma
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
 if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(missingResearchMarkers.length)console.error("Research gateway safeguards are missing:",missingResearchMarkers.join(", "));
- if(!researchRouteEnabled)console.error("Research gateway routes are missing.");\n if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
+ if(!researchRouteEnabled)console.error("Research gateway routes are missing.");
+ if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(missingCodingSecurityMarkers.length)console.error("Coding Studio secret-protection safeguards are missing:",missingCodingSecurityMarkers.join(", "));
  if(unmatchedRoutes.length)console.error("Frontend calls have no matching backend route:",unmatchedRoutes.join(", "));
