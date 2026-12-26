@@ -12,7 +12,7 @@ Set one or more server-side environment variables on the Render web service:
 - `TAVILY_API_KEY`
 - `EXA_API_KEY`
 
-The Wikipedia adapter is keyless and is queried alongside configured providers. It uses the public MediaWiki search API and labels results as Wikipedia sources.
+Wikipedia is a keyless general-reference fallback. OpenAlex is keyless and selected for academic/paper-oriented queries. GitHub repository search is keyless and selected for software-development/repository-oriented queries. These sources are clearly labeled.
 
 Keys stay on the server and are never returned by the provider-status endpoint. AETHER uses fixed provider endpoints; users cannot supply arbitrary fetch URLs.
 
