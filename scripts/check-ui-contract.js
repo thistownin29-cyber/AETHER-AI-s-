@@ -3,10 +3,11 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,server]=await Promise.all([
+const [html,app,workspace,coding,server]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
+ readFile(join(root,"public/coding.js"),"utf8"),
  readFile(join(root,"src/server.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
