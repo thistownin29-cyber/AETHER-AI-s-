@@ -12,7 +12,8 @@ const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore
  readFile(join(root,"public/styles.css"),"utf8"),
  readFile(join(root,"public/premium.css"),"utf8"),
  readFile(join(root,"src/chat.js"),"utf8"),
- readFile(join(root,"src/providers.js"),"utf8")
+ readFile(join(root,"src/providers.js"),"utf8"),
+ readFile(join(root,"src/aether-core.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -57,6 +58,9 @@ const missingChatLayoutMarkers=chatLayoutMarkers.filter(marker=>!premium.include
 
 const deepWorkMarkers=["generateDeepReply","qualityPass","AETHER DEEP WORK MODE","claude-opus-5-6","map(m=>m.content).filter(Boolean).join"]; 
 const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));
+const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
+const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
+const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
 const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
 const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
