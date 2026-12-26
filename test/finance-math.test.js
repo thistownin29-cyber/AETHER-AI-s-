@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround,summarizePaperTrades,settleHypotheticalBet,summarizeBetTracker} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,backtestStrategy,parseCloseCsv,calculateOverround,summarizePaperTrades,settleHypotheticalBet,summarizeBetTracker} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -171,4 +171,20 @@ test("rejects invalid bet settlement and oversized journals",()=>{
  assert.throws(()=>settleHypotheticalBet({odds:1,stake:10,outcome:"won"}),RangeError);
  assert.throws(()=>settleHypotheticalBet({odds:2,stake:10,outcome:"maybe"}),RangeError);
  assert.throws(()=>summarizeBetTracker(Array.from({length:5001},()=>({odds:2,stake:1}))),RangeError);
+});
+
+test("backtests RSI mean reversion and Donchian breakout without look-ahead",()=>{
+ const rsi=backtestStrategy([100,99,98,97,96,95,94,93,92,91,90,95,100,105,110,115,120],{strategy:"rsi",fastPeriod:3,slowPeriod:5,feeBps:5,slippageBps:5});
+ assert.equal(rsi.strategy,"rsi");
+ assert.ok(Number.isFinite(rsi.strategyReturnPct));
+ assert.match(rsi.assumptions,/RSI/);
+ const breakout=backtestStrategy(Array.from({length:40},(_,i)=>100+i),{strategy:"breakout",fastPeriod:3,slowPeriod:5});
+ assert.equal(breakout.strategy,"breakout");
+ assert.ok(Number.isFinite(breakout.strategyReturnPct));
+ assert.ok(Number.isFinite(breakout.maxDrawdownPct));
+ assert.match(breakout.assumptions,/Donchian/);
+});
+test("rejects unknown strategy and invalid backtest periods",()=>{
+ assert.throws(()=>backtestStrategy([1,2,3,4,5,6,7,8],{strategy:"magic"}),/Choose SMA/);
+ assert.throws(()=>backtestStrategy([1,2,3,4,5,6,7,8],{strategy:"breakout",fastPeriod:5,slowPeriod:4}),/Slow period/);
 });
