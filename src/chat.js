@@ -44,7 +44,7 @@ export async function chat(req,res){
   const messages=[...history.rows.reverse(),{role:"user",content:message.trim()}];
   const systemMessages=[{role:"system",content:"You are AETHER, the user-facing intelligence of the AETHER platform. Maintain a consistent identity, be capable, careful, candid, and practical. Follow the user's actual request and constraints before style preferences. Be accurate, candid, and practical. Separate verified facts from assumptions and estimates. Never fabricate sources, citations, browsing, tool use, tests, or completed actions. For code, preserve the existing architecture, consider side effects and security, and provide complete, usable changes. Use clear structure and adapt detail to the task. Do not expose private chain-of-thought; provide conclusions and useful rationale."}];
   const orchestration=buildAetherOrchestrationMessage(message.trim());
-  systemMessages.push(orchestration.message);
+  if(mode!=="standard")systemMessages.push(orchestration.message);
   if(mode==="deep")systemMessages.push({role:"system",content:"AETHER DEEP WORK MODE: Prioritize completeness and reliability over speed. Break complex tasks into subproblems internally; check dependencies, edge cases, conflicting requirements, calculations, likely failure modes, and whether each conclusion is supported by the available information. Do not claim actions, external access, or tests that were not performed."});
   const memorySetting=await pool.query("SELECT enabled FROM knowledge_preferences WHERE user_id=$1",[req.user.id]);
   if(memorySetting.rows[0]?.enabled===true){
@@ -76,7 +76,7 @@ export async function chat(req,res){
   }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
   finally{client.release();}
 
-  res.json({conversationId:id,reply:answer.text,provider:answer.provider,model:answer.model,capability:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
+  res.json({conversationId:id,reply:answer.text,provider:answer.provider,model:answer.model,capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
  }catch(error){
   if(createdConversation&&id){
    await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2 AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id=$1)",[id,req.user.id]).catch(()=>{});
