@@ -40,8 +40,8 @@ async function loadCeo(){
  try{
   const profile=await api("/api/auth/me"),user=profile.user;
   const panel=document.querySelector("#ceo-panel"),claim=document.querySelector("#ceo-claim-form"),active=document.querySelector("#ceo-active");
-  if(user.email.toLowerCase()==="aethermedia.business@gmail.com"&&user.role!=="ceo")claim.classList.remove("hidden");
-  if(user.role==="ceo"){panel.classList.remove("hidden");claim.classList.add("hidden");active.classList.remove("hidden");}
+  if(user.email.toLowerCase()==="aethermedia.business@gmail.com"&&user.role!=="ceo"){claim.classList.remove("hidden");document.querySelector("#ceo-nav-item")?.classList.remove("hidden");}
+  if(user.role==="ceo"){panel.classList.remove("hidden");claim.classList.add("hidden");active.classList.remove("hidden");document.querySelector("#ceo-nav-item")?.classList.remove("hidden");}
  }catch(e){status(e.message,true);}
 }
 async function loadWorkspace(){try{await Promise.all([loadProviders(),loadConversations(),loadUsage(),loadJarvis(),loadCeo()]);}catch(e){status(e.message,true);}}
