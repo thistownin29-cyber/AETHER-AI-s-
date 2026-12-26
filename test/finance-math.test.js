@@ -98,7 +98,7 @@ test("calculates short position risk and American-odds market margin",()=>{
  assert.equal(risk.riskBudget,100);
  assert.equal(risk.quantity,20);
  assert.equal(risk.rewardRisk,2);
- const margin=calculateOverround([ -110, 150 ],"american");
+ const margin=calculateOverround([ -110, -110 ],"american");
  assert.ok(margin.overroundPct>0);
  assert.ok(Math.abs(margin.fairProbabilities.reduce((sum,value)=>sum+value,0)-1)<1e-12);
 });
