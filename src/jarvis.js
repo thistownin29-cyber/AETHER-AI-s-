@@ -156,3 +156,58 @@ export async function listDeliveries(req,res){
  const q=await pool.query("SELECT id,channel,category,title,status,scheduled_at,sent_at,created_at FROM notification_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30",[req.user.id]);
  res.json({deliveries:q.rows});
 }
+
+let briefingWorkerRunning=false;
+function xmlEscape(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
+async function queueDueBriefings(){
+ if(!twilioReady())return;
+ await pool.query(`INSERT INTO notification_jobs(user_id,channel,category,title,body,scheduled_at,status,idempotency_key)
+ SELECT p.user_id,'voice','daily_briefing','Your AETHER daily briefing','Preparing your personal briefing…',now(),'pending',
+ 'briefing:'||p.user_id::text||':'||to_char(now() AT TIME ZONE p.timezone,'YYYY-MM-DD')
+ FROM assistant_preferences p
+ JOIN notification_channel_consents c ON c.user_id=p.user_id AND c.channel='voice' AND c.enabled=true AND c.verified_at IS NOT NULL
+ WHERE p.briefing_enabled=true
+ AND to_char(now() AT TIME ZONE p.timezone,'HH24:MI')=to_char(p.briefing_time,'HH24:MI')
+ AND EXTRACT(DOW FROM now() AT TIME ZONE p.timezone)::int=ANY(p.briefing_days)
+ ON CONFLICT(idempotency_key) DO NOTHING`);
+}
+async function claimBriefings(){
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  await client.query("UPDATE notification_jobs SET status='pending',claimed_at=null WHERE status='processing' AND claimed_at<now()-interval '10 minutes'");
+  const q=await client.query("SELECT id,user_id FROM notification_jobs WHERE channel='voice' AND category='daily_briefing' AND status='pending' AND scheduled_at<=now() ORDER BY scheduled_at FOR UPDATE SKIP LOCKED LIMIT 3");
+  if(q.rows.length)await client.query("UPDATE notification_jobs SET status='processing',claimed_at=now() WHERE id=ANY($1::uuid[])",[q.rows.map(r=>r.id)]);
+  await client.query("COMMIT");
+  return q.rows;
+ }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+}
+async function deliverBriefing(job){
+ const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.categories
+ FROM notification_channel_consents c JOIN assistant_preferences p ON p.user_id=c.user_id
+ WHERE c.user_id=$1 AND c.channel='voice'`,[job.user_id]);
+ const settings=q.rows[0];
+ if(!settings?.enabled||!settings.verified_at||!settings.briefing_enabled){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+ const clock=localClock(settings.timezone),toMinutes=v=>{const [h,m]=String(v).slice(0,5).split(":").map(Number);return h*60+m;};
+ if(settings.quiet_hours_enabled&&inQuietHours(clock,toMinutes(settings.quiet_start),toMinutes(settings.quiet_end))){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+ const counts=await pool.query("SELECT count(*) FILTER (WHERE created_at>now()-interval '24 hours')::int AS day,count(*) FILTER (WHERE created_at>now()-interval '7 days')::int AS week FROM notification_jobs WHERE user_id=$1 AND channel='voice' AND status IN ('processing','sent') AND id<>$2",[job.user_id,job.id]);
+ if(counts.rows[0].day>=(settings.max_calls_per_day??1)||counts.rows[0].week>=(settings.max_calls_per_week??3)){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+ try{
+  const history=await pool.query(`SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16`,[job.user_id]);
+  const messages=[{role:"system",content:"You are AETHER, preparing a brief spoken daily update for the account owner. Summarize only themes and unfinished tasks from the supplied recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say that there are no new workspace updates. Keep the briefing friendly, useful, discreet, and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
+  const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
+  const spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
+  const body="Good morning. This is your AETHER daily briefing. "+spoken;
+  const xml='<Response><Say language="'+String(settings.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+xmlEscape(body)+'</Say><Hangup/></Response>';
+  const call=await twilioPost("Calls.json",{To:decryptDestination(settings.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
+  await pool.query("UPDATE notification_jobs SET body=$2,status='sent',sent_at=now() WHERE id=$1",[job.id,body]);
+  await pool.query("INSERT INTO notification_delivery_events(job_id,provider,provider_message_id,status) VALUES($1,'twilio',$2,'queued')",[job.id,call.sid||null]);
+ }catch(e){await pool.query("UPDATE notification_jobs SET status='failed' WHERE id=$1",[job.id]);console.error("AETHER JARVIS briefing delivery failed:",e.message);}
+}
+export async function runScheduledBriefings(){
+ if(briefingWorkerRunning||!twilioReady())return;
+ briefingWorkerRunning=true;
+ try{await queueDueBriefings();const jobs=await claimBriefings();for(const job of jobs)await deliverBriefing(job);}
+ catch(e){console.error("AETHER JARVIS scheduler error:",e.message);}
+ finally{briefingWorkerRunning=false;}
+}
