@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus} from "../src/research.js";
+
+test("normalizes safe HTTPS results and drops unsafe or incomplete entries",()=>{
+ const rows=normalizeResearchResults([
+  {title:"Example",url:"https://example.com/story#section",description:"  Useful\\n result  ",published_date:"2026-12-25"},
+  {title:"Insecure",url:"http://example.com",description:"No"},
+  {title:"Credentials",url:"https://user:pass@example.com",description:"No"},
+  {title:"Missing snippet",url:"https://example.org"}
+ ],"brave");
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].url,"https://example.com/story");
+ assert.equal(rows[0].provider,"brave");
+ assert.equal(rows[0].snippet,"Useful result");
+ assert.equal(rows[0].publishedAt,"2026-12-25");
+});
+
+test("deduplicates canonical URL strings and enforces result limit",()=>{
+ const rows=[1,2,3].map(n=>({title:String(n),url:"https://example.com/"+(n===2?"1":n),snippet:"text"}));
+ assert.deepEqual(deduplicateResearchResults(rows,1).map(x=>x.title),["1"]);
+ assert.deepEqual(deduplicateResearchResults(rows,8).map(x=>x.title),["1","3"]);
+});
+
+test("reports provider configuration without exposing API keys",()=>{
+ const status=researchProviderStatus();
+ assert.equal(status.providers.length,3);
+ assert.ok(status.providers.every(p=>typeof p.configured==="boolean"));
+ assert.ok(!JSON.stringify(status).includes("API_KEY"));
+});
