@@ -99,7 +99,7 @@ Implemented in the repository:
 
 Still not implemented or activated:
 - Actual scheduled briefing generation and dispatch worker.
-- Push/email/SMS delivery adapters and destination verification.
+- Push/email delivery adapters and SMS notification delivery beyond phone verification.
 - Provider status webhooks and end-to-end production call testing. Scheduled in-app briefings require in-app consent, an enabled schedule, and a connected AI provider. Scheduled phone briefings additionally require Twilio configuration and an enabled, verified voice channel. Neither has been end-to-end tested in production.
 - Integration monitoring and production end-to-end tests.
 
