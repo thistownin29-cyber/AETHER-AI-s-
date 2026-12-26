@@ -90,7 +90,8 @@ export function calculateOverround(oddsList,format="decimal"){
 export function summarizePaperTrades(trades){
  if(!Array.isArray(trades)||trades.length>5000)throw new RangeError("Trade journal must contain no more than 5,000 records.");
  let realizedPnl=0,unrealizedPnl=0,openNotional=0,closedTrades=0,openPositions=0,markedPositions=0,wins=0,losses=0,grossProfit=0,grossLoss=0;
- for(const trade of trades){
+ const closed=[];
+ for(const [index,trade] of trades.entries()){
   if(!trade||!["buy","sell"].includes(trade.side)||!Number.isFinite(Number(trade.entry))||Number(trade.entry)<=0||!Number.isFinite(Number(trade.quantity))||Number(trade.quantity)<=0)throw new RangeError("Trade journal contains an invalid position.");
   if(trade.exit===null||trade.exit===undefined){
    openPositions++;openNotional+=Number(trade.entry)*Number(trade.quantity);
@@ -98,10 +99,13 @@ export function summarizePaperTrades(trades){
    continue;
   }
   const pnl=calculatePnl({entry:trade.entry,exit:trade.exit,quantity:trade.quantity,side:trade.side});
-  closedTrades++;realizedPnl+=pnl;
+  closedTrades++;realizedPnl+=pnl;closed.push({pnl,time:Date.parse(trade.closedAt||trade.createdAt||"")||index});
   if(pnl>0){wins++;grossProfit+=pnl;}else if(pnl<0){losses++;grossLoss+=Math.abs(pnl);}
  }
- const totalPnl=realizedPnl+unrealizedPnl;
- if(![openNotional,unrealizedPnl,realizedPnl,totalPnl,grossProfit,grossLoss].every(Number.isFinite))throw new RangeError("Trade journal totals exceed the supported numeric range.");
- return {totalTrades:trades.length,closedTrades,openPositions,openNotional,markedPositions,unrealizedPnl,realizedPnl,totalPnl,wins,losses,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
+ closed.sort((a,b)=>a.time-b.time);
+ let cumulative=0,peak=0,maxDrawdown=0;
+ for(const trade of closed){cumulative+=trade.pnl;peak=Math.max(peak,cumulative);maxDrawdown=Math.max(maxDrawdown,peak-cumulative);}
+ const totalPnl=realizedPnl+unrealizedPnl,expectancy=closedTrades?realizedPnl/closedTrades:null,averageWin=wins?grossProfit/wins:null,averageLoss=losses?grossLoss/losses:null;
+ if(![openNotional,unrealizedPnl,realizedPnl,totalPnl,grossProfit,grossLoss,maxDrawdown].every(Number.isFinite)||expectancy!==null&&!Number.isFinite(expectancy))throw new RangeError("Trade journal totals exceed the supported numeric range.");
+ return {totalTrades:trades.length,closedTrades,openPositions,openNotional,markedPositions,unrealizedPnl,realizedPnl,totalPnl,maxDrawdown,expectancy,averageWin,averageLoss,wins,losses,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
 }
