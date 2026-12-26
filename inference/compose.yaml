@@ -1,0 +1,15 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: aether-ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    ports:
+      # Bind only to loopback. Do not expose Ollama's unauthenticated API publicly.
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - aether_ollama_models:/root/.ollama
+
+volumes:
+  aether_ollama_models:
