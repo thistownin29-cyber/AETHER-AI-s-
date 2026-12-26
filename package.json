@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "check": "node --check scripts/migrate.js && node --check src/config.js && node --check src/server.js && node --check src/auth.js && node --check src/providers.js && node --check src/chat.js && node --check public/app.js && node --check src/jarvis.js",
+    "check": "node scripts/check-ui-contract.js && node --check scripts/migrate.js && node --check src/config.js && node --check src/server.js && node --check src/auth.js && node --check src/providers.js && node --check src/chat.js && node --check public/app.js && node --check src/jarvis.js",
     "migrate": "node scripts/migrate.js"
   },
   "dependencies": {
