@@ -48,7 +48,7 @@
     </section>
     <section id="workspace-view" class="workspace hidden">
       <aside id="chat-sidebar" class="aether-sidebar chat-sidebar">
-        <a class="side-brand" href="/" aria-label="AETHER AI"><span class="side-mark">▲</span><span>AETHER <b>AI</b></span></a>
+        <button id="sidebar-close" class="sidebar-close" type="button" aria-label="Close navigation">×</button><a class="side-brand" href="/" aria-label="AETHER AI"><span class="side-mark">▲</span><span>AETHER <b>AI</b></span></a>
         <div class="side-profile"><span class="avatar" id="avatar">A</span><span><strong id="account-email"></strong><small>Personal workspace</small></span><button class="side-gear" type="button" data-section="jarvis-section" aria-label="Settings">⚙</button></div>
         <label class="side-search"><span>⌕</span><input id="chat-search" type="search" placeholder="Search for chats..." aria-label="Search chats"></label>
         <p class="side-label">FEATURES</p><nav class="side-nav" aria-label="Workspace features">
@@ -63,6 +63,7 @@
         <div class="invite-card"><div class="invite-avatars"><i>G</i><i>A</i><i>✦</i></div><strong>Invite teammates</strong><p>Bring your ideas and AI workflows together.</p><button type="button" disabled>Invites coming soon</button></div>
         <p id="usage-label" class="side-usage">Your private AETHER workspace</p>
       </aside>
+      <button id="sidebar-backdrop" class="sidebar-backdrop hidden" type="button" aria-label="Close navigation"></button>
       <div class="workspace-main">
         <div class="workspace-head"><div class="workspace-title"><span class="workspace-kicker">AETHER WORKSPACE</span><strong>AI Chat</strong></div><div class="workspace-head-spacer"></div><button id="sidebar-toggle" class="icon-button" type="button" aria-label="Open chat history" aria-expanded="false">☰</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div>
       <nav class="app-nav" aria-label="Main navigation"><button class="app-nav-item active" type="button" data-section="chat-section"><span>⌂</span><b>Home</b></button><button id="more-toggle" class="app-nav-item" type="button" aria-expanded="false"><span>⠿</span><b>More</b></button></nav>
