@@ -18,16 +18,27 @@ function showMessage(text,type="error"){message.textContent=text;message.classNa
 function setBusy(busy){submit.disabled=busy;submitLabel.textContent=busy?"Please wait…":mode==="login"?"Sign in securely":"Create my account";}
 function setMode(next){mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
 function showWorkspace(user){document.body.classList.add("workspace-active","aether-chat-active");authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();window.dispatchEvent(new CustomEvent("aether:workspace-ready"));loadWorkspace();}
-function showAuth(){document.body.classList.remove("workspace-active","model-sheet-open","sidebar-is-open");setSidebarOpen(false);accessToken=null;workspaceView.classList.add("hidden");authView.classList.remove("hidden");logoutButton.classList.add("hidden");}
+function showAuth(reason=""){
+ document.body.classList.remove("workspace-active","model-sheet-open","sidebar-is-open","aether-chat-active");
+ setSidebarOpen(false);accessToken=null;currentConversation=null;
+ workspaceView.classList.add("hidden");authView.classList.remove("hidden");logoutButton.classList.add("hidden");
+ document.querySelector("#chat-status")?.replaceChildren();
+ setMode("login");showMessage(reason);
+}
 let refreshPromise=null;
 async function api(path,options={},retry=true){
  const headers={"Content-Type":"application/json",...(options.headers||{})};if(accessToken)headers.Authorization="Bearer "+accessToken;
  const response=await fetch(path,{...options,headers,credentials:"same-origin"});
- if(response.status===401&&retry&&path!=="/api/auth/refresh"&&path!=="/api/auth/login"&&path!=="/api/auth/register"){
-  if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).finally(()=>{refreshPromise=null;});
-  const refreshed=await refreshPromise;
-  if(refreshed?.accessToken){accessToken=refreshed.accessToken;return api(path,options,false);}
-  showAuth();throw new Error("Your session expired. Please sign in again.");
+ const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register";
+ if(response.status===401&&!authEndpoint){
+  if(retry){
+   if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).catch(()=>null).finally(()=>{refreshPromise=null;});
+   const refreshed=await refreshPromise;
+   if(refreshed?.accessToken){accessToken=refreshed.accessToken;return api(path,options,false);}
+  }
+  const expiredMessage="Your session expired. Please sign in again.";
+  showAuth(expiredMessage);
+  throw new Error(expiredMessage);
  }
  if(response.status===204)return null;
  const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
