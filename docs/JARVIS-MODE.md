@@ -110,7 +110,8 @@ Do not advertise external notifications or calls as available until configured a
 
 Set these server-side variables in the hosting platform only (never in browser code or Git). Apply all three SQL schemas first, then set `JARVIS_SCHEDULER_ENABLED=true` to start scheduled jobs:
 - `TWILIO_ACCOUNT_SID`
-- `TWILIO_AUTH_TOKEN`
+- `TWILIO_API_KEY_SID` (create a scoped API key in Twilio Console)
+- `TWILIO_API_KEY_SECRET`
 - `TWILIO_VERIFY_SERVICE_SID`
 - `TWILIO_CALLER_ID` (E.164 voice-enabled Twilio number)
 
