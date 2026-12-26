@@ -10,7 +10,9 @@ Set one or more server-side environment variables on the Render web service:
 
 - `BRAVE_SEARCH_API_KEY`
 - `TAVILY_API_KEY`
-- `EXA_API_KEY`\n\nThe Wikipedia adapter is keyless and is queried alongside configured providers. It uses the public MediaWiki search API and labels results as Wikipedia sources.
+- `EXA_API_KEY`
+
+The Wikipedia adapter is keyless and is queried alongside configured providers. It uses the public MediaWiki search API and labels results as Wikipedia sources.
 
 Keys stay on the server and are never returned by the provider-status endpoint. AETHER uses fixed provider endpoints; users cannot supply arbitrary fetch URLs.
 
