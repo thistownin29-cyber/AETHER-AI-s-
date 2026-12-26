@@ -22,7 +22,6 @@ export async function listModels(req,res){
   openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
   anthropic:{url:"https://api.anthropic.com/v1/models?limit=100",headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01"}},
   gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}},
-  openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}},
   openrouter:{url:"https://openrouter.ai/api/v1/models",headers:{Authorization:"Bearer "+apiKey}}
  };
  try{
@@ -30,7 +29,7 @@ export async function listModels(req,res){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw Object.assign(new Error(data.error?.message||"Could not load this provider's model catalog."),{status:502});
   const rows=data.data||data.models||[];
-  const models=rows.map(m=>({id:m.id||m.name?.replace(/^models\\//,""),name:m.name||m.id,contextLength:m.context_length||null}))
+  const models=rows.map(m=>({id:m.id||m.name?.replace(/^models\//,""),name:m.name||m.id,contextLength:m.context_length||null}))
    .filter(m=>m.id&&/^[a-zA-Z0-9._:/-]{1,180}$/.test(m.id))
    .sort((a,b)=>a.name.localeCompare(b.name)).slice(0,500);
   res.json({provider,models,source:"live provider catalog"});
@@ -40,7 +39,8 @@ async function verifyProviderKey(provider,apiKey){
  const endpoints={
   openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
   anthropic:{url:"https://api.anthropic.com/v1/models",headers:{"x-api-key":apiKey,"anthropic-version":"2026-10-21"}},
-  gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}}
+  gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}},
+  openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}}
  };
  const target=endpoints[provider];
  try{
