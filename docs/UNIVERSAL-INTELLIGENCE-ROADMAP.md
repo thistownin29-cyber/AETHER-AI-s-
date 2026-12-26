@@ -61,17 +61,17 @@ Follow current MCP authorization guidance and OWASP LLM/agent security guidance.
 
 ## Implementation status
 
-- [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration for explicit current/source-oriented prompts, visible clickable citations, and no-fabrication fallback when live providers fail. See [Research Gateway](RESEARCH-GATEWAY.md).
-- [ ] Stage 1 remaining: richer source quality/freshness scoring, SEC and government datasets, and retrieval/citation evaluation.
+- [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), plus keyless Wikipedia, OpenAlex and GitHub adapters; normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration, visible clickable citations, citation-label validation, and graceful provider-failure handling. See [Research Gateway](RESEARCH-GATEWAY.md).
+- [ ] Stage 1 follow-through: richer source quality/freshness scoring, direct SEC and government datasets, and retrieval/citation evaluation.
 
 ## Implementation sequence
 
-1. Research gateway with one provider first, a provider-neutral schema, citations and freshness metadata. Add more search adapters after the first is tested.
-2. Direct-source connectors for SEC, GitHub and OpenAlex; then licensed market and sports feeds only after credentials and terms are configured.
-3. MCP tool registry with per-user allowlists and approval policies.
-4. Retrieval-backed knowledge vault with document provenance and optional vector search.
-5. Evaluation harness, prediction ledger, and continuous regression tests.
-6. Local model runtime and task-based model routing improvements.
+1. Complete the research gateway with source-quality/freshness scoring, direct-source retrieval, and citation/retrieval evaluations.
+2. Add SEC EDGAR and relevant government/economic datasets; GitHub and OpenAlex metadata adapters are already implemented. Add licensed market and sports feeds only after credentials, coverage and terms are configured.
+3. Build an MCP tool registry with per-user allowlists, scoped permissions and approval policies.
+4. Expand the knowledge vault with document provenance and optional vector search.
+5. Extend the evaluation harness, prediction ledger, and continuous regression tests.
+6. Add local model runtimes and measured task-based model routing improvements.
 
 ## Source documentation reviewed
 
@@ -96,4 +96,4 @@ Follow current MCP authorization guidance and OWASP LLM/agent security guidance.
 
 ## Current AETHER boundary
 
-This roadmap is a design/research artifact, not a claim that these services have already been integrated. The currently deployed app has multi-provider model adapters, a keyword-based task router, user-approved Knowledge Vault retrieval, a paper-only Trading & Betting lab, and the stocks-first candidate review queue. No universal web crawler, multi-provider research gateway, live market feed, or broker execution is currently connected.
+This roadmap is a design/research artifact; each checkbox above describes implementation status, not a promise of complete coverage. The currently deployed app has multi-provider model adapters, a keyword-based task router, the Universal Research Gateway (Wikipedia, OpenAlex and GitHub keyless adapters, plus optional Brave, Tavily and Exa providers), a paper-only Trading & Betting lab, and the stocks-first candidate review queue. It does not have a universal web crawler, live market/odds feeds, or broker execution.
