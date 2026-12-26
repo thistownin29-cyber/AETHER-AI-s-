@@ -141,6 +141,8 @@ export async function previewCall(req,res){
  if(row.quiet_hours_enabled&&inQuietHours(clock,toMinutes(row.quiet_start||"21:00"),toMinutes(row.quiet_end||"08:00")))return res.status(403).json({error:"Quiet hours are active in your timezone. Change your schedule before requesting a test call."});
  const counts=await pool.query("SELECT count(*) FILTER (WHERE created_at>now()-interval '24 hours')::int AS day,count(*) FILTER (WHERE created_at>now()-interval '7 days')::int AS week FROM notification_jobs WHERE user_id=$1 AND channel='voice' AND status IN ('pending','sent')",[req.user.id]);
  if(counts.rows[0].day>=(row.max_calls_per_day??1)||counts.rows[0].week>=(row.max_calls_per_week??3))return res.status(429).json({error:"Your configured call-frequency limit has been reached."});
+ const globalCalls=await pool.query("SELECT count(*)::int AS total FROM notification_jobs WHERE channel='voice' AND created_at>now()-interval '24 hours' AND status IN ('pending','processing','sent')");
+ if(globalCalls.rows[0].total>=config.JARVIS_GLOBAL_CALLS_PER_DAY)return res.status(429).json({error:"AETHER has reached its daily outbound-call safety limit. Try again tomorrow."});
  const id=randomUUID(),message="Hello. This is "+(row.assistant_name||"AETHER")+", your AI assistant. This is the test call you requested. You can turn off phone calls at any time in your AETHER settings. Goodbye.";
  await pool.query("INSERT INTO notification_jobs(id,user_id,channel,category,title,body,scheduled_at,status,idempotency_key) VALUES($1,$2,'voice','test','AETHER test call',$3,now(),'pending',$4)",[id,req.user.id,message,id]);
  try{
@@ -172,7 +174,8 @@ async function claimBriefings(){
  const client=await pool.connect();
  try{
   await client.query("BEGIN");
-  await client.query("UPDATE notification_jobs SET status='pending',claimed_at=null WHERE status='processing' AND claimed_at<now()-interval '10 minutes'");
+  await client.query("UPDATE notification_jobs SET status='failed' WHERE status='processing' AND channel='voice' AND claimed_at<now()-interval '10 minutes'");
+  await client.query("UPDATE notification_jobs SET status='pending',claimed_at=null WHERE status='processing' AND channel='in_app' AND claimed_at<now()-interval '10 minutes'");
   const q=await client.query("SELECT id,user_id,channel FROM notification_jobs WHERE channel IN ('voice','in_app') AND category='daily_briefing' AND status='pending' AND scheduled_at<=now() ORDER BY scheduled_at LIMIT 3 FOR UPDATE SKIP LOCKED");
   if(q.rows.length)await client.query("UPDATE notification_jobs SET status='processing',claimed_at=now() WHERE id=ANY($1::uuid[])",[q.rows.map(r=>r.id)]);
   await client.query("COMMIT");return q.rows;
@@ -188,6 +191,8 @@ async function deliverBriefing(job){
  if(job.channel==="voice"){
   const counts=await pool.query("SELECT count(*) FILTER (WHERE created_at>now()-interval '24 hours')::int AS day,count(*) FILTER (WHERE created_at>now()-interval '7 days')::int AS week FROM notification_jobs WHERE user_id=$1 AND channel='voice' AND status IN ('processing','sent') AND id<>$2",[job.user_id,job.id]);
   if(counts.rows[0].day>=(settings.max_calls_per_day??1)||counts.rows[0].week>=(settings.max_calls_per_week??3)){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+  const globalCalls=await pool.query("SELECT count(*)::int AS total FROM notification_jobs WHERE channel='voice' AND created_at>now()-interval '24 hours' AND status IN ('pending','processing','sent') AND id<>$1",[job.id]);
+  if(globalCalls.rows[0].total>=config.JARVIS_GLOBAL_CALLS_PER_DAY){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  }
  try{
   const history=await pool.query("SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16",[job.user_id]);
