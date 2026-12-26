@@ -37,9 +37,9 @@ for(const asset of new Set(localAssets)){
 }
 const css=styles+"\n"+premium;
 const cssBraceDelta=(css.match(/{/g)||[]).length-(css.match(/}/g)||[]).length;
-const requiredCodingIds=["coding-section","code-editor","code-highlight","code-preview","code-ai-send","code-import","code-import-input"];
+const requiredCodingIds=["trends-section","trendsHeading","trendsBody","coding-section","code-editor","code-highlight","code-preview","code-ai-send","code-import","code-import-input"];
 const missingCodingIds=requiredCodingIds.filter(id=>!seen.has(id));
-const responsiveMarkers=["@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
+const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length){
@@ -52,4 +52,4 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive and Coding Studio checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, Trends Lab, and Coding Studio checks passed.");
