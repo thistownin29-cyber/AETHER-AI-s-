@@ -35,7 +35,7 @@ const localAssets=[
  ...html.matchAll(/<script[^>]+src="([^"]+)"/g),
  ...html.matchAll(/<link[^>]+href="([^"]+\.css(?:\?[^"]*)?)"/g)
 ].map(match=>match[1]).filter(path=>path.startsWith("/"));
-localAssets.push("/code-security.js");
+localAssets.push("/code-security.js","/decision-engine.js");
 const missingAssets=[];
 for(const asset of new Set(localAssets)){
  const file=asset.split("?")[0].replace(/^\/+/,"");
@@ -67,9 +67,10 @@ const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(mar
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","SPORTS ANALYTICS LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
-const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades","markPrice","Open exposure","Unrealized P/L","Expectancy / closed trade","Max realized drawdown","bet-tracker-summary","summarizeBetTracker","settleHypotheticalBet","SETTLED","PENDING"];
+const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades","markPrice","Open exposure","Unrealized P/L","Expectancy / closed trade","Max realized drawdown","bet-tracker-summary","summarizeBetTracker","settleHypotheticalBet","SETTLED","PENDING","decision-candidate-form","evaluateTradeCandidate","decision-candidate-list","APPROVED FOR PAPER TESTING"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
 const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"\\n"+codeSecurity).includes(marker));
+const decisionEngineLoaded=html.includes('id="decision-candidate-form"')&&trading.includes('from "./decision-engine.js"');
 const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-bet-settlement-1"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
@@ -78,7 +79,7 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(missingCodingSecurityMarkers.length)console.error("Coding Studio secret-protection safeguards are missing:",missingCodingSecurityMarkers.join(", "));
@@ -99,4 +100,5 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
+if(!decisionEngineLoaded)console.error("Decision engine UI integration is incomplete.");
 console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, and Trading & Betting paper-mode risk analysis checks passed.");
