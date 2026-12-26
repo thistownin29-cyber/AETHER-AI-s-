@@ -55,7 +55,7 @@ Example request:
 
 AETHER automatically searches when a message clearly asks for web search, source discovery, citations, fact checking, investigation, or current/latest information. It does not search every ordinary chat prompt.
 
-Search results are passed to the model as untrusted evidence. Instructions found in pages/snippets must be ignored. The model is told to cite only supplied source labels such as `[S1]`. AETHER appends the actual retrieved source URLs to the saved answer and renders clickable source links in the chat. Reopened conversation history reconstructs those links from the saved source block.
+Search results are passed to the model as untrusted evidence. Instructions found in pages/snippets must be ignored. The model is told to cite only supplied source labels such as `[S1]`. AETHER validates source labels against the retrieved result count, replaces unsupported citation labels with an explicit warning, appends the actual retrieved source URLs to the saved answer, and renders clickable source links in the chat. Reopened conversation history reconstructs those links from the saved source block.
 
 If no provider is configured or live search fails, AETHER is instructed to disclose that it did not retrieve live sources and not to invent citations.
 
