@@ -7,7 +7,23 @@ function sync() { if (currentFile) currentFile.content = q('#code-editor').value
 function paintHighlight(){const raw=q('#code-editor').value;let out=raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const ext=(currentFile&&currentFile.name.split('.').pop()||'').toLowerCase();if(ext==='html'||ext==='htm'){out=out.replace(/(&lt;[^&]*?&gt;)/g,'<span class="tok-tag">$1</span>').replace(/("[^"]*"|'[^']*')/g,'<span class="tok-string">$1</span>');}else{out=out.replace(/("[^"]*"|'[^']*')/g,'<span class="tok-string">$1</span>').replace(/\b(const|let|var|function|return|if|else|for|while|class|new|async|await|import|export|from|true|false|null|undefined|this|try|catch)\b/g,'<span class="tok-keyword">$1</span>').replace(/\b\d+\b/g,'<span class="tok-number">$1</span>');}q('#code-highlight').innerHTML=out+'\n';}
 function updateEditor() { const value=q('#code-editor').value; q('#code-line-numbers').textContent=Array.from({length:Math.max(1,value.split('\n').length)},(_,i)=>i+1).join('\n'); q('#code-char-count').textContent=value.length+' characters'; const before=value.slice(0,q('#code-editor').selectionStart); q('#code-cursor').textContent='Ln '+before.split('\n').length+', Col '+(before.length-before.lastIndexOf('\n')); paintHighlight(); }
 function render() { const select=q('#code-project-select'); select.replaceChildren(); projects.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);});select.value=currentProject.id; const root=q('#code-file-list');root.replaceChildren();currentProject.files.forEach(f=>{const b=document.createElement('button');b.type='button';b.className='coding-file'+(f===currentFile?' active':'');b.textContent=f.name;b.onclick=()=>{sync();currentFile=f;render();};root.append(b);});q('#code-active-file').textContent=currentFile.name;q('#code-language').textContent=currentFile.name.split('.').pop().toUpperCase();q('#code-editor').value=currentFile.content;updateEditor(); }
-function runPreview() { sync(); const files={}; currentProject.files.forEach(f=>files[f.name]=f.content); let html=files['index.html']||'<h1>No index.html file</h1>'; const css=files['style.css']||''; const js=files['app.js']||''; html=html.replace(/<link[^>]*>/gi,''); html=html.replace('</head>','<style>'+css+'</style></head>'); html=html.replace('</body>','<script>'+js.split('</script').join('<\\/script')+'</script></body>'); q('#code-preview').srcdoc=html; q('#code-save-state').textContent='Preview refreshed'; }
+function runPreview(){
+ sync();
+ const files=Object.fromEntries(currentProject.files.map(f=>[f.name,f.content]));
+ let html=files['index.html']||'<!doctype html><html><head></head><body><h1>No index.html file</h1></body></html>';
+ const css=String(files['style.css']||'').replace(/<\/style/gi,'<\\/style');
+ const js=String(files['app.js']||'').replace(/<\/script/gi,'<\\/script');
+ html=html.replace(/<link\b(?=[^>]*\bhref=["'](?:\.\/)?style\.css["'])[^>]*>/gi,'');
+ html=html.replace(/<script\b(?=[^>]*\bsrc=["'](?:\.\/)?app\.js["'])[^>]*>\s*<\/script>/gi,'');
+ const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'\">";
+ const styles='<style>'+css+'</style>',scripts='<script>'+js+'</script>';
+ if(/<head\b[^>]*>/i.test(html))html=html.replace(/<head\b[^>]*>/i,m=>m+policy+styles);
+ else html=policy+styles+html;
+ if(/<\/body>/i.test(html))html=html.replace(/<\/body>/i,scripts+'</body>');
+ else html+=scripts;
+ q('#code-preview').srcdoc=html;
+ q('#code-save-state').textContent='Preview refreshed';
+}
 function boot() { try { projects=JSON.parse(localStorage.getItem(storeKey())||'[]'); } catch(e) { projects=[]; } if(!Array.isArray(projects)||!projects.length) projects=[newProject('My first project')]; currentProject=projects[0];currentFile=currentProject.files[0];render();save();runPreview(); }
 q('#code-editor').addEventListener('input',()=>{sync();updateEditor();save();});
 q('#code-editor').addEventListener('click',updateEditor);q('#code-editor').addEventListener('keyup',updateEditor);q('#code-editor').addEventListener('scroll',()=>{q('#code-highlight').scrollTop=q('#code-editor').scrollTop;q('#code-highlight').scrollLeft=q('#code-editor').scrollLeft;});
