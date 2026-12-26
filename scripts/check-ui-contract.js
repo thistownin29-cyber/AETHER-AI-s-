@@ -63,7 +63,7 @@ const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+provider
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
 const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
-const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
+const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","SPORTS ANALYTICS LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
 const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
