@@ -16,7 +16,7 @@ const schema=z.object({
  TWILIO_ACCOUNT_SID:z.string().regex(/^AC[0-9a-fA-F]{32}$/).optional(),
  TWILIO_AUTH_TOKEN:z.string().min(20).optional(),
  TWILIO_VERIFY_SERVICE_SID:z.string().regex(/^VA[0-9a-fA-F]{32}$/).optional(),
- TWILIO_CALLER_ID:z.string().regex(/^\\+[1-9]\\d{7,14}$/).optional()
+ TWILIO_CALLER_ID:z.string().regex(/^\+[1-9]\d{7,14}$/).optional()
 });
 const parsed=schema.safeParse(process.env);
 if(!parsed.success){console.error("Invalid environment configuration:",parsed.error.flatten().fieldErrors);process.exit(1);}
