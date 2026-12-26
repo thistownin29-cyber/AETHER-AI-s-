@@ -1,7 +1,7 @@
 const MAX_QUERY=500;
 const MAX_RESULTS=8;
 const TIMEOUT_MS=12000;
-const PROVIDERS=["brave","tavily","exa","wikipedia"];
+const PROVIDERS=["brave","tavily","exa","wikipedia","openalex","github"];
 
 function cleanText(value,max=1200){
  return typeof value==="string"?value.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
@@ -41,7 +41,7 @@ function providerKeys(){
   brave:process.env.BRAVE_SEARCH_API_KEY?.trim()||"",
   tavily:process.env.TAVILY_API_KEY?.trim()||"",
   exa:process.env.EXA_API_KEY?.trim()||"",
-  wikipedia:""
+  wikipedia:"",\n  openalex:"",\n  github:""
  };
 }
 async function readJson(response){
@@ -72,16 +72,18 @@ async function requestExa(query,count,key){
  return normalizeResearchResults(data.results||[],"exa");
 }
 const requestWikipedia=async(query,count)=>{const url=new URL("https://en.wikipedia.org/w/api.php");url.searchParams.set("action","query");url.searchParams.set("list","search");url.searchParams.set("srsearch",query);url.searchParams.set("srlimit",String(count));url.searchParams.set("format","json");url.searchParams.set("utf8","1");const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("Wikipedia Search returned HTTP "+response.status+".");return normalizeResearchResults((data.query?.search||[]).map(item=>({title:item.title,url:"https://en.wikipedia.org/?curid="+item.pageid,description:cleanText(String(item.snippet||"").replace(/<[^>]*>/g," "),1400)})),"wikipedia");};
-const adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa,wikipedia:requestWikipedia};
+const requestOpenAlex=async(query,count)=>{const url=new URL("https://api.openalex.org/works");url.searchParams.set("search",query);url.searchParams.set("per-page",String(count));url.searchParams.set("select","id,doi,title,publication_year,primary_location");const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("OpenAlex returned HTTP "+response.status+".");return normalizeResearchResults((data.results||[]).map(item=>({title:item.title,url:item.doi||item.id,description:"Academic work · "+(item.publication_year||"year unavailable")+" · "+(item.primary_location?.source?.display_name||"Publication venue unavailable"),published_date:item.publication_year?String(item.publication_year):""})),"openalex");};
+const requestGitHub=async(query,count)=>{const url=new URL("https://api.github.com/search/repositories");url.searchParams.set("q",query);url.searchParams.set("per_page",String(count));url.searchParams.set("sort","stars");url.searchParams.set("order","desc");const response=await fetch(url,{headers:{"Accept":"application/vnd.github+json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("GitHub repository search returned HTTP "+response.status+".");return normalizeResearchResults((data.items||[]).map(item=>({title:item.full_name||item.name,url:item.html_url,description:(item.description||"Repository description unavailable")+" · "+Number(item.stargazers_count||0).toLocaleString()+" stars · Updated "+(item.updated_at||"date unavailable"),published_date:item.updated_at||""})),"github");};
+const adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa,wikipedia:requestWikipedia,openalex:requestOpenAlex,github:requestGitHub};
 export function researchProviderStatus(){
  const keys=providerKeys();
- return {providers:PROVIDERS.map(id=>({id,configured:id==="wikipedia"||Boolean(keys[id]),requiresKey:id!=="wikipedia"})),configuredCount:PROVIDERS.filter(id=>id==="wikipedia"||keys[id]).length};
+ return {providers:PROVIDERS.map(id=>({id,configured:["wikipedia","openalex","github"].includes(id)||Boolean(keys[id]),requiresKey:!["wikipedia","openalex","github"].includes(id)})),configuredCount:PROVIDERS.filter(id=>["wikipedia","openalex","github"].includes(id)||keys[id]).length};
 }
 export async function searchResearch({query,count=6,providers:requestedProviders}={}){
  const normalizedQuery=cleanText(query,MAX_QUERY);
  if(normalizedQuery.length<2)throw Object.assign(new Error("Enter a research query with at least 2 characters."),{status:400});
  const keys=providerKeys();
- const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(id==="wikipedia"||keys[id]));
+ const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(["wikipedia","openalex","github"].includes(id)||keys[id])).filter(id=>Array.isArray(requestedProviders)||id!=="openalex"||/\\b(paper|papers|academic|academia|scholarly|scientific|study|studies|journal|literature review|research article)\\b/i.test(normalizedQuery)).filter(id=>Array.isArray(requestedProviders)||id!=="github"||/\\b(github|open.source|repository|repositories|repo|library|libraries|framework|package|code example)\\b/i.test(normalizedQuery));
  if(!selected.length)throw Object.assign(new Error("No research search provider is configured. Add BRAVE_SEARCH_API_KEY, TAVILY_API_KEY, or EXA_API_KEY to the AETHER server environment."),{status:503});
  const boundedCount=Math.max(1,Math.min(MAX_RESULTS,Number.isInteger(count)?count:6));
  const settled=await Promise.allSettled(selected.map(async id=>({provider:id,results:await adapters[id](normalizedQuery,Math.max(1,Math.ceil(boundedCount/selected.length)),keys[id])})));
