@@ -90,7 +90,7 @@ test("summarizes closed and open paper positions",()=>{
  assert.equal(result.expectancy,7.5);
  assert.equal(result.averageWin,20);
  assert.equal(result.averageLoss,5);
- assert.equal(result.maxDrawdown,0);
+ assert.equal(result.maxDrawdown,5);
  assert.equal(result.wins,1);
  assert.equal(result.losses,1);
  assert.equal(result.realizedPnl,15);
