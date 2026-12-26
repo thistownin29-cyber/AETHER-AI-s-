@@ -37,19 +37,33 @@ export function calculatePnl({entry,exit,quantity,side="buy"}){
  return pnl;
 }
 
-export function backtestMovingAverage(closes,{fastPeriod=10,slowPeriod=30,feeBps=0,slippageBps=0}={}){
+export function backtestStrategy(closes,{strategy="sma",fastPeriod=10,slowPeriod=30,feeBps=0,slippageBps=0}={}){
  const values=Array.isArray(closes)?closes.map(Number):[];
  const fast=Number(fastPeriod),slow=Number(slowPeriod),fees=Number(feeBps),slippage=Number(slippageBps);
+ if(!["sma","rsi","breakout"].includes(strategy))throw new RangeError("Choose SMA crossover, RSI mean reversion or Donchian breakout.");
  if(!Number.isInteger(fast)||!Number.isInteger(slow)||fast<2||slow<=fast||slow>500)throw new RangeError("Slow period must be greater than fast period; periods must be valid integers.");
  if(values.length<slow+2||values.length>100000||values.some(v=>!Number.isFinite(v)||v<=0))throw new RangeError("Provide at least slow-period plus two valid positive closing prices (maximum 100,000 rows).");
  if(!Number.isFinite(fees)||fees<0||fees>500||!Number.isFinite(slippage)||slippage<0||slippage>500)throw new RangeError("Fees and slippage must be between 0 and 500 basis points per side.");
  const cost=(fees+slippage)/10000;
  let equity=1,peak=1,maxDrawdown=0,position=0,entryPrice=null,closedTrades=0,wins=0,grossWins=0,grossLosses=0;
  for(let i=slow-1;i<values.length-1;i++){
-  let fastSum=0,slowSum=0;
-  for(let j=i-fast+1;j<=i;j++)fastSum+=values[j];
-  for(let j=i-slow+1;j<=i;j++)slowSum+=values[j];
-  const desired=fastSum/fast>slowSum/slow?1:0;
+  let desired=position;
+  if(strategy==="sma"){
+   let fastSum=0,slowSum=0;
+   for(let j=i-fast+1;j<=i;j++)fastSum+=values[j];
+   for(let j=i-slow+1;j<=i;j++)slowSum+=values[j];
+   desired=fastSum/fast>slowSum/slow?1:0;
+  }else if(strategy==="rsi"){
+   let gains=0,losses=0;
+   for(let j=i-fast+1;j<=i;j++){const delta=values[j]-values[j-1];if(delta>0)gains+=delta;else losses-=delta;}
+   const rsi=losses===0?(gains===0?50:100):100-(100/(1+gains/losses));
+   desired=position===1?(rsi>=55?0:1):(rsi<=30?1:0);
+  }else{
+   let upper=-Infinity,lower=Infinity;
+   for(let j=i-slow;j<i;j++)upper=Math.max(upper,values[j]);
+   for(let j=i-fast;j<i;j++)lower=Math.min(lower,values[j]);
+   desired=position===1?(values[i]<lower?0:1):(values[i]>upper?1:0);
+  }
   if(desired!==position){
    equity*=1-cost;
    if(desired===1)entryPrice=values[i];
@@ -62,8 +76,12 @@ export function backtestMovingAverage(closes,{fastPeriod=10,slowPeriod=30,feeBps
   maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);
  }
  if(position===1&&entryPrice!==null){equity*=1-cost;const tradeReturn=values.at(-1)/entryPrice-1-2*cost;closedTrades++;if(tradeReturn>0){wins++;grossWins+=tradeReturn;}else grossLosses+=Math.abs(tradeReturn);peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);}
- return {strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[slow-1]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage};
+ return {strategy,strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[slow-1]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage,assumptions:strategy==="rsi"?"Long/cash RSI mean reversion: enter at RSI ≤ 30, exit at RSI ≥ 55.":strategy==="breakout"?"Long/cash Donchian breakout: enter above prior slow-period high, exit below prior fast-period low.":"Long/cash simple moving-average crossover."};
 }
+export function backtestMovingAverage(closes,options={}){
+ return backtestStrategy(closes,{...options,strategy:"sma"});
+}
+
 export function parseCloseCsv(source){
  if(typeof source!=="string"||source.length>5*1024*1024)throw new RangeError("CSV files must be 5 MB or smaller.");
  const rows=[];let row=[],field="",quoted=false;
