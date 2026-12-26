@@ -104,3 +104,14 @@ export function shouldSearchResearch(message=""){
  const text=cleanText(message,12000);
  return /\b(search (the )?web|web search|research (this|the|current|latest|topic|question|market|company|product|papers?)|academic papers?|scholarly|scientific literature|papers? (on|about)|github repositories|open.source repositories|look up|find sources|cite sources|citations?|verify (this|these|the)|fact.check|latest (news|data|price|version|research)|current (news|data|price|policy|law|version)|today'?s (news|price|market)|recent developments|investigate)\b/i.test(text);
 }
+
+export function validateResearchCitations(text="",sourceCount=0){
+ const invalid=[];
+ const safeText=String(text).replace(/\\[S(\\d+)\\]/g,(match,rawIndex)=>{
+  const index=Number(rawIndex);
+  if(Number.isInteger(index)&&index>=1&&index<=sourceCount)return match;
+  invalid.push(match);
+  return "[unverified citation]";
+ });
+ return {text:safeText,invalid};
+}
