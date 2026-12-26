@@ -9,6 +9,7 @@ const schema=z.object({
  JWT_ISSUER:z.string().url(),
  JWT_AUDIENCE:z.string().min(1),
  APP_ORIGIN:z.string().url(),
+ CREDENTIAL_ENCRYPTION_KEY:z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
  TRUST_PROXY_HOPS:z.coerce.number().int().min(0).max(5).default(0),
  ACCESS_TOKEN_TTL_SECONDS:z.coerce.number().int().min(60).max(3600).default(900),
  REFRESH_TOKEN_TTL_DAYS:z.coerce.number().int().min(1).max(90).default(30)
