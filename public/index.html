@@ -91,6 +91,14 @@
           </div>
           <div class="jarvis-actions"><button class="button button-primary" type="submit">Save JARVIS settings ↗</button><p id="jarvis-status" class="chat-status" role="status"></p></div>
         </form>
+        <div class="phone-setup">
+          <h3>Set up real phone calls</h3>
+          <p class="muted">Phone calls require AETHER's owner to configure Twilio. Your number is encrypted at rest. Verify it before enabling calls.</p>
+          <form id="phone-verify-form" class="phone-form"><label>Phone number (international format)<input id="jarvis-phone" type="tel" placeholder="+14155552671" autocomplete="tel" required></label><button class="button button-quiet" type="submit">Send verification code</button></form>
+          <form id="phone-confirm-form" class="phone-form"><label>Verification code<input id="jarvis-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Enter SMS code" required></label><button class="button button-quiet" type="submit">Verify number</button></form>
+          <button id="jarvis-test-call" class="button button-primary" type="button">Call me with a test briefing</button>
+          <p id="jarvis-phone-status" class="chat-status" role="status"></p>
+        </div>
         <div class="channel-consents"><h3>Contact permissions</h3><p class="muted">Every channel starts off. You can revoke permission at any time.</p><div id="jarvis-channels"></div></div>
       </section>
       <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> Conversations belong to your account. Delete chats or disconnect providers whenever you want.</p></div>
