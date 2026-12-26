@@ -109,3 +109,24 @@ export function summarizePaperTrades(trades){
  if(![openNotional,unrealizedPnl,realizedPnl,totalPnl,grossProfit,grossLoss,maxDrawdown].every(Number.isFinite)||expectancy!==null&&!Number.isFinite(expectancy))throw new RangeError("Trade journal totals exceed the supported numeric range.");
  return {totalTrades:trades.length,closedTrades,openPositions,openNotional,markedPositions,unrealizedPnl,realizedPnl,totalPnl,maxDrawdown,expectancy,averageWin,averageLoss,wins,losses,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
 }
+
+export function settleHypotheticalBet({odds,stake,outcome}){
+ const decimal=toDecimalOdds(odds,"decimal"),amount=Number(stake);
+ if(!Number.isFinite(amount)||amount<=0)throw new RangeError("Stake must be greater than zero.");
+ if(!["won","lost","push","void"].includes(outcome))throw new RangeError("Choose won, lost, push or void.");
+ const profit=outcome==="won"?amount*(decimal-1):outcome==="lost"?-amount:0;
+ return {outcome,profit,returned:amount+profit};
+}
+export function summarizeBetTracker(bets){
+ if(!Array.isArray(bets)||bets.length>5000)throw new RangeError("Bet journal must contain no more than 5,000 records.");
+ let pending=0,won=0,lost=0,push=0,voided=0,settledStake=0,netProfit=0;
+ for(const bet of bets){
+  if(!bet||!Number.isFinite(Number(bet.odds))||Number(bet.odds)<=1||!Number.isFinite(Number(bet.stake))||Number(bet.stake)<=0)throw new RangeError("Bet journal contains an invalid entry.");
+  if(!bet.outcome){pending++;continue;}
+  const result=settleHypotheticalBet({odds:bet.odds,stake:bet.stake,outcome:bet.outcome});
+  settledStake+=Number(bet.stake);netProfit+=result.profit;
+  if(bet.outcome==="won")won++;else if(bet.outcome==="lost")lost++;else if(bet.outcome==="push")push++;else voided++;
+ }
+ if(!Number.isFinite(settledStake)||!Number.isFinite(netProfit))throw new RangeError("Bet journal totals exceed the supported numeric range.");
+ return {total:bets.length,pending,won,lost,push,voided,settled:won+lost+push+voided,settledStake,netProfit,roiPct:settledStake?netProfit/settledStake*100:null};
+}
