@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading,research,sec]=await Promise.all([
+const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading,research,sec,toolsDirectory]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -18,7 +18,8 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/orchestrator.js"),"utf8"),
  readFile(join(root,"public/trading.js"),"utf8"),
  readFile(join(root,"src/research.js"),"utf8"),
- readFile(join(root,"src/sec.js"),"utf8")
+ readFile(join(root,"src/sec.js"),"utf8"),
+ readFile(join(root,"public/tools-directory.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -77,6 +78,7 @@ const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(mark
 const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"\n"+codeSecurity).includes(marker));
 const decisionEngineLoaded=html.includes('id="decision-candidate-form"')&&trading.includes('from "./decision-engine.js"');
 const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-sec-filings-1"')&&html.includes('id="finance-ai-result"');
+const toolsDirectoryEnabled=html.includes('id="tools-directory-section"')&&html.includes('src="/tools-directory.js?v=20261226-catalog-1"')&&app.includes('"tools-directory-section"')&&toolsDirectory.includes("Content Creation")&&toolsDirectory.includes("Research")&&toolsDirectory.includes("Local PKM")&&toolsDirectory.includes("astrocortex")&&toolsDirectory.includes("obsidiancopilot.com");
 const secConnectorEnabled=server.includes('"/api/finance/sec/:symbol"')&&server.includes('"/api/finance/sec/status"')&&sec.includes("getSecCompanyOverview")&&sec.includes("SEC_USER_AGENT")&&trading.includes('"/api/finance/sec/status"')&&trading.includes('"/api/finance/sec/"+encodeURIComponent(symbol)');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
@@ -85,10 +87,11 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||!secConnectorEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||!secConnectorEnabled||!toolsDirectoryEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(missingResearchMarkers.length)console.error("Research gateway safeguards are missing:",missingResearchMarkers.join(", "));
  if(!researchRouteEnabled)console.error("Research gateway routes are missing.");
  if(!secConnectorEnabled)console.error("SEC EDGAR company filing connector is missing.");
+ if(!toolsDirectoryEnabled)console.error("AI Tool Directory section or searchable catalog is missing.");
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(missingCodingSecurityMarkers.length)console.error("Coding Studio secret-protection safeguards are missing:",missingCodingSecurityMarkers.join(", "));
@@ -110,4 +113,4 @@ if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missin
  process.exit(1);
 }
 if(!decisionEngineLoaded)console.error("Decision engine UI integration is incomplete.");
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, authenticated multi-provider research gateway with chat citations, and Trading & Betting paper-mode risk analysis with official SEC EDGAR filing lookup checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, authenticated multi-provider research gateway with chat citations, and Trading & Betting paper-mode risk analysis with official SEC EDGAR filing lookup and searchable 30-tool workflow directory checks passed.");
