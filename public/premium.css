@@ -753,3 +753,11 @@ input,select,textarea{font-family:inherit}
  #sidebar-toggle{display:none}
 }
 @media(max-width:680px){.workspace-main{margin-left:0;width:100%}}
+
+body.workspace-active>.topbar{display:none}
+body.workspace-active #workspace-view{min-height:100dvh}
+@media(min-width:681px){
+ body.workspace-active .aether-sidebar.chat-sidebar{top:0;height:100dvh}
+ body.workspace-active .workspace-head{top:0}
+}
+@media(max-width:680px){body.workspace-active .workspace-head{top:0}}
