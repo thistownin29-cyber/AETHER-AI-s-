@@ -1,7 +1,7 @@
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pool} from "./db.js";
 import {config} from "./config.js";
-import {aetherCoreStatus,requestAetherCore} from "./aether-core.js";
+import {aetherCoreStatus,probeAetherCore,requestAetherCore} from "./aether-core.js";
 
 const providers={
  aether:{label:"AETHER Core",defaultModel:config.AETHER_MODEL_NAME,endpoint:null},
@@ -17,7 +17,7 @@ export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.l
 export async function listProviders(req,res){
  const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);
  res.json({providers:providerInfo.map(p=>{
-  if(p.id==="aether"){const core=aetherCoreStatus();return {...p,hasKey:false,consented:core.configured,connected:core.configured,configured:core.configured,description:core.description};}
+  if(p.id==="aether")return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,description:core.description,reason:core.reason};
   const row=q.rows.find(r=>r.provider===p.id);
   return {...p,hasKey:Boolean(row),consented:Boolean(row?.consented),connected:Boolean(row?.consented),configured:Boolean(row?.consented)};
  })});
@@ -100,7 +100,7 @@ async function requestProvider(provider,apiKey,model,messages){
 }
 export async function generateReply(userId,requestedProvider,requestedModel,messages){
  const automatic=requestedProvider==="auto";
- const order=automatic?["aether","openrouter","openai","anthropic","gemini"]:[requestedProvider];
+ const order=automatic?["aether"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
  let lastError=null,foundCredential=false;
  for(const provider of order){
@@ -113,5 +113,5 @@ export async function generateReply(userId,requestedProvider,requestedModel,mess
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
  if(lastError)throw lastError;
- throw Object.assign(new Error(!foundCredential?(automatic?"Connect an AI provider in Settings before sending a message.":"That provider is not connected. Add your API key in Settings first."):"No connected provider could complete the request."),{status:409});
+ throw Object.assign(new Error(!foundCredential?(automatic?"AETHER Core is not configured or reachable yet. Connect a self-hosted Ollama or vLLM model host in the AETHER server settings. External AI providers are never used automatically.":"That provider is not connected. Add its API key and explicitly select it in Settings first."):"No selected provider could complete the request."),{status:409});
 }
