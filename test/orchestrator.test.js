@@ -46,3 +46,7 @@ test("unrelated prompts use general intelligence",()=>{
  assert.equal(routeAetherTask("Tell me a short bedtime story").lane,"creative");
  assert.equal(routeAetherTask("What is the capital of France?").lane,"general");
 });
+
+test("recognizes plural finance and betting terms",()=>{
+ for(const prompt of ["Review my stocks and options","Compare trading strategies","Analyze my bets and bankroll"])assert.equal(routeAetherTask(prompt).lane,"quant",prompt);
+});
