@@ -13,6 +13,22 @@ export function aetherCoreStatus(){
  };
 }
 
+export async function probeAetherCore(){
+ if(!config.AETHER_MODEL_BASE_URL)return {...aetherCoreStatus(),reachable:false,reason:"not_configured"};
+ const base=config.AETHER_MODEL_BASE_URL.replace(/\\/+$/,"");
+ const endpoint=/\\/v1$/i.test(base)?base+"/models":base+"/models";
+ const headers={};if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
+ try{
+  const response=await fetch(endpoint,{headers,signal:AbortSignal.timeout(5000)});
+  if(!response.ok)return {...aetherCoreStatus(),reachable:false,reason:"host_rejected",httpStatus:response.status};
+  const data=await response.json().catch(()=>null);
+  if(!Array.isArray(data?.data)&&!Array.isArray(data?.models))return {...aetherCoreStatus(),reachable:false,reason:"invalid_model_catalog"};
+  return {...aetherCoreStatus(),reachable:true,reason:null};
+ }catch{
+  return {...aetherCoreStatus(),reachable:false,reason:"host_unreachable"};
+ }
+}
+
 export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME){
  if(!config.AETHER_MODEL_BASE_URL){
   throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server, or choose Auto select to use another connected provider."),{status:503});
