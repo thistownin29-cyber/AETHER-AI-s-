@@ -62,7 +62,8 @@ Follow current MCP authorization guidance and OWASP LLM/agent security guidance.
 ## Implementation status
 
 - [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), plus keyless Wikipedia, OpenAlex and GitHub adapters; normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration, visible clickable citations, citation-label validation, and graceful provider-failure handling. See [Research Gateway](RESEARCH-GATEWAY.md).
-- [ ] Stage 1 follow-through: richer source quality/freshness scoring, direct SEC and government datasets, and retrieval/citation evaluation.
+- [x] Direct-source foundation: authenticated SEC EDGAR ticker-to-CIK resolution and recent company filing history with original filing links, caching, safe URL validation, declared contact User-Agent and rate limiting.
+- [ ] Stage 1 follow-through: SEC XBRL company-facts analysis, additional government/economic datasets, richer source quality/freshness scoring, and retrieval/citation evaluation.
 
 ## Implementation sequence
 
@@ -96,4 +97,4 @@ Follow current MCP authorization guidance and OWASP LLM/agent security guidance.
 
 ## Current AETHER boundary
 
-This roadmap is a design/research artifact; each checkbox above describes implementation status, not a promise of complete coverage. The currently deployed app has multi-provider model adapters, a keyword-based task router, the Universal Research Gateway (Wikipedia, OpenAlex and GitHub keyless adapters, plus optional Brave, Tavily and Exa providers), a paper-only Trading & Betting lab, and the stocks-first candidate review queue. It does not have a universal web crawler, live market/odds feeds, or broker execution.
+This roadmap is a design/research artifact; each checkbox above describes implementation status, not a promise of complete coverage. The currently deployed app has multi-provider model adapters, a keyword-based task router, the Universal Research Gateway (Wikipedia, OpenAlex and GitHub keyless adapters, plus optional Brave, Tavily and Exa providers), an SEC EDGAR recent-filings lookup, a paper-only Trading & Betting lab, and the stocks-first candidate review queue. It does not have a universal web crawler, live market/odds feeds, or broker execution.
