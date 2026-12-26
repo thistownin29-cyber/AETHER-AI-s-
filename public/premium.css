@@ -1326,3 +1326,15 @@ footer{color:#77777e;border-color:var(--line)}
     width:min(560px,calc(100vw - 32px))!important;transform:translate(-50%,-50%)!important;
   }
 }
+
+
+/* Keep the model-sheet backdrop out of document flow unless the sheet is open. */
+#model-sheet-backdrop{display:none!important;position:fixed;inset:0;z-index:1201;width:100vw;height:100dvh;margin:0;padding:0;border:0;background:rgba(0,0,0,.58);pointer-events:none}
+body.model-sheet-open #model-sheet-backdrop{display:block!important;pointer-events:auto!important}
+@media(max-width:1120px){
+  #workspace-view #chat-section .ai-module{display:none!important}
+  body.model-sheet-open #workspace-view #chat-section .ai-module{display:block!important}
+}
+@media(min-width:1121px){
+  #model-sheet-backdrop{display:none!important}
+}
