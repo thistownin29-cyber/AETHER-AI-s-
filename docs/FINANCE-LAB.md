@@ -13,6 +13,12 @@ The Trading & Betting section is an educational, local-only research and simulat
 - **Historical strategy backtest:** a long/cash simple moving-average crossover over a user-selected CSV. The CSV is parsed in the browser and is not uploaded by this feature. Configurable fast/slow periods, fee basis points and slippage basis points are applied.
 - **AETHER review:** submits a user-written research question and user-supplied data to the selected AI provider for balanced analysis.
 
+## AETHER Decision Engine (stocks-first, paper-only)
+
+The candidate queue ranks user-entered stock setups using directional entry/stop/target geometry, a subjective win-probability estimate, account risk percentage, data age, thesis quality and catalyst clarity. Expected value is expressed in R multiples: p × reward/risk − (1 − p). A setup is blocked when reward/risk is below 1.5R, expected value is not positive, data is older than 24 hours, thesis quality is below 2.5/5, or catalyst clarity is below 1.5/5. Per-trade risk input is capped at 2%. The 0–100 score is a deterministic sorting aid, not a probability of success or validated alpha signal. User estimates are not independently verified.
+
+A passing setup remains pending until the user approves it. Approval labels it for paper testing only; it does not create a paper position automatically, connect to a broker, or place an order. Rejection and approval are recorded in the local finance journal. AI review can critique the queue but cannot override deterministic gates or authorize execution.
+
 ## Calculation notes
 
 For decimal odds (d), stake (s), and estimated win probability (p):
