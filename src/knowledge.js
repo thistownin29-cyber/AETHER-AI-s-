@@ -30,3 +30,18 @@ export async function deleteKnowledge(req,res){
  if(!result.rowCount)return res.status(404).json({error:"Knowledge note not found."});
  res.status(204).end();
 }
+
+
+export async function getKnowledgePreferences(req,res){
+ const result=await pool.query("SELECT enabled FROM knowledge_preferences WHERE user_id=$1",[req.user.id]);
+ res.json({enabled:result.rows[0]?.enabled===true});
+}
+export async function updateKnowledgePreferences(req,res){
+ const enabled=req.body?.enabled;
+ if(typeof enabled!=="boolean")return res.status(400).json({error:"Choose whether AETHER may use your Knowledge Vault in AI chats."});
+ const result=await pool.query(
+  "INSERT INTO knowledge_preferences(user_id,enabled) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET enabled=EXCLUDED.enabled,updated_at=now() RETURNING enabled",
+  [req.user.id,enabled]
+ );
+ res.json({enabled:result.rows[0].enabled});
+}
