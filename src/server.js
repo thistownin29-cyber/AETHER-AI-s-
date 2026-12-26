@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 import {config} from "./config.js";
 import {pool} from "./db.js";
-import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js";
+import {register,login,refresh,logout,authenticate,me,claimCeo,resetCeoPassword} from "./auth.js";
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
