@@ -98,3 +98,46 @@ export async function getSecCompanyOverview(symbol){
  if(companyCache.size>250){const oldest=companyCache.keys().next().value;companyCache.delete(oldest);}
  return {...result,cache:"miss"};
 }
+
+const FACT_METRICS=[
+ {label:"Revenue",tags:["RevenueFromContractWithCustomerExcludingAssessedTax","SalesRevenueNet","Revenues"],unit:"USD"},
+ {label:"Net income",tags:["NetIncomeLoss","ProfitLoss"],unit:"USD"},
+ {label:"Total assets",tags:["Assets"],unit:"USD"},
+ {label:"Total liabilities",tags:["Liabilities"],unit:"USD"},
+ {label:"Cash and equivalents",tags:["CashAndCashEquivalentsAtCarryingValue","CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],unit:"USD"},
+ {label:"Operating cash flow",tags:["NetCashProvidedByUsedInOperatingActivities"],unit:"USD"},
+ {label:"Gross profit",tags:["GrossProfit"],unit:"USD"},
+ {label:"Diluted EPS",tags:["EarningsPerShareDiluted"],unit:"USD/shares"}
+];
+const fundamentalsCache=new Map();
+function latestFact(companyFacts,metric){
+ for(const tag of metric.tags){
+  const fact=companyFacts?.facts?.["us-gaap"]?.[tag];
+  if(!fact?.units)continue;
+  const units=Object.keys(fact.units);
+  const unit=units.find(value=>value===metric.unit)||units.find(value=>value.startsWith(metric.unit))||units[0];
+  if(!unit)continue;
+  const rows=fact.units[unit].filter(row=>["10-K","10-Q","20-F","40-F","6-K"].includes(row.form)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(row.filed||"")&&Number.isFinite(row.val));
+  rows.sort((a,b)=>String(b.filed).localeCompare(String(a.filed))||String(b.end||"").localeCompare(String(a.end||"")));
+  const row=rows[0];
+  if(row)return {name:metric.label,value:row.val,unit,periodEnd:row.end||null,periodStart:row.start||null,form:row.form,filedAt:row.filed,tag};
+ }
+ return null;
+}
+export async function getSecCompanyFundamentals(symbol){
+ const ticker=normalizeTicker(symbol);
+ const userAgent=clean(process.env.SEC_USER_AGENT,200);
+ if(userAgent.length<10)throw Object.assign(new Error("SEC access is not configured. Set SEC_USER_AGENT to an AETHER identifier and monitored contact email."),{status:503});
+ const map=await getTickerMap(userAgent),company=map.get(ticker);
+ if(!company)throw Object.assign(new Error("Ticker not found in the SEC company directory."),{status:404});
+ const cached=fundamentalsCache.get(company.cik);
+ if(cached&&cached.expires>Date.now())return {...cached.value,cache:"hit"};
+ const cik=String(company.cik).padStart(10,"0");
+ const data=await secGet("https://data.sec.gov/api/xbrl/companyfacts/CIK"+cik+".json",userAgent);
+ const metrics=FACT_METRICS.map(metric=>latestFact(data,metric)).filter(Boolean);
+ if(!metrics.length)throw Object.assign(new Error("SEC XBRL company facts are not available for this filer."),{status:404});
+ const result={company:{name:clean(data.entityName||company.name,180),ticker,cik},source:"SEC EDGAR XBRL companyfacts",sourceUrl:"https://www.sec.gov/search-filings/edgar-application-programming-interfaces",retrievedAt:new Date().toISOString(),metrics};
+ fundamentalsCache.set(company.cik,{value:result,expires:Date.now()+30*60*1000});
+ if(fundamentalsCache.size>250)fundamentalsCache.delete(fundamentalsCache.keys().next().value);
+ return {...result,cache:"miss"};
+}
