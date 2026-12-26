@@ -1,8 +1,10 @@
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pool} from "./db.js";
 import {config} from "./config.js";
+import {aetherCoreStatus,requestAetherCore} from "./aether-core.js";
 
 const providers={
+ aether:{label:"AETHER Core",defaultModel:config.AETHER_MODEL_NAME,endpoint:null},
  openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/responses"},
  anthropic:{label:"Claude",defaultModel:"claude-opus-5-6",endpoint:"https://api.anthropic.com/v1/messages"},
  gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
@@ -11,11 +13,23 @@ const providers={
 const key=()=>{if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Provider connections are not configured on this server."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");};
 function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key(),iv);const ciphertext=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return {ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
-export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel}));
-export async function listProviders(req,res){const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);res.json({providers:providerInfo.map(p=>{const row=q.rows.find(r=>r.provider===p.id);return {...p,hasKey:Boolean(row),consented:Boolean(row?.consented),connected:Boolean(row?.consented)};})});}
+export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel,isNative:id==="aether"}));
+export async function listProviders(req,res){
+ const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);
+ res.json({providers:providerInfo.map(p=>{
+  if(p.id==="aether"){const core=aetherCoreStatus();return {...p,hasKey:false,consented:core.configured,connected:core.configured,configured:core.configured,description:core.description};}
+  const row=q.rows.find(r=>r.provider===p.id);
+  return {...p,hasKey:Boolean(row),consented:Boolean(row?.consented),connected:Boolean(row?.consented),configured:Boolean(row?.consented)};
+ })});
+}
 export async function listModels(req,res){
  const provider=String(req.query.provider||"");
  if(!providers[provider])return res.status(400).json({error:"Choose a supported provider."});
+ if(provider==="aether"){
+  const core=aetherCoreStatus();
+  if(!core.configured)return res.status(409).json({error:core.description});
+  return res.json({provider,models:[{id:config.AETHER_MODEL_NAME,name:"AETHER Core · "+config.AETHER_MODEL_NAME,contextLength:null}],source:"AETHER server model configuration"});
+ }
  const apiKey=await credential(req.user.id,provider);
  if(!apiKey)return res.status(409).json({error:"Connect this provider before loading its model catalog."});
  const requests={
@@ -54,12 +68,13 @@ async function verifyProviderKey(provider,apiKey){
   throw Object.assign(new Error("Could not verify the provider key because the provider could not be reached. Try again."),{status:502});
  }
 }
-export async function saveProvider(req,res){const {provider,apiKey,consent}=req.body??{};if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});if(consent!==true)return res.status(403).json({error:"Review the connection disclosure and explicitly approve this provider before connecting."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey),client=await pool.connect();try{await client.query("BEGIN");await client.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);await client.query("INSERT INTO provider_connection_consents(user_id,provider,disclosure_version,accepted_at,revoked_at) VALUES($1,$2,'provider-v1-2026-12',now(),NULL) ON CONFLICT(user_id,provider) DO UPDATE SET disclosure_version=EXCLUDED.disclosure_version,accepted_at=now(),revoked_at=NULL",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(201).json({connected:true,provider,consentRecorded:true});}
+export async function saveProvider(req,res){const {provider,apiKey,consent}=req.body??{};if(provider==="aether")return res.status(400).json({error:"AETHER Core is managed by your AETHER server, not by a personal API key."});if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});if(consent!==true)return res.status(403).json({error:"Review the connection disclosure and explicitly approve this provider before connecting."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey),client=await pool.connect();try{await client.query("BEGIN");await client.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);await client.query("INSERT INTO provider_connection_consents(user_id,provider,disclosure_version,accepted_at,revoked_at) VALUES($1,$2,'provider-v1-2026-12',now(),NULL) ON CONFLICT(user_id,provider) DO UPDATE SET disclosure_version=EXCLUDED.disclosure_version,accepted_at=now(),revoked_at=NULL",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(201).json({connected:true,provider,consentRecorded:true});}
 export async function removeProvider(req,res){const {provider}=req.params;if(!providers[provider])return res.status(400).json({error:"Unknown provider."});const client=await pool.connect();try{await client.query("BEGIN");await client.query("UPDATE provider_connection_consents SET revoked_at=now() WHERE user_id=$1 AND provider=$2 AND revoked_at IS NULL",[req.user.id,provider]);await client.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(204).end();}
-async function credential(userId,provider){const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
+async function credential(userId,provider){if(provider==="aether")return config.AETHER_MODEL_BASE_URL?(config.AETHER_MODEL_API_KEY||"aether-core-server-managed"):null;const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
 async function requestProvider(provider,apiKey,model,messages){
  const spec=providers[provider];let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
  const system=messages.filter(m=>m.role==="system").map(m=>m.content).filter(Boolean).join("\n\n");
+ if(provider==="aether")return await requestAetherCore(messages,model);
  if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system")};}
  else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:4096,messages:messages.filter(m=>m.role!=="system"),system};}
  else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
@@ -79,13 +94,13 @@ async function requestProvider(provider,apiKey,model,messages){
   }
   throw Object.assign(new Error(raw),{status:502});
  }
- const text=provider==="openai"?data.output?.flatMap(item=>item.type==="message"?(item.content||[]).filter(part=>part.type==="output_text").map(part=>part.text):[]).join("\n"):provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):provider==="openrouter"?data.choices?.[0]?.message?.content:data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
+ const text=provider==="openai"?data.output?.flatMap(item=>item.type==="message"?(item.content||[]).filter(part=>part.type==="output_text").map(part=>part.text):[]).join("\n"):provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):(provider==="openrouter"||provider==="aether")?data.choices?.[0]?.message?.content:data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
  if(!text)throw Object.assign(new Error("The provider returned an empty response."),{status:502});
  return text;
 }
 export async function generateReply(userId,requestedProvider,requestedModel,messages){
  const automatic=requestedProvider==="auto";
- const order=automatic?["openrouter","openai","anthropic","gemini"]:[requestedProvider];
+ const order=automatic?["aether","openrouter","openai","anthropic","gemini"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
  let lastError=null,foundCredential=false;
  for(const provider of order){
