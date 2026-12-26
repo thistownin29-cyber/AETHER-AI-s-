@@ -71,7 +71,7 @@ function importProject(fileBlob){
     if(!f||typeof f.name!=='string'||typeof f.content!=='string'||f.name.length>100||f.content.length>500000||/[\\/:*?"<>|]/.test(f.name)||names.has(f.name))throw new Error('Backup contains an invalid or duplicate file.');
     names.add(f.name);return {name:f.name,content:f.content};
    });
-   sync();currentProject={id:crypto.randomUUID?.()||String(Date.now()),name:data.name.slice(0,60),files};
+   sync();codingConversationId=null;currentProject={id:crypto.randomUUID?.()||String(Date.now()),name:data.name.slice(0,60),files};
    projects.unshift(currentProject);currentFile=files[0];render();save();runPreview();
    q('#code-save-state').textContent='Project imported';
   }catch(e){alert(e.message||'Could not import that project backup.');}
