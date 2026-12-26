@@ -24,7 +24,7 @@ Do not expose an unauthenticated model endpoint to the public internet. Prefer p
 - Auto select tries configured AETHER Core first, then the user's explicitly connected external providers.
 - If AETHER Core is not configured, Auto select skips it. If its host fails, Auto select can continue to an external provider. Manual AETHER Core selection reports the native host error rather than silently switching.
 - AETHER Core uses the same account-scoped conversation history and opt-in Knowledge Vault context as the other providers.
-- `GET /api/aether/status` (authenticated) reports whether the native model endpoint is configured. It never returns the URL, key, or other secrets.
+- `GET /api/aether/status` (authenticated) checks the configured model host's OpenAI-compatible `/models` endpoint and reports configured/reachable state, without returning the URL, key, or other secrets. `GET /api/providers` also reports native model reachability.
 
 This adapter makes AETHER's inference layer independent of a commercial AI API, but it does not mean the model weights are owned or trained by AETHER yet. Hosting, model licensing, compute, evaluation, and fine-tuning remain separate responsibilities. The next stage is selecting a suitable open-weight base model, deploying secure inference, building evaluation datasets, and fine-tuning AETHER-specific behavior. The current chat memory is retrieval from user-approved notes, not automatic model training.
 
@@ -38,7 +38,7 @@ This adapter makes AETHER's inference layer independent of a commercial AI API, 
 - `GET /api/providers` — list supported providers and connection state.\n- `GET /api/providers/models?provider=openrouter` — retrieve the connected account’s current model catalog.
 - `POST /api/providers` — connect one provider: `{"provider":"openai","apiKey":"..."}`.
 - `DELETE /api/providers/:provider` — remove a provider connection.
-- `POST /api/chat` — send a message: `{"message":"Hello","provider":"auto"}`. Manual selection accepts `openai`, `anthropic`, `gemini`, or `openrouter`; optional `model` overrides the provider default.
+- `POST /api/chat` — send a message: `{"message":"Hello","provider":"auto"}`. Auto uses only AETHER Core. Manual selection accepts `aether`, `openai`, `anthropic`, `gemini`, or `openrouter`; optional `model` overrides the provider default.
 - `GET /api/conversations` — list the current user's recent conversations.
 - `GET /api/conversations/:id` — read a conversation owned by the current user.
 - `DELETE /api/conversations/:id` — delete a conversation owned by the current user.
