@@ -151,3 +151,8 @@ export async function previewCall(req,res){
   res.status(202).json({queued:true,message:"Your test call has been requested. Your carrier/provider may take a moment to connect it."});
  }catch(e){await pool.query("UPDATE notification_jobs SET status='failed' WHERE id=$1",[id]);throw e;}
 }
+
+export async function listDeliveries(req,res){
+ const q=await pool.query("SELECT id,channel,category,title,status,scheduled_at,sent_at,created_at FROM notification_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30",[req.user.id]);
+ res.json({deliveries:q.rows});
+}
