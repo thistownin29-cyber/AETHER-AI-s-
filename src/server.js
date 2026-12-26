@@ -30,7 +30,8 @@ const chatLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",leg
 const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",legacyHeaders:false});
 const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
-const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Research search limit reached. Try again shortly."}});\nconst knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
+const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Research search limit reached. Try again shortly."}});
+const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
