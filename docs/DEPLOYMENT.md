@@ -15,6 +15,7 @@
    - `CEO_EMAIL=aethermedia.business@gmail.com`
    - `CEO_SETUP_TOKEN`: a unique random value of at least 32 characters. Remove it after the CEO account has claimed ownership.
    - `TRUST_PROXY_HOPS=1` only if the hosting platform's current proxy topology confirms one trusted proxy; otherwise verify the value before changing it from `0`.
+   - Optional `SEC_USER_AGENT=AETHER AI contact your-monitored-email@example.com` to enable SEC EDGAR filing lookups. Use a contact email you monitor; do not use the example address.
 4. In the Railway web service Settings → Deploy, set **Pre-deploy Command** to `npm run migrate`. This runs the ordered, idempotent SQL migrations before the web process starts. It applies `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, and `db/ceo-schema.sql`. A failed migration stops deployment.
 5. Set the health check path to `/health`. Keep `JARVIS_SCHEDULER_ENABLED=false` initially.
 6. Deploy. Confirm the deployment is healthy and `GET /health` returns HTTP 200 with `{"status":"ok","database":"connected"}`.
@@ -32,6 +33,7 @@ Scheduled in-app briefings and voice calls are separate from the core chat works
 - Confirm HTTPS and secure cookies before inviting users.
 - Run and verify a database backup/restore test before production use.
 - AETHER has no fixed daily message cap, but hosting capacity, provider quotas/charges, and short-window anti-abuse limits still apply.
+- SEC EDGAR's public submissions data does not require an API key, but automated requests must identify the application/contact in `SEC_USER_AGENT` and comply with SEC fair-access rules.
 - This repository does not bypass provider subscriptions or API charges.
 - Full production end-to-end testing, email verification, password reset, MFA, and disaster-recovery testing remain outstanding.
 
