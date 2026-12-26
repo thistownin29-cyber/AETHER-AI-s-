@@ -873,3 +873,59 @@ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-
 #code-editor::selection{background:rgba(116,245,194,.25);color:transparent}
 .tok-comment{color:#71839c}.tok-tag{color:#83d7ff}.tok-string{color:#b8e7a6}.tok-keyword{color:#c5a7ff}.tok-number{color:#f5c47b}
 @media(max-width:700px){.code-input-stack{min-height:390px}#code-highlight,#code-editor{font-size:11px!important;padding:12px!important}#code-editor{min-height:390px!important}}
+
+/* AETHER final desktop, tablet and phone overflow safeguards */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+#workspace-view,.workspace-main,.section-view,.page-heading,.page-grid,.page-card,.coding-workbench{min-width:0;max-width:100%}
+#workspace-view .workspace-main{flex:1 1 auto;min-width:0;overflow-x:clip}
+#workspace-view .section-view{width:100%;min-width:0}
+#workspace-view img,#workspace-view video,#workspace-view canvas,#workspace-view iframe{max-width:100%}
+#workspace-view input,#workspace-view select,#workspace-view textarea{max-width:100%;min-width:0}
+#workspace-view .page-heading{flex-wrap:wrap}
+#workspace-view .page-heading>*,#workspace-view .page-card>*{min-width:0}
+#workspace-view .page-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#workspace-view .coding-editor-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#workspace-view .code-input-stack{width:100%;min-width:0}
+#workspace-view #code-highlight,#workspace-view #code-editor{width:100%;min-width:0;overscroll-behavior:contain}
+#workspace-view #code-highlight{overflow:hidden;overflow-wrap:normal}
+#workspace-view .coding-ai-result{overflow-wrap:anywhere;word-break:break-word}
+@media(min-width:768px){
+ body.workspace-active #workspace-view:not(.hidden){display:flex;align-items:stretch;min-width:0;width:100%;max-width:100%;overflow-x:clip}
+ #workspace-view .aether-sidebar.chat-sidebar{position:fixed;inset:0 auto 0 0;width:270px;height:100dvh;transform:none;visibility:visible;pointer-events:auto;display:flex}
+ #workspace-view .workspace-main{margin-left:270px;width:calc(100% - 270px);max-width:calc(100% - 270px);min-width:0}
+ #workspace-view .sidebar-backdrop{display:none!important}
+}
+@media(min-width:768px) and (max-width:1120px){
+ #workspace-view .workspace-main{padding-left:16px;padding-right:16px}
+ #workspace-view .page-heading{align-items:flex-start}
+ #workspace-view .page-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+ #chat-section .chat-layout{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:767px){
+ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-width:100%;min-width:0;overflow-x:clip}
+ #workspace-view .workspace-main{margin:0;width:100%;max-width:100%;min-width:0;padding-left:0;padding-right:0}
+ #workspace-view .section-view{width:100%;max-width:100%;min-width:0;padding-left:12px;padding-right:12px}
+ #chat-section{padding-left:0!important;padding-right:0!important}
+ #coding-section .coding-workbench{grid-template-columns:minmax(0,1fr)}
+ #coding-section .coding-files,#coding-section .coding-editor,#coding-section .coding-assistant,#coding-section .coding-preview{width:100%;min-width:0}
+ #coding-section .coding-editor-body{grid-template-columns:34px minmax(0,1fr);min-width:0}
+ #coding-section .coding-heading-actions{display:flex;width:100%;gap:8px}
+ #coding-section .coding-heading-actions .button{flex:1;min-width:0}
+ #coding-section .coding-toolbar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #coding-section .coding-toolbar-actions .button{width:100%;min-width:0}
+ #workspace-view .page-heading{align-items:flex-start;flex-direction:column}
+ #workspace-view .page-heading .button{max-width:100%}
+ #workspace-view .page-grid{grid-template-columns:minmax(0,1fr)}
+ #workspace-view .table-wrap,#workspace-view .data-table-wrap{max-width:100%;overflow-x:auto}
+}
+@media(max-width:380px){
+ #coding-section .coding-file-list,#coding-section #code-file-list{grid-template-columns:minmax(0,1fr)}
+ #coding-section .coding-toolbar-actions{grid-template-columns:minmax(0,1fr)}
+ #coding-section .coding-editor-tools{gap:7px}
+ #coding-section .coding-editor-footer{font-size:8px}
+ #workspace-view .workspace-head{gap:6px;padding-left:8px;padding-right:8px}
+ #workspace-view .workspace-head .icon-button{flex:0 0 34px;width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){
+ #workspace-view *,#workspace-view *::before,#workspace-view *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
