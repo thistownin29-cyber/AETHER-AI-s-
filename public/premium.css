@@ -875,7 +875,7 @@ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-
 @media(max-width:700px){.code-input-stack{min-height:390px}#code-highlight,#code-editor{font-size:11px!important;padding:12px!important}#code-editor{min-height:390px!important}}
 
 /* AETHER final desktop, tablet and phone overflow safeguards */
-html,body{width:100%;max-width:100%;overflow-x:clip}
+html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 #workspace-view,.workspace-main,.section-view,.page-heading,.page-grid,.page-card,.coding-workbench{min-width:0;max-width:100%}
 #workspace-view .workspace-main{flex:1 1 auto;min-width:0;overflow-x:clip}
 #workspace-view .section-view{width:100%;min-width:0}
