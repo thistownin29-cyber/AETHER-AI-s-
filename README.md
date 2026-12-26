@@ -4,7 +4,7 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 
 ## Included
 - Responsive account creation and sign-in.
-- Native AETHER Core adapter for a self-hosted OpenAI-compatible model runtime, plus OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
+- Unified Intelligence task routing for engineering, research, sports analytics, markets/probability, creative work, and execution planning.\n- Native AETHER Core adapter for a self-hosted OpenAI-compatible model runtime, plus OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
 - Live model discovery from connected provider accounts. OpenRouter exposes a large multi-vendor model catalog through one API connection.
 - Automatic provider selection (AETHER Core first, then explicitly connected external providers) and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
