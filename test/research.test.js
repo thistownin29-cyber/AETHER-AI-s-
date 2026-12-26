@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus} from "../src/research.js";
+import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus,shouldSearchResearch} from "../src/research.js";
 
 test("normalizes safe HTTPS results and drops unsafe or incomplete entries",()=>{
  const rows=normalizeResearchResults([
@@ -27,4 +27,11 @@ test("reports provider configuration without exposing API keys",()=>{
  assert.equal(status.providers.length,3);
  assert.ok(status.providers.every(p=>typeof p.configured==="boolean"));
  assert.ok(!JSON.stringify(status).includes("API_KEY"));
+});
+
+test("only invokes automatic web research for explicit current/source-oriented intent",()=>{
+ assert.equal(shouldSearchResearch("Search the web for the latest SEC filing"),true);
+ assert.equal(shouldSearchResearch("Find sources and cite the current API documentation"),true);
+ assert.equal(shouldSearchResearch("Explain what a JavaScript closure is"),false);
+ assert.equal(shouldSearchResearch("Write a short poem about winter"),false);
 });
