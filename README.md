@@ -4,7 +4,8 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 
 ## Included
 - Responsive account creation and sign-in.
-- OpenAI, Anthropic (Claude), and Google Gemini provider adapters.
+- OpenAI, Anthropic (Claude), Google Gemini, and OpenRouter provider adapters.
+- Live model discovery from connected provider accounts. OpenRouter exposes a large multi-vendor model catalog through one API connection.
 - Automatic provider selection and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
@@ -29,4 +30,4 @@ Production requires HTTPS, a managed PostgreSQL database, strong secrets, backup
 See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md).
 
 ## Important
-AETHER has no fixed daily message quota, but it is not a promise of infinite compute or guaranteed uninterrupted service. Short-window anti-abuse rate limits, hosting capacity, and provider account quotas still apply. Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. This is an initial three-provider implementation, not every AI model. OAuth, email verification, password reset, MFA, billing, token-weighted cost controls, automated tests, and production deployment remain future work. Never commit real keys or secrets.
+AETHER has no fixed daily message quota, but it is not a promise of infinite compute or guaranteed uninterrupted service. Short-window anti-abuse rate limits, hosting capacity, and provider account quotas still apply. Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. Model availability is account-, region-, and provider-dependent. OpenRouter provides a broad catalog across many AI labs, but does not mean every model ever released is accessible. Users still need an authorized API key and provider billing/credits. OAuth, email verification, password reset, MFA, billing, token-weighted cost controls, automated tests, and production deployment remain future work. Never commit real keys or secrets.
