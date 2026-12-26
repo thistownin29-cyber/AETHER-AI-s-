@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus,shouldSearchResearch} from "../src/research.js";
+import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus,shouldSearchResearch,searchResearch} from "../src/research.js";
 
 test("normalizes safe HTTPS results and drops unsafe or incomplete entries",()=>{
  const rows=normalizeResearchResults([
@@ -24,7 +24,7 @@ test("deduplicates canonical URL strings and enforces result limit",()=>{
 
 test("reports provider configuration without exposing API keys",()=>{
  const status=researchProviderStatus();
- assert.equal(status.providers.length,3);
+ assert.equal(status.providers.length,4);\n assert.equal(status.providers.find(p=>p.id==="wikipedia").configured,true);
  assert.ok(status.providers.every(p=>typeof p.configured==="boolean"));
  assert.ok(!JSON.stringify(status).includes("API_KEY"));
 });
@@ -34,4 +34,19 @@ test("only invokes automatic web research for explicit current/source-oriented i
  assert.equal(shouldSearchResearch("Find sources and cite the current API documentation"),true);
  assert.equal(shouldSearchResearch("Explain what a JavaScript closure is"),false);
  assert.equal(shouldSearchResearch("Write a short poem about winter"),false);
+});
+
+test("uses the no-key Wikipedia provider for a basic research fallback",async t=>{
+ const keys=["BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
+ const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ for(const key of keys)delete process.env[key];
+ t.mock.method(globalThis,"fetch",async(url,options)=>new Response(JSON.stringify({query:{search:[{title:"AETHER research",pageid:123,snippet:"A public reference result."}]}}),{status:200,headers:{"Content-Type":"application/json"}}));
+ try{
+  const result=await searchResearch({query:"AETHER research"});
+  assert.deepEqual(result.providersUsed,["wikipedia"]);
+  assert.equal(result.results[0].title,"AETHER research");
+  assert.equal(result.results[0].url,"https://en.wikipedia.org/?curid=123");
+ }finally{
+  for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];}
+ }
 });
