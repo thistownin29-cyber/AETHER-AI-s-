@@ -27,8 +27,9 @@ function setJarvisStatus(text,error=false){const el=document.querySelector("#jar
 async function loadJarvis(){
  if(!jarvisForm)return;
  const data=await api("/api/jarvis/preferences"),p=data.preferences;
- for(const [key,value] of Object.entries(p)){const field=jarvisForm.elements.namedItem(key);if(!field)continue;if(field.type==="checkbox")field.checked=Boolean(value);else if(field.type!=="range")field.value=value;}
+ for(const [key,value] of Object.entries(p)){if(key==="categories"||key==="briefingDays")continue;const field=jarvisForm.elements.namedItem(key);if(!field)continue;if(field.type==="checkbox")field.checked=Boolean(value);else if(field.type!=="range")field.value=value;}
  jarvisForm.querySelectorAll('input[name="categories"]').forEach(el=>el.checked=p.categories.includes(el.value));
+ jarvisForm.querySelectorAll('input[name="briefingDays"]').forEach(el=>el.checked=p.briefingDays.includes(Number(el.value)));
  document.querySelector("#speaking-rate-value").textContent=Number(p.speakingRate).toFixed(2)+"×";
  const consents=await api("/api/jarvis/consents"),root=document.querySelector("#jarvis-channels");root.replaceChildren();
  const labels={in_app:"In-app alerts",push:"Push notifications",email:"Email",sms:"Text messages",voice:"Phone calls"};
@@ -38,7 +39,7 @@ async function loadJarvis(){
 jarvisForm?.addEventListener("submit",async event=>{
  event.preventDefault();const f=event.currentTarget,button=f.querySelector('button[type="submit"]');button.disabled=true;setJarvisStatus("Saving your private preferences…");
  const value=name=>f.elements.namedItem(name).value;
- const payload={assistantName:value("assistantName"),personality:value("personality"),customPersonality:value("customPersonality"),voiceProvider:value("voiceProvider"),voiceId:"",language:value("language"),locale:value("locale"),speakingRate:Number(value("speakingRate")),tone:value("tone"),timezone:value("timezone"),briefingEnabled:f.elements.briefingEnabled.checked,briefingTime:value("briefingTime"),briefingDays:[1,2,3,4,5],quietHoursEnabled:f.elements.quietHoursEnabled.checked,quietStart:value("quietStart"),quietEnd:value("quietEnd"),maxCallsPerDay:Number(value("maxCallsPerDay")),maxCallsPerWeek:Number(value("maxCallsPerWeek")),categories:[...f.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)};
+ const payload={assistantName:value("assistantName"),personality:value("personality"),customPersonality:value("customPersonality"),voiceProvider:value("voiceProvider"),voiceId:value("voiceId"),language:value("language"),locale:value("locale"),speakingRate:Number(value("speakingRate")),tone:value("tone"),timezone:value("timezone"),briefingEnabled:f.elements.briefingEnabled.checked,briefingTime:value("briefingTime"),briefingDays:[...f.querySelectorAll('input[name="briefingDays"]:checked')].map(x=>Number(x.value)),quietHoursEnabled:f.elements.quietHoursEnabled.checked,quietStart:value("quietStart"),quietEnd:value("quietEnd"),maxCallsPerDay:Number(value("maxCallsPerDay")),maxCallsPerWeek:Number(value("maxCallsPerWeek")),categories:[...f.querySelectorAll('input[name="categories"]:checked')].map(x=>x.value)};
  try{await api("/api/jarvis/preferences",{method:"PUT",body:JSON.stringify(payload)});setJarvisStatus("Settings saved. External calls and messages remain off until separately verified and connected.");}
  catch(e){setJarvisStatus(e.message,true);}finally{button.disabled=false;}
 });
