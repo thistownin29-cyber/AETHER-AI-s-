@@ -29,3 +29,20 @@ test("sports lane applies data freshness and no-wager rules",()=>{
  assert.match(result.message.content,/SPORTS ANALYTICS LANE/);
  assert.match(result.message.content,/No wagers or money movement may be executed/);
 });
+
+test("routes market-specific work to quantitative analysis and preserves mixed context",()=>{
+ const route=routeAetherTask("Build a Python script to backtest a crypto portfolio and calculate betting odds");
+ assert.equal(route.lane,"coding");
+ assert.ok(route.secondary.includes("quant"));
+});
+test("quantitative lane warns about uncertain returns and disabled money movement",()=>{
+ const result=buildAetherOrchestrationMessage("Review a trading strategy and betting bankroll");
+ assert.equal(result.route.lane,"quant");
+ assert.match(result.message.content,/potentially loss-making/);
+ assert.match(result.message.content,/Never fabricate quotes, odds, backtests or performance/);
+ assert.match(result.message.content,/money movement disabled/);
+});
+test("unrelated prompts use general intelligence",()=>{
+ assert.equal(routeAetherTask("Tell me a short bedtime story").lane,"creative");
+ assert.equal(routeAetherTask("What is the capital of France?").lane,"general");
+});
