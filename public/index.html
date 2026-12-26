@@ -62,6 +62,7 @@
           <button class="app-nav-item" type="button" data-section="trading-section"><span>◈</span>Trading & Betting</button>
           <button class="app-nav-item" type="button" data-section="intelligence-section"><span>✧</span>AETHER Intelligence</button>
           <button class="app-nav-item" type="button" data-section="video-gallery-section"><span>▷</span>Video Gallery</button>
+          <button class="app-nav-item" type="button" data-section="trends-section"><span>✧</span>Trends Lab ’09</button>
           <button class="app-nav-item" type="button" data-section="connections-section"><span>⌘</span>AI Connections</button>
           <button class="app-nav-item" type="button" data-section="jarvis-section"><span>◉</span>JARVIS Mode</button>
           <button class="app-nav-item" type="button" data-section="settings-section"><span>⚙</span>Settings</button>
@@ -247,6 +248,32 @@
           </a>
         </div>
       </section>
+<section id="trends-section" class="section-view hidden">
+  <div class="page-heading"><div><p class="eyebrow">AETHER CULTURE ARCHIVE · 2009</p><h1>Trends Lab ’09</h1><p class="muted">Explore the sounds, images, films, visuals, fashion, and interfaces that shaped a mobile-first creative era.</p></div><span class="count-chip">6 CREATIVE LABS</span></div>
+  <div class="trends-layout">
+    <div class="trends-copy panel">
+      <div class="trends-tabs" role="tablist" aria-label="Creative labs">
+        <button class="trends-tab active" type="button" role="tab" aria-selected="true" data-lab="dj">◉ <span>DJ Lab</span></button>
+        <button class="trends-tab" type="button" role="tab" aria-selected="false" data-lab="photo">◎ <span>Photo Lab</span></button>
+        <button class="trends-tab" type="button" role="tab" aria-selected="false" data-lab="film">▷ <span>Film Lab</span></button>
+        <button class="trends-tab" type="button" role="tab" aria-selected="false" data-lab="vj">▤ <span>VJ Lab</span></button>
+        <button class="trends-tab" type="button" role="tab" aria-selected="false" data-lab="fashion">◇ <span>Fashion Lab</span></button>
+        <button class="trends-tab" type="button" role="tab" aria-selected="false" data-lab="design">✎ <span>Design Lab</span></button>
+      </div>
+      <div class="trends-content" aria-live="polite">
+        <span class="trends-kicker" id="trendsKicker">SOUND · MIX · DISCOVER</span>
+        <h2 id="trendsHeading">DJ Lab</h2>
+        <div id="trendsBody"><p>Step inside the 2009 sound booth. Mix breakbeats, layer glossy synth loops, and explore the portable audio culture that brought bedroom producers to the dance floor.</p><p>Discover the visual language of club flyers, pocket music players, and early social music communities.</p></div>
+      </div>
+      <div class="trends-actions"><button type="button" class="button button-quiet" id="trendsCopyBtn">Copy lab overview</button><span class="muted" id="trendsStatus" role="status" aria-live="polite">Choose a lab to explore.</span></div>
+    </div>
+    <div class="trends-art" aria-hidden="true">
+      <div class="trends-glow"></div><div class="trends-orb trends-orb-one"></div><div class="trends-orb trends-orb-two"></div>
+      <div class="trends-device"><div class="trends-device-screen"><span class="trends-eq"><i></i><i></i><i></i><i></i><i></i></span><strong>AETHER</strong><small id="trendsDeviceLabel">DJ LAB LIVE</small><div class="trends-disc"></div></div><div class="trends-device-controls"><i></i><b></b><i></i></div></div>
+      <span class="trends-art-caption">A CREATIVE TIME CAPSULE · 2009</span>
+    </div>
+  </div>
+</section>
 <section id="coding-section" class="section-view hidden"><div class="page-heading coding-heading"><div><p class="eyebrow">AETHER DEVELOPER WORKSPACE</p><h1>Coding Studio</h1><p class="muted">Create files, edit code, preview projects, and work with your connected AI model.</p></div><div class="coding-heading-actions"><button id="code-new-project" class="button button-quiet" type="button">＋ New project</button><button id="code-run" class="button button-primary" type="button">Run preview ↗</button></div></div><div class="coding-toolbar"><label class="coding-project-select">PROJECT<select id="code-project-select"></select></label><div class="coding-toolbar-actions"><button id="code-new-file" class="button button-quiet" type="button">＋ New file</button><button id="code-save" class="button button-quiet" type="button">Save</button><button id="code-import" class="button button-quiet" type="button">Import backup</button><input id="code-import-input" type="file" accept="application/json,.json" hidden><button id="code-download" class="button button-quiet" type="button">Export backup</button></div><span id="code-save-state" class="coding-save-state">Saved locally</span></div><div class="coding-workbench"><aside class="coding-files panel"><div class="coding-panel-title">EXPLORER <button id="code-add-file" type="button">＋</button></div><div id="code-file-list"></div><p class="coding-storage-note">Saved in this browser on this device. Export a backup to move projects.</p></aside><section class="coding-editor panel"><div class="coding-editor-top"><strong id="code-active-file">index.html</strong><small id="code-language">HTML</small><div class="coding-editor-tools"><button id="code-copy" class="text-button" type="button">Copy</button><button id="code-delete-file" class="text-button" type="button">Delete file</button></div></div><div class="coding-editor-body"><pre id="code-line-numbers">1</pre><div class="code-input-stack"><pre id="code-highlight" aria-hidden="true"></pre><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor" wrap="off"></textarea></div></div><div class="coding-editor-footer"><span id="code-cursor">Ln 1, Col 1</span><span id="code-char-count">0 characters</span></div></section><aside class="coding-assistant panel"><div class="coding-panel-title">AI CODING ASSISTANT ✦</div><p class="muted">Ask your connected model to write, explain, review, or debug this file. Suggestions are not applied without approval.</p><div class="coding-prompt-chips"><button type="button" data-code-prompt="Explain this code clearly.">Explain</button><button type="button" data-code-prompt="Find bugs and suggest fixes.">Find bugs</button><button type="button" data-code-prompt="Improve this code for accessibility and performance.">Improve</button></div><textarea id="code-ai-prompt" rows="4" maxlength="4000" placeholder="What should AETHER build or fix?"></textarea><button id="code-ai-send" class="button button-primary" type="button">Ask AETHER ↗</button><p id="code-ai-status" class="chat-status"></p><div id="code-ai-result" class="coding-ai-result">AI suggestions appear here.</div><button id="code-ai-apply" class="button button-quiet" type="button" disabled>Replace editor with response</button></aside></div><section class="coding-preview panel"><div class="coding-preview-head"><strong>LIVE PREVIEW · SANDBOXED</strong><button id="code-refresh" class="button button-quiet" type="button">Refresh</button></div><iframe id="code-preview" title="Coding project preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" srcdoc="<!doctype html><html><body style=background:#101827;color:white;padding:30px>Preview your project here.</body></html>"></iframe></section><p class="coding-privacy-note">Previews run in an isolated sandbox. Never put secrets in frontend code. AI requests go to your selected provider and may incur charges.</p></section><div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> Conversations belong to your account. Delete chats or disconnect providers whenever you want.</p></div>
       </div>
     </section>
