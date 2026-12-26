@@ -8,7 +8,7 @@ const read=(name,fallback=[])=>safeRead(key(name),fallback);
 const write=(name,value)=>safeWrite(key(name),value);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():"aether-"+Date.now()+"-"+Math.random().toString(36).slice(2);
 const formatBytes=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
-function setSectionTitle(id){const titles={"dashboard-section":"Dashboard","chat-section":"AI Chat","agents-section":"AI Agents","projects-section":"Projects","coding-section":"Coding Studio","library-section":"Library","connections-section":"AI Connections","jarvis-section":"JARVIS Mode","settings-section":"Settings","trading-section":"Trading & Betting","intelligence-section":"AETHER Intelligence","video-gallery-section":"Video Gallery","owner-section":"CEO Center"};const el=$(".workspace-title>strong");if(el)el.textContent=titles[id]||"AETHER Workspace";}
+function setSectionTitle(id){const titles={"dashboard-section":"Dashboard","chat-section":"AI Chat","agents-section":"AI Agents","projects-section":"Projects","coding-section":"Coding Studio","library-section":"Library","connections-section":"AI Connections","jarvis-section":"JARVIS Mode","settings-section":"Settings","trading-section":"Trading & Betting","intelligence-section":"AETHER Intelligence","video-gallery-section":"Video Gallery","trends-section":"Trends Lab ’09","owner-section":"CEO Center"};const el=$(".workspace-title>strong");if(el)el.textContent=titles[id]||"AETHER Workspace";}
 document.addEventListener("click",event=>{const button=event.target.closest("[data-section]");if(button){const id=button.dataset.section;if(id)setSectionTitle(id);}const removeTag=event.target.closest(".composer-tags button");if(removeTag)removeTag.closest("span")?.remove();});
 function updateMetrics(){
  const chats=$$("#conversation-list .conversation-row").length;
@@ -77,3 +77,28 @@ function refreshAll(){const email=$("#account-email")?.textContent?.trim().toLow
 window.addEventListener("aether:workspace-ready",refreshAll);
 document.addEventListener("DOMContentLoaded",()=>{renderProjects();renderAgents();renderLibrary();renderTrading();updateOdds();});
 const providerRoot=$("#provider-list"),conversationRoot=$("#conversation-list");if(providerRoot)new MutationObserver(updateMetrics).observe(providerRoot,{childList:true,subtree:true});if(conversationRoot)new MutationObserver(updateMetrics).observe(conversationRoot,{childList:true,subtree:true});
+
+// Trends Lab ’09: local, accessible tab navigation and shareable lab summaries.
+const trendLabs={
+ dj:{title:"DJ Lab",kicker:"SOUND · MIX · DISCOVER",device:"DJ LAB LIVE",paragraphs:["Step inside the 2009 sound booth. Mix breakbeats, layer glossy synth loops, and explore the portable audio culture that brought bedroom producers to the dance floor.","Discover the visual language of club flyers, pocket music players, and early social music communities."]},
+ photo:{title:"Photo Lab",kicker:"CAPTURE · LIGHT · FRAME",device:"PHOTO STUDIO",paragraphs:["Explore pocket-sized photography: direct flash portraits, saturated night scenes, macro details, and the unmistakable look of early mobile cameras.","Learn how framing, available light, and simple editing shaped a generation of image makers."]},
+ film:{title:"Film Lab",kicker:"SHOOT · CUT · TELL",device:"SHORT FILM",paragraphs:["A home for short-form mobile cinema: quick edits, street-light atmospheres, lo-fi textures, and stories told in under a minute.","Explore the craft of a strong opening frame, purposeful cuts, and sound that gives a small story its identity."]},
+ vj:{title:"VJ Lab",kicker:"VISUALS · MOTION · RHYTHM",device:"VJ VISUALS",paragraphs:["Discover real-time reactive geometry, glowing equalizer forms, kinetic type, and projected visuals inspired by late-night club culture.","Explore loops, rhythm, contrast, and visual systems designed to move with a track."]},
+ fashion:{title:"Fashion Lab",kicker:"STYLE · CULTURE · FORM",device:"STREETWEAR",paragraphs:["Explore late-2000s streetwear, bold silhouettes, metallic details, graphic layers, and the early web lookbooks that connected emerging designers.","Study how music scenes, street photography, and personal styling shaped a visual identity."]},
+ design:{title:"Design Lab",kicker:"INTERFACE · OBJECT · PLAY",device:"UI / OBJECTS",paragraphs:["A showcase of glossy hardware concepts, kinetic typography, tactile interfaces, and playful digital objects from the late-2000s web era.","Explore the design language of portable devices, early app interfaces, icons, and interactive experiments."]}
+};
+function selectTrendLab(key){
+ const data=trendLabs[key];if(!data)return;
+ $$(".trends-tab").forEach(tab=>{const active=tab.dataset.lab===key;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});
+ const heading=$("#trendsHeading"),kicker=$("#trendsKicker"),device=$("#trendsDeviceLabel"),body=$("#trendsBody");
+ if(heading)heading.textContent=data.title;if(kicker)kicker.textContent=data.kicker;if(device)device.textContent=data.device;
+ if(body){body.replaceChildren();data.paragraphs.forEach(copy=>{const p=document.createElement("p");p.textContent=copy;body.append(p);});}
+ const status=$("#trendsStatus");if(status)status.textContent=data.title+" selected.";
+}
+$$(".trends-tab").forEach(tab=>tab.addEventListener("click",()=>selectTrendLab(tab.dataset.lab)));
+$("#trendsCopyBtn")?.addEventListener("click",async()=>{
+ const active=$(".trends-tab.active")?.dataset.lab||"dj",data=trendLabs[active];if(!data)return;
+ const summary=data.title+"\n"+data.paragraphs.join("\n\n");
+ try{await navigator.clipboard.writeText(summary);$("#trendsStatus").textContent="Lab overview copied.";}
+ catch{$("#trendsStatus").textContent="Clipboard unavailable in this browser.";}
+});
