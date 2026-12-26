@@ -40,7 +40,8 @@ function providerKeys(){
  return {
   brave:process.env.BRAVE_SEARCH_API_KEY?.trim()||"",
   tavily:process.env.TAVILY_API_KEY?.trim()||"",
-  exa:process.env.EXA_API_KEY?.trim()||"",\n  wikipedia:""
+  exa:process.env.EXA_API_KEY?.trim()||"",
+  wikipedia:""
  };
 }
 async function readJson(response){
@@ -70,7 +71,8 @@ async function requestExa(query,count,key){
  if(!response.ok)throw new Error("Exa Search returned HTTP "+response.status+".");
  return normalizeResearchResults(data.results||[],"exa");
 }
-const requestWikipedia=async(query,count)=>{const url=new URL("https://en.wikipedia.org/w/api.php");url.searchParams.set("action","query");url.searchParams.set("list","search");url.searchParams.set("srsearch",query);url.searchParams.set("srlimit",String(count));url.searchParams.set("format","json");url.searchParams.set("utf8","1");const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("Wikipedia Search returned HTTP "+response.status+".");return normalizeResearchResults((data.query?.search||[]).map(item=>({title:item.title,url:"https://en.wikipedia.org/?curid="+item.pageid,description:cleanText(String(item.snippet||"").replace(/<[^>]*>/g," "),1400)})),"wikipedia");};\nconst adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa,wikipedia:requestWikipedia};
+const requestWikipedia=async(query,count)=>{const url=new URL("https://en.wikipedia.org/w/api.php");url.searchParams.set("action","query");url.searchParams.set("list","search");url.searchParams.set("srsearch",query);url.searchParams.set("srlimit",String(count));url.searchParams.set("format","json");url.searchParams.set("utf8","1");const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("Wikipedia Search returned HTTP "+response.status+".");return normalizeResearchResults((data.query?.search||[]).map(item=>({title:item.title,url:"https://en.wikipedia.org/?curid="+item.pageid,description:cleanText(String(item.snippet||"").replace(/<[^>]*>/g," "),1400)})),"wikipedia");};
+const adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa,wikipedia:requestWikipedia};
 export function researchProviderStatus(){
  const keys=providerKeys();
  return {providers:PROVIDERS.map(id=>({id,configured:id==="wikipedia"||Boolean(keys[id]),requiresKey:id!=="wikipedia"})),configuredCount:PROVIDERS.filter(id=>id==="wikipedia"||keys[id]).length};
