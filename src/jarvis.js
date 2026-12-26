@@ -77,7 +77,7 @@ export async function revokeConsent(req,res){
  const {channel}=req.params;
  if(!["in_app","push","email","sms","voice"].includes(channel))return res.status(400).json({error:"Unsupported notification channel."});
  await pool.query("UPDATE notification_channel_consents SET enabled=false,revoked_at=now(),updated_at=now() WHERE user_id=$1 AND channel=$2",[req.user.id,channel]);
- await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE user_id=$1 AND channel=$2 AND status='pending'",[req.user.id,channel]);
+ await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE user_id=$1 AND channel=$2 AND status IN ('pending','processing')",[req.user.id,channel]);
  res.status(204).end();
 }
 
@@ -197,6 +197,9 @@ async function deliverBriefing(job){
   const messages=[{role:"system",content:"You are AETHER, preparing a brief spoken daily update for the account owner. Summarize only themes and unfinished tasks from the supplied recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say that there are no new workspace updates. Keep the briefing friendly, useful, discreet, and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
   const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
   const spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
+  const consentCheck=await pool.query("SELECT enabled,verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel='voice'",[job.user_id]);
+  const jobCheck=await pool.query("SELECT status FROM notification_jobs WHERE id=$1",[job.id]);
+  if(!consentCheck.rows[0]?.enabled||!consentCheck.rows[0]?.verified_at||jobCheck.rows[0]?.status!=="processing"){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
   const body="Good morning. This is your AETHER daily briefing. "+spoken;
   const xml='<Response><Say language="'+String(settings.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+xmlEscape(body)+'</Say><Hangup/></Response>';
   const call=await twilioPost("Calls.json",{To:decryptDestination(settings.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
