@@ -89,7 +89,7 @@
         </section>
         <aside class="ai-module panel"><div class="module-heading"><div><p class="eyebrow">AI MODULE</p><h3>Model & tools</h3></div><span class="module-live">● READY</span></div>
           <label class="module-label" for="provider-select">ACTIVE MODEL</label><div class="module-model"><span>⚡</span><div><strong>Choose provider</strong><small>Auto-select or choose a connection</small></div></div>
-          <div class="model-controls"><label>Provider<select id="provider-select"><option value="auto">Auto select</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select></label><label>Model ID<input id="model-id" placeholder="Provider default" maxlength="100"></label></div>
+          <div class="model-controls"><label>Provider<select id="provider-select"><option value="auto">Auto select</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter · 300+ model families</option></select></label><label>Model ID<input id="model-id" list="model-options" placeholder="Choose a live model" maxlength="180"><datalist id="model-options"></datalist></label></div>
           <div class="module-tabs"><span class="selected">TOOLS</span><span>FILES <small>SOON</small></span></div><p class="module-copy">AETHER can work with connected AI providers. External app actions will only be available after you connect and authorize them.</p>
           <div class="module-section-head"><strong>Your Projects</strong><span class="soon-badge">COMING SOON</span></div>
           <div class="project-row"><span class="project-icon">▣</span><span><strong>Team Project</strong><small>Shared workspace</small></span><span>›</span></div>
@@ -106,8 +106,8 @@
       </section>
       </section>
       <section id="connections-section" class="section-view hidden">
-        <aside class="panel provider-panel"><p class="eyebrow">YOUR CONNECTIONS</p><h3>AI providers</h3><p class="muted">Connect your own provider key. Provider charges still apply.</p><div id="provider-list"></div>
-          <form id="provider-form"><label for="connect-provider">Provider</label><select id="connect-provider"><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select><label for="provider-key">API key</label><input id="provider-key" type="password" autocomplete="off" placeholder="Paste provider key" minlength="12" maxlength="500" required><button class="button button-primary" type="submit">Connect securely</button><p id="provider-status" class="chat-status"></p></form>
+        <aside class="panel provider-panel"><p class="eyebrow">YOUR CONNECTIONS</p><h3>AI providers</h3><p class="muted">Connect provider keys securely. OpenRouter can expose hundreds of models from many AI labs through one connection. Provider charges still apply.</p><div id="provider-list"></div>
+          <form id="provider-form"><label for="connect-provider">Provider</label><select id="connect-provider"><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter · access many model providers</option></select><label for="provider-key">API key</label><input id="provider-key" type="password" autocomplete="off" placeholder="Paste provider key" minlength="12" maxlength="500" required><button class="button button-primary" type="submit">Connect securely</button><p id="provider-status" class="chat-status"></p></form>
           <p class="legal">Keys are encrypted before storage and never shown again. Only connect keys you own.</p></aside>
       </section>
       <section id="jarvis-section" class="section-view hidden">
