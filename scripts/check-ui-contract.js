@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore]=await Promise.all([
+const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore,orchestrator]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -13,7 +13,8 @@ const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore
  readFile(join(root,"public/premium.css"),"utf8"),
  readFile(join(root,"src/chat.js"),"utf8"),
  readFile(join(root,"src/providers.js"),"utf8"),
- readFile(join(root,"src/aether-core.js"),"utf8")
+ readFile(join(root,"src/aether-core.js"),"utf8"),
+ readFile(join(root,"src/orchestrator.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -61,13 +62,16 @@ const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+provider
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
 const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
+const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
+const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
+const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("capability:orchestration.route");
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
 const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
 const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767px)","@media(min-width:768px)","overflow-x:hidden"];
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(unmatchedRoutes.length)console.error("Frontend calls have no matching backend route:",unmatchedRoutes.join(", "));
@@ -87,4 +91,4 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio, Deep Work, and native AETHER Core hybrid routing checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio, Deep Work, native AETHER Core hybrid routing, and Unified Intelligence task orchestration checks passed.");
