@@ -108,7 +108,7 @@ Do not advertise external notifications or calls as available until configured a
 
 ### Twilio environment configuration
 
-Set these server-side variables in the hosting platform only (never in browser code or Git):
+Set these server-side variables in the hosting platform only (never in browser code or Git). Apply all three SQL schemas first, then set `JARVIS_SCHEDULER_ENABLED=true` to start scheduled jobs:
 - `TWILIO_ACCOUNT_SID`
 - `TWILIO_AUTH_TOKEN`
 - `TWILIO_VERIFY_SERVICE_SID`
