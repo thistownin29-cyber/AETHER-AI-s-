@@ -60,3 +60,18 @@ export function backtestMovingAverage(closes,{fastPeriod=10,slowPeriod=30,feeBps
  if(position===1&&entryPrice!==null){equity*=1-cost;const tradeReturn=values.at(-1)/entryPrice-1-2*cost;closedTrades++;if(tradeReturn>0){wins++;grossWins+=tradeReturn;}else grossLosses+=Math.abs(tradeReturn);peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);}
  return {strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[slow-1]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage};
 }
+export function parseCloseCsv(source){
+ if(typeof source!=="string"||source.length>5*1024*1024)throw new RangeError("CSV files must be 5 MB or smaller.");
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<source.length;i++){const ch=source[i];if(quoted){if(ch==='"'&&source[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}else if(ch==='"'&&field==="")quoted=true;else if(ch===","){row.push(field.trim());field="";}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&source[i+1]==="\n")i++;row.push(field.trim());if(row.some(x=>x!==""))rows.push(row);row=[];field="";}else field+=ch;}
+ if(quoted)throw new RangeError("CSV contains an unfinished quoted field.");row.push(field.trim());if(row.some(x=>x!==""))rows.push(row);
+ if(rows.length<3)throw new RangeError("CSV needs a header and at least two data rows.");
+ const headers=rows[0].map(x=>x.toLowerCase().replace(/[^a-z]/g,""));
+ const closeIndex=headers.findIndex(x=>["close","adjclose","adjustedclose","closeprice","price","last"].includes(x));
+ const dateIndex=headers.findIndex(x=>["date","datetime","timestamp","time"].includes(x));
+ if(closeIndex<0)throw new RangeError("CSV must contain a Close, Adj Close, Price or Last column.");
+ const values=[];
+ for(let i=1;i<rows.length;i++){const raw=rows[i][closeIndex];if(raw===undefined||raw==="")continue;const value=Number(raw.replace(/[$,]/g,""));if(!Number.isFinite(value)||value<=0)throw new RangeError("Invalid closing price on CSV row "+(i+1)+".");const date=dateIndex<0?i:Date.parse(rows[i][dateIndex]);if(dateIndex>=0&&!Number.isFinite(date))throw new RangeError("Invalid date on CSV row "+(i+1)+".");values.push({date,value});if(values.length>100000)throw new RangeError("CSV exceeds the 100,000-row limit.");}
+ if(dateIndex>=0){values.sort((a,b)=>a.date-b.date);for(let i=1;i<values.length;i++)if(values[i].date===values[i-1].date)throw new RangeError("CSV has duplicate timestamps. Use one closing price per date.");}
+ return values.map(x=>x.value);
+}
