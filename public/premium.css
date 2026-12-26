@@ -776,10 +776,10 @@ body.sidebar-is-open{overflow:hidden}
 /* Responsive Apple-style app shell: one viewport, no horizontal overflow. */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 body.workspace-active{display:block;min-width:0;overflow-x:hidden}
-body.workspace-active #workspace-view:not(.hidden){display:grid;grid-template-columns:270px minmax(0,1fr);width:100%;max-width:100%;min-width:0;min-height:100dvh;overflow-x:clip}
+body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-width:100%;min-width:0;min-height:100dvh;overflow-x:clip}
 #workspace-view>*{min-width:0}
-#workspace-view .workspace-main{grid-column:2;min-width:0;width:100%;max-width:100%;margin:0;padding:24px clamp(16px,2.2vw,32px) 24px;overflow-x:clip}
-#workspace-view .aether-sidebar.chat-sidebar{grid-column:1;position:fixed;inset:0 auto 0 0;width:270px;height:100dvh;min-height:0;z-index:1001;transform:translateX(0);visibility:visible;transition:transform .28s cubic-bezier(.2,.75,.25,1);will-change:transform}
+#workspace-view .workspace-main{min-width:0;width:calc(100% - 270px);max-width:calc(100% - 270px);margin-left:270px;padding:24px clamp(16px,2.2vw,32px) 24px;overflow-x:clip}
+#workspace-view .aether-sidebar.chat-sidebar{position:fixed;inset:0 auto 0 0;width:270px;height:100dvh;min-height:0;z-index:1001;transform:translateX(0);visibility:visible;transition:transform .28s cubic-bezier(.2,.75,.25,1);will-change:transform}
 #workspace-view .workspace-main>* ,#workspace-view .section-view,#chat-section .chat-layout,#chat-section .chat-panel,#chat-section .ai-module{min-width:0;max-width:100%}
 #chat-section .chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;margin:0;width:100%}
 #chat-section .chat-panel{width:100%;min-width:0;min-height:calc(100dvh - 48px);padding:22px;overflow:hidden}
@@ -825,7 +825,7 @@ body.workspace-active #workspace-view:not(.hidden){display:grid;grid-template-co
 }
 @media(min-width:768px){
  #workspace-view .aether-sidebar.chat-sidebar{transform:translateX(0);visibility:visible;pointer-events:auto}
- #workspace-view .workspace-main{margin-left:270px;width:calc(100% - 270px)}
+ #workspace-view .workspace-main{margin-left:270px;width:calc(100% - 270px);max-width:calc(100% - 270px)}
  #sidebar-toggle,#mobile-new-chat{display:none}
  #sidebar-backdrop{display:none!important}
 }
