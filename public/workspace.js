@@ -102,3 +102,40 @@ $("#trendsCopyBtn")?.addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(summary);$("#trendsStatus").textContent="Lab overview copied.";}
  catch{$("#trendsStatus").textContent="Clipboard unavailable in this browser.";}
 });
+
+
+/* Trends Lab '09: share/download actions and ambient bokeh canvas. */
+$("#trendsShareBtn")?.addEventListener("click",async()=>{
+ const active=$(".trends-tab.active")?.dataset.lab||"dj",data=trendLabs[active];if(!data)return;
+ const shareData={title:"AETHER Trends Lab '09 · "+data.title,text:data.title+"\n"+data.paragraphs.join("\n\n"),url:location.href};
+ try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(shareData.text+"\n"+shareData.url);$("#trendsStatus").textContent="Share text copied.";} }
+ catch(error){if(error.name!=="AbortError")$("#trendsStatus").textContent="Sharing is unavailable in this browser.";}
+});
+$("#trendsDownloadBtn")?.addEventListener("click",()=>{
+ const active=$(".trends-tab.active")?.dataset.lab||"dj",data=trendLabs[active];if(!data)return;
+ const blob=new Blob([data.title+"\n\n"+data.paragraphs.join("\n\n")+"\n"],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="aether-trends-2009-"+active+".txt";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $("#trendsStatus").textContent="Lab notes downloaded.";
+});
+(()=>{
+ const canvas=$("#bokeh-canvas");if(!canvas)return;
+ const ctx=canvas.getContext("2d");if(!ctx)return;
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let width=0,height=0,raf=0,particles=[];
+ const resize=()=>{
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  width=rect.width;height=rect.height;canvas.width=Math.max(1,Math.round(width*dpr));canvas.height=Math.max(1,Math.round(height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+  particles=Array.from({length:Math.max(22,Math.min(54,Math.round(width/22)))},(_,i)=>({x:((i*97.31)%100)/100*width,y:((i*61.73)%100)/100*height,r:2+(i%7)*2.1,a:.06+(i%5)*.018,dx:((i%3)-1)*.08,dy:-.04-(i%4)*.025}));
+ };
+ const draw=()=>{
+  ctx.clearRect(0,0,width,height);
+  for(const p of particles){
+   const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*3.4);
+   glow.addColorStop(0,"rgba(0,216,255,"+p.a+")");glow.addColorStop(.55,"rgba(56,94,180,"+(p.a*.35)+")");glow.addColorStop(1,"rgba(5,5,8,0)");
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,p.r*3.4,0,Math.PI*2);ctx.fill();
+   if(!reduced){p.x+=p.dx;p.y+=p.dy;if(p.y<-30)p.y=height+30;if(p.x<-30)p.x=width+30;if(p.x>width+30)p.x=-30;}
+  }
+  if(!reduced)raf=requestAnimationFrame(draw);
+ };
+ resize();draw();window.addEventListener("resize",()=>{cancelAnimationFrame(raf);resize();draw();},{passive:true});
+})();
