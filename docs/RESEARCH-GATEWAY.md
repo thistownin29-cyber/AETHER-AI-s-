@@ -16,7 +16,7 @@ The Wikipedia adapter is keyless and is queried alongside configured providers. 
 
 Keys stay on the server and are never returned by the provider-status endpoint. AETHER uses fixed provider endpoints; users cannot supply arbitrary fetch URLs.
 
-If no provider is configured, the workspace explains what is missing and chat answers without pretending it performed live research. If one provider fails while another succeeds, successful results are retained and the failure is reported.
+If Wikipedia and all configured search providers fail, the workspace reports the failure and chat answers without pretending it performed live research. If one provider fails while another succeeds, successful results are retained and the failure is reported.
 
 ## API
 
