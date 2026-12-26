@@ -153,7 +153,7 @@ export async function previewCall(req,res){
 }
 
 export async function listDeliveries(req,res){
- const q=await pool.query("SELECT id,channel,category,title,status,scheduled_at,sent_at,created_at FROM notification_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30",[req.user.id]);
+ const q=await pool.query("SELECT id,channel,category,title,body,status,scheduled_at,sent_at,created_at FROM notification_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30",[req.user.id]);
  res.json({deliveries:q.rows});
 }
 
