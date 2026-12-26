@@ -182,7 +182,7 @@ async function claimBriefings(){
  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }
 async function deliverBriefing(job){
- const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
+ const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.language,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
  "FROM notification_channel_consents c JOIN assistant_preferences p ON p.user_id=c.user_id WHERE c.user_id=$1 AND c.channel=$2",[job.user_id,job.channel]);
  const settings=q.rows[0];
  if(!settings?.enabled||(job.channel==="voice"&&!settings.verified_at)||!settings.briefing_enabled){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
@@ -199,7 +199,7 @@ async function deliverBriefing(job){
   let spoken=reused.rows[0]?.body;
   if(!spoken){
    const history=await pool.query("SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16",[job.user_id]);
-   const messages=[{role:"system",content:"You are "+(settings.assistant_name||"AETHER")+", preparing a brief daily update. Follow this personality preset: "+(settings.personality||"friendly")+". Preferred tone: "+(settings.tone||"warm")+". Additional user instructions: "+(settings.custom_personality||"none")+". Focus on these categories: "+(settings.categories||[]).join(", ")+". Summarize only themes and unfinished tasks from recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say there are no new workspace updates. Keep it discreet and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
+   const messages=[{role:"system",content:"You are "+(settings.assistant_name||"AETHER")+", preparing a brief daily update. Follow this personality preset: "+(settings.personality||"friendly")+". Preferred tone: "+(settings.tone||"warm")+". Additional user instructions: "+(settings.custom_personality||"none")+". Respond in language "+(settings.language||"en")+" with locale "+(settings.locale||"en-US")+". Focus on these categories: "+(settings.categories||[]).join(", ")+". Summarize only themes and unfinished tasks from recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say there are no new workspace updates. Keep it discreet and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
    const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
    spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
   }
