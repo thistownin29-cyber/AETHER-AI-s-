@@ -7,7 +7,7 @@ const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a
 export async function chat(req,res){
  const {message,conversationId:requestedConversationId,provider="auto",model}=req.body??{};
  if(typeof message!=="string"||!message.trim()||message.length>12000)return res.status(400).json({error:"Message must contain 1–12,000 characters."});
- if(!["auto","openai","anthropic","gemini","openrouter"].includes(provider))return res.status(400).json({error:"Choose Auto, OpenAI, Claude, or Gemini."});
+ if(!["auto","openai","anthropic","gemini","openrouter"].includes(provider))return res.status(400).json({error:"Choose Auto, OpenAI, Claude, Gemini, or OpenRouter."});
  if(requestedConversationId!==undefined&&requestedConversationId!==null&&(!UUID_RE.test(String(requestedConversationId))))return res.status(400).json({error:"Invalid conversation ID."});
  if(model!==undefined&&(typeof model!=="string"||model.length>100||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(model)))return res.status(400).json({error:"Invalid model identifier."});
 
