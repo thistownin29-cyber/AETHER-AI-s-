@@ -14,7 +14,7 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
 const duplicates=new Set();
 for(const id of ids){if(seen.has(id))duplicates.add(id);seen.add(id);}
-const referenced=[...app.matchAll(/document\.(?:querySelector|getElementById)\(\s*"\#?([A-Za-z][\w:-]*)"\s*\)/g),...workspace.matchAll(/\$\(\s*"\#([A-Za-z][\w:-]*)"\s*\)/g)].map(match=>match[1]);
+const referenced=[...app.matchAll(/document\.(?:querySelector|getElementById)\(\s*"\#?([A-Za-z][\w:-]*)"\s*\)/g),...workspace.matchAll(/\$\(\s*"\#([A-Za-z][\w:-]*)"\s*\)/g),...coding.matchAll(/q\(\s*\x27\#([A-Za-z][\w:-]*)\x27\s*\)/g)].map(match=>match[1]);
 const missing=[...new Set(referenced.filter(id=>!seen.has(id)))];
 const routes=[...server.matchAll(/app\.(?:get|post|put|delete)\("([^"]+)"/g)].map(match=>match[1]);
 const apiCalls=[...app.matchAll(/(?:api|fetch)\(\s*"(\/api\/[^"]+)"/g)].map(match=>match[1]);
