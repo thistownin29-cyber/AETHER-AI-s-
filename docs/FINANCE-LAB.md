@@ -1,0 +1,46 @@
+# AETHER Markets & Probability Lab
+
+## Current capabilities
+
+The Trading & Betting section is an educational, local-only research and simulation workspace.
+
+- **Watchlist:** symbols and user-entered reference prices. These are notes, not live market quotes.
+- **Paper trade journal:** hypothetical long/short entries, manual exit prices and realized price-only P/L.
+- **Position risk sizing:** derives a hypothetical quantity from equity, risk percentage, entry and stop distance. Risk is capped at 5% of the supplied equity per calculation.
+- **Odds math:** decimal and American odds conversion, implied probability, hypothetical return/profit, and expected value from the user's own probability estimate.
+- **Historical strategy backtest:** a long/cash simple moving-average crossover over a user-selected CSV. The CSV is parsed in the browser and is not uploaded by this feature. Configurable fast/slow periods, fee basis points and slippage basis points are applied.
+- **AETHER review:** submits a user-written research question and user-supplied data to the selected AI provider for balanced analysis.
+
+## Calculation notes
+
+For decimal odds (d), stake (s), and estimated win probability (p):
+
+- Raw implied probability: (1/d).
+- Potential return: (s d).
+- Potential profit: (s(d-1)).
+- Expected value: (s[p(d-1)-(1-p)]).
+
+American odds are converted to decimal before these calculations. A single outcome's raw implied probability is not de-vigged; compare all mutually exclusive outcomes to estimate the bookmaker overround. A user probability estimate is subjective and is not an independently validated forecast.
+
+For account equity (E), risk percentage (r), entry (P_e), and stop (P_s):
+
+- Risk budget: (E(r/100)).
+- Hypothetical quantity: risk budget divided by (|P_e-P_s|).
+- Position notional: quantity times entry price.
+
+The position calculation assumes the stop executes at the specified price. Gaps, liquidity, fees, slippage, leverage, financing and taxes can make realized losses larger.
+
+The moving-average backtest computes each signal from data available at that bar and applies the resulting position to the following bar's price return. It is long/cash only; it does not short, model order-book liquidity, dividends, funding, borrow costs, corporate actions, partial fills, taxes or intrabar stop execution. Fees and slippage are simplified per-side basis-point costs. It is not a production-grade backtesting engine and past simulated performance does not predict future results.
+
+## Data, privacy and execution boundaries
+
+- Finance records are stored in account-keyed browser local storage on the current device. They are not yet synchronized to the account database or other devices.
+- The CSV file is processed in the browser; the backtest does not upload the file.
+- No market-data feed, broker, exchange, wallet, sportsbook, order API, or payment integration is connected.
+- No real orders, trades, deposits, withdrawals, or wagers can be placed.
+- Never paste exchange API secrets, wallet seed phrases, private keys, passwords, or account recovery codes into AETHER chat or source files.
+- A future live integration must be a separately reviewed plugin with least-privilege scopes, server-side secret storage, user consent, audit logs, rate/risk limits, explicit per-action confirmation, kill switch and jurisdictional compliance review. Withdrawal permissions and seed phrases must never be requested.
+
+## Validation
+
+The calculation primitives live in `public/finance-math.js`. Unit tests live in `test/finance-math.test.js` and run with `npm test`; CI also runs them through `npm run check`.
