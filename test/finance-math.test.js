@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -61,4 +61,15 @@ test("rejects malformed or ambiguous price CSV files",()=>{
  assert.throws(()=>parseCloseCsv('Date,Open\n2025-01-01,1\n2025-01-02,2'),RangeError);
  assert.throws(()=>parseCloseCsv('Date,Close\n2025-01-01,10\n2025-01-01,11'),RangeError);
  assert.throws(()=>parseCloseCsv('Date,Close\n2025-01-01,not-a-price\n2025-01-02,11'),RangeError);
+});
+
+test("calculates bookmaker overround and normalized outcome probabilities",()=>{
+ const result=calculateOverround([1.91,3.4,4.2]);
+ assert.ok(result.overroundPct>0);
+ assert.ok(Math.abs(result.fairProbabilities.reduce((a,b)=>a+b,0)-1)<1e-12);
+ assert.ok(result.impliedProbabilitySum>1);
+});
+test("rejects incomplete or invalid outcome markets",()=>{
+ assert.throws(()=>calculateOverround([2]),RangeError);
+ assert.throws(()=>calculateOverround([2,1]),RangeError);
 });
