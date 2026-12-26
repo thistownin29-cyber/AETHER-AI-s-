@@ -1494,3 +1494,8 @@ body.model-sheet-open #workspace-view #chat-section .ai-module{position:fixed!im
  #chat-section .chat-message{max-width:96%}
 }
 @media(prefers-reduced-motion:reduce){#trends-section .trends-orb{animation:none!important}}
+
+/* Keep secondary workspace pages scrollable while chat remains a fixed-height view. */
+#workspace-view .workspace-main{overflow:auto!important}
+body.aether-chat-active #workspace-view .workspace-main{overflow:hidden!important}
+@media(min-width:768px){body.model-sheet-open #workspace-view #chat-section .ai-module{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important}}
