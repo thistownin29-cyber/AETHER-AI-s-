@@ -16,7 +16,8 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/providers.js"),"utf8"),
  readFile(join(root,"src/aether-core.js"),"utf8"),
  readFile(join(root,"src/orchestrator.js"),"utf8"),
- readFile(join(root,"public/trading.js"),"utf8")
+ readFile(join(root,"public/trading.js"),"utf8"),
+ readFile(join(root,"src/research.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -25,7 +26,7 @@ for(const id of ids){if(seen.has(id))duplicates.add(id);seen.add(id);}
 const referenced=[
  ...app.matchAll(/document\.(?:querySelector|getElementById)\(\s*"\#?([A-Za-z][\w:-]*)"\s*\)/g),
  ...workspace.matchAll(/\$\(\s*"\#([A-Za-z][\w:-]*)"\s*\)/g),
- ...coding.matchAll(/q\(\s*\x27\#([A-Za-z][\w:-]*)\x27\s*\)/g)
+ ...coding.matchAll(/q\(\s*'\#([A-Za-z][\w:-]*)'\s*\)/g)
 ].map(match=>match[1]);
 const missing=[...new Set(referenced.filter(id=>!seen.has(id)))];
 const routes=[...server.matchAll(/app\.(?:get|post|put|delete)\("([^"]+)"/g)].map(match=>match[1]);
@@ -67,9 +68,10 @@ const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(mar
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","SPORTS ANALYTICS LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
-const researchMarkers=["searchResearch","normalizeResearchResults","deduplicateResearchResults","redirect:\\"error\\"","AbortSignal.timeout","BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];\nconst missingResearchMarkers=researchMarkers.filter(marker=>!(research+server).includes(marker));\nconst researchRouteEnabled=server.includes(\x27"/api/research/search"\x27)&&server.includes(\x27"/api/research/status"\x27);\nconst tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades","markPrice","Open exposure","Unrealized P/L","Expectancy / closed trade","Max realized drawdown","bet-tracker-summary","summarizeBetTracker","settleHypotheticalBet","SETTLED","PENDING","decision-candidate-form","evaluateTradeCandidate","decision-candidate-list","APPROVED FOR PAPER TESTING"];
+const researchMarkers=["searchResearch","normalizeResearchResults","deduplicateResearchResults","redirect:"error"","AbortSignal.timeout","BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];\nconst missingResearchMarkers=researchMarkers.filter(marker=>!(research+server).includes(marker));\nconst researchRouteEnabled=server.includes('"/api/research/search"')&&server.includes('"/api/research/status"');\nconst tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades","markPrice","Open exposure","Unrealized P/L","Expectancy / closed trade","Max realized drawdown","bet-tracker-summary","summarizeBetTracker","settleHypotheticalBet","SETTLED","PENDING","decision-candidate-form","evaluateTradeCandidate","decision-candidate-list","APPROVED FOR PAPER TESTING"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
-const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"\\n"+codeSecurity).includes(marker));
+const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"
+"+codeSecurity).includes(marker));
 const decisionEngineLoaded=html.includes('id="decision-candidate-form"')&&trading.includes('from "./decision-engine.js"');
 const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-bet-settlement-1"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
