@@ -46,7 +46,7 @@ async function api(path,options={},retry=true){
  return data;
 }
 window.aetherApi=api;
-async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch{showAuth();}}
+async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch(error){const reason=/invalid or expired|expired.*sign in/i.test(error?.message||"")?"Your session expired. Please sign in again.":"";showAuth(reason);}}
 function status(text,error=false){const el=document.querySelector("#chat-status");el.textContent=text;el.classList.toggle("error",error);}
 function appendMessage(role,content,meta=""){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";const body=document.createElement("p");body.textContent=content;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}root.append(item);root.scrollTop=root.scrollHeight;return item;}
 let providerDefaults={};
