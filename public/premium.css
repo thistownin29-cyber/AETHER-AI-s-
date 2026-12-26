@@ -864,3 +864,12 @@ body.workspace-active #workspace-view:not(.hidden){display:block;width:100%;max-
   #chat-section .chat-panel{height:calc(100dvh - 158px);min-height:0;max-height:calc(100dvh - 158px)}
   #chat-section .composer-wrap{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 }
+
+/* Lightweight syntax-color overlay with an editable transparent text layer */
+.code-input-stack{position:relative;min-width:0;min-height:465px;overflow:hidden;background:#070d18}
+#code-highlight,#code-editor{margin:0!important;padding:15px!important;border:0!important;border-radius:0!important;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace!important;tab-size:2;white-space:pre;word-wrap:normal}
+#code-highlight{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;color:#dbe8f8;background:transparent}
+#code-editor{position:relative;z-index:1;min-height:465px!important;height:100%;color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#f4f7ff!important;background:transparent!important;overflow:auto}
+#code-editor::selection{background:rgba(116,245,194,.25);color:transparent}
+.tok-comment{color:#71839c}.tok-tag{color:#83d7ff}.tok-string{color:#b8e7a6}.tok-keyword{color:#c5a7ff}.tok-number{color:#f5c47b}
+@media(max-width:700px){.code-input-stack{min-height:390px}#code-highlight,#code-editor{font-size:11px!important;padding:12px!important}#code-editor{min-height:390px!important}}
