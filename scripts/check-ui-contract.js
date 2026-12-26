@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore,orchestrator]=await Promise.all([
+const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore,orchestrator,trading]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -14,7 +14,8 @@ const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore
  readFile(join(root,"src/chat.js"),"utf8"),
  readFile(join(root,"src/providers.js"),"utf8"),
  readFile(join(root,"src/aether-core.js"),"utf8"),
- readFile(join(root,"src/orchestrator.js"),"utf8")
+ readFile(join(root,"src/orchestrator.js"),"utf8"),
+ readFile(join(root,"public/trading.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -62,8 +63,11 @@ const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+provider
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
 const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
-const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
+const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
+const tradingMarkers=["position-risk-form","odds-form","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","bankroll","Expected value"];
+const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
+const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-risk-lab-1"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
 const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
@@ -71,7 +75,7 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
  if(unmatchedRoutes.length)console.error("Frontend calls have no matching backend route:",unmatchedRoutes.join(", "));
@@ -91,4 +95,4 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio, Deep Work, native AETHER Core hybrid routing, and Unified Intelligence task orchestration checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, and Trading & Betting paper-mode risk analysis checks passed.");
