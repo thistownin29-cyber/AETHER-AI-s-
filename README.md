@@ -1,6 +1,6 @@
 # AETHER AI
 
-AETHER AI is a private multi-provider AI workspace. This repository contains a responsive web app, authentication, encrypted per-user provider connections, chat, conversation history, and an initial free-tier request cap.
+AETHER AI is a private multi-provider AI workspace. This repository contains a responsive web app, authentication, encrypted per-user provider connections, chat, and conversation history.
 
 ## Included
 - Responsive account creation and sign-in.
@@ -8,8 +8,8 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 - Automatic provider selection and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
-- Initial free-tier limit of 50 chat requests per account per UTC day.
-- PostgreSQL-backed accounts, sessions, providers, conversations, messages, and usage.
+- No fixed daily message cap for normal use; short-window rate limiting and provider-side limits still apply.
+- PostgreSQL-backed accounts, sessions, providers, conversations, messages, and legacy usage records.
 
 ## Run locally
 Requires Node.js 22+ and PostgreSQL 14+.
@@ -25,4 +25,4 @@ Production requires HTTPS, a managed PostgreSQL database, strong secrets, backup
 See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md).
 
 ## Important
-Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. This is an initial three-provider implementation, not every AI model. OAuth, email verification, password reset, MFA, billing, token-weighted quotas, automated tests, and production deployment remain future work. Never commit real keys or secrets.
+AETHER has no fixed daily message quota, but it is not a promise of infinite compute or guaranteed uninterrupted service. Short-window anti-abuse rate limits, hosting capacity, and provider account quotas still apply. Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. This is an initial three-provider implementation, not every AI model. OAuth, email verification, password reset, MFA, billing, token-weighted cost controls, automated tests, and production deployment remain future work. Never commit real keys or secrets.
