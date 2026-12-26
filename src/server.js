@@ -12,7 +12,7 @@ import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js"
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
-import {listKnowledge,createKnowledge,deleteKnowledge} from "./knowledge.js";
+import {listKnowledge,createKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -53,6 +53,8 @@ app.get("/api/usage",authenticate,wrap(usage));
 app.get("/api/knowledge",authenticate,wrap(listKnowledge));
 app.post("/api/knowledge",authenticate,trusted,knowledgeWriteLimit,wrap(createKnowledge));
 app.delete("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(deleteKnowledge));
+app.get("/api/knowledge/preferences",authenticate,wrap(getKnowledgePreferences));
+app.put("/api/knowledge/preferences",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledgePreferences));
 app.get("/api/jarvis/preferences",authenticate,wrap(getPreferences));
 app.put("/api/jarvis/preferences",authenticate,trusted,wrap(updatePreferences));
 app.get("/api/jarvis/consents",authenticate,wrap(listConsents));
