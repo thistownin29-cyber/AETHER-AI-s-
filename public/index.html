@@ -47,13 +47,9 @@
       </section>
     </section>
     <section id="workspace-view" class="workspace hidden">
-      <div class="workspace-head"><div><p class="eyebrow">YOUR PERSONAL AI SPACE</p><h1>Good to have you here.</h1><p class="muted">Your AI workspace is ready.</p></div><div class="account-chip"><span class="avatar" id="avatar">A</span><span><small>Signed in as</small><strong id="account-email"></strong></span></div></div>
-      <nav class="app-nav" aria-label="Main navigation">
-        <button class="app-nav-item active" type="button" data-section="chat-section"><span>✳</span><b>Chat</b></button>
-        <button class="app-nav-item" type="button" data-section="connections-section"><span>⌘</span><b>AI Connections</b></button>
-        <button class="app-nav-item" type="button" data-section="jarvis-section"><span>◉</span><b>JARVIS Mode</b></button>
-        <button class="app-nav-item" type="button" data-section="owner-section"><span>◇</span><b>CEO Center</b></button>
-      </nav>
+      <div class="workspace-head"><button id="sidebar-toggle" class="icon-button" type="button" aria-label="Open chat history" aria-expanded="false">☰</button><div class="workspace-title"><strong>AETHER</strong><span>AI workspace</span></div><div class="workspace-head-spacer"></div><div class="account-chip"><span class="avatar" id="avatar">A</span><span><small>Signed in as</small><strong id="account-email"></strong></span></div></div>
+      <nav class="app-nav" aria-label="Main navigation"><button class="app-nav-item active" type="button" data-section="chat-section"><span>⌂</span><b>Home</b></button><button id="more-toggle" class="app-nav-item" type="button" aria-expanded="false"><span>⠿</span><b>More</b></button></nav>
+      <div id="more-menu" class="more-menu hidden" aria-label="More tools"><button class="more-menu-item" type="button" data-section="connections-section"><span>⌘</span><span><b>AI Connections</b><small>Manage your AI providers</small></span></button><button class="more-menu-item" type="button" data-section="jarvis-section"><span>◉</span><span><b>JARVIS Mode</b><small>Personal assistant settings</small></span></button><button class="more-menu-item" type="button" data-section="owner-section"><span>◇</span><span><b>CEO Center</b><small>Owner controls</small></span></button></div>
       <section id="owner-section" class="section-view">
       <section id="ceo-panel" class="panel hidden" aria-labelledby="ceo-title">
         <p class="eyebrow">RESTRICTED OWNER ACCESS</p><h2 id="ceo-title">AETHER CEO Control Center</h2>
@@ -69,7 +65,7 @@
       </section>
       <section id="chat-section" class="section-view">
       <section class="chat-layout">
-        <aside class="panel chat-sidebar"><p class="eyebrow">YOUR HISTORY</p><h3>Conversations <button id="new-chat" class="button button-quiet" type="button">+ New</button></h3><div id="conversation-list"></div><p id="usage-label" class="muted">Unlimited daily messages</p></aside>
+        <aside id="chat-sidebar" class="panel chat-sidebar"><p class="eyebrow">YOUR HISTORY</p><h3>Conversations <button id="new-chat" class="button button-quiet" type="button">+ New</button></h3><div id="conversation-list"></div><p id="usage-label" class="muted">Unlimited daily messages</p></aside>
         <section class="panel chat-panel"><p class="eyebrow">AETHER INTELLIGENCE</p><h2>Chat with AI</h2>
           <div class="model-controls"><label>Provider<select id="provider-select"><option value="auto">Auto select</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select></label><label>Model ID<input id="model-id" placeholder="Provider default" maxlength="100"></label></div>
           <div id="chat-messages" class="chat-messages"><div class="empty-chat">Connect a provider and send your first message.</div></div>
