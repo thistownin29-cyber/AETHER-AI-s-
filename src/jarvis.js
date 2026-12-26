@@ -68,7 +68,7 @@ export async function setConsent(req,res){
  const allowed=["in_app","push","email","sms","voice"],{channel}=req.params;
  if(!allowed.includes(channel))return res.status(400).json({error:"Unsupported notification channel."});
  if(req.body?.enabled!==true)return res.status(400).json({error:"Use the disable control to revoke consent."});
- if(channel==="voice"){const q=await pool.query("SELECT verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel=$2",[req.user.id,"voice"]);if(!q.rows[0]?.verified_at)return res.status(409).json({error:"Verify your phone number before enabling calls."});if(!twilioReady())return res.status(503).json({error:"Phone calling is not configured on this AETHER server yet."});}else if(channel!=="in_app")return res.status(409).json({error:"This channel is not ready. Verify a destination and configure its delivery provider first."});
+ if(channel==="voice"){const q=await pool.query("SELECT c.verified_at,p.voice_provider FROM notification_channel_consents c LEFT JOIN assistant_preferences p ON p.user_id=c.user_id WHERE c.user_id=$1 AND c.channel=$2",[req.user.id,"voice"]);if(!q.rows[0]?.verified_at)return res.status(409).json({error:"Verify your phone number before enabling calls."});if(q.rows[0].voice_provider!=="twilio")return res.status(409).json({error:"Select Twilio built-in speech in JARVIS voice settings before enabling calls."});if(!twilioReady())return res.status(503).json({error:"Phone calling is not configured on this AETHER server yet."});}else if(channel!=="in_app")return res.status(409).json({error:"This channel is not ready. Verify a destination and configure its delivery provider first."});
  await pool.query(`INSERT INTO notification_channel_consents(user_id,channel,enabled,consented_at,revoked_at)
  VALUES($1,$2,true,now(),null) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=true,consented_at=now(),revoked_at=null,updated_at=now()`,[req.user.id,channel]);
  res.status(201).json({channel,enabled:true});
@@ -135,7 +135,7 @@ export async function previewCall(req,res){
  FROM notification_channel_consents c LEFT JOIN assistant_preferences p ON p.user_id=c.user_id
  WHERE c.user_id=$1 AND c.channel='voice'`,[req.user.id]);
  const row=q.rows[0];
- if(!row?.enabled||!row.verified_at||!row.destination_encrypted)return res.status(403).json({error:"Verify your number and explicitly enable phone-call consent first."});
+ if(!row?.enabled||!row.verified_at||!row.destination_encrypted||row.voice_provider!=="twilio")return res.status(403).json({error:"Verify your number and explicitly enable phone-call consent first."});
  const timezone=row.timezone||"UTC",clock=localClock(timezone);
  const toMinutes=v=>{const [h,m]=String(v||"00:00").slice(0,5).split(":").map(Number);return h*60+m;};
  if(row.quiet_hours_enabled&&inQuietHours(clock,toMinutes(row.quiet_start||"21:00"),toMinutes(row.quiet_end||"08:00")))return res.status(403).json({error:"Quiet hours are active in your timezone. Change your schedule before requesting a test call."});
@@ -182,10 +182,10 @@ async function claimBriefings(){
  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }
 async function deliverBriefing(job){
- const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.language,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
+ const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.language,p.voice_provider,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
  "FROM notification_channel_consents c JOIN assistant_preferences p ON p.user_id=c.user_id WHERE c.user_id=$1 AND c.channel=$2",[job.user_id,job.channel]);
  const settings=q.rows[0];
- if(!settings?.enabled||(job.channel==="voice"&&!settings.verified_at)||!settings.briefing_enabled){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+ if(!settings?.enabled||(job.channel==="voice"&&(!settings.verified_at||settings.voice_provider!=="twilio"))||!settings.briefing_enabled){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  const clock=localClock(settings.timezone),toMinutes=v=>{const [h,m]=String(v).slice(0,5).split(":").map(Number);return h*60+m;};
  if(settings.quiet_hours_enabled&&inQuietHours(clock,toMinutes(settings.quiet_start),toMinutes(settings.quiet_end))){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  if(job.channel==="voice"){
