@@ -52,7 +52,18 @@
         <article class="panel"><p class="eyebrow">MEMBERSHIP</p><h3>Free forever</h3><p class="muted">The planned free tier will include fair-use limits. Usage tracking and plan controls are not active yet.</p><div class="progress-track"><span></span></div><small class="muted">Usage meter coming soon</small></article>
         <article class="panel"><p class="eyebrow">AI PROVIDERS</p><h3>Connect your tools</h3><p class="muted">Provider connections will be opt-in. API keys will be stored server-side, never in public browser code.</p><span class="coming-soon">INTEGRATIONS IN DEVELOPMENT</span></article>
       </div>
-      <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> You can sign out at any time. Do not share passwords or API keys with anyone.</p></div>
+      <section class="chat-layout">
+        <aside class="panel chat-sidebar"><p class="eyebrow">YOUR HISTORY</p><h3>Conversations <button id="new-chat" class="button button-quiet" type="button">+ New</button></h3><div id="conversation-list"></div><p id="usage-label" class="muted">Daily usage: loading…</p></aside>
+        <section class="panel chat-panel"><p class="eyebrow">AETHER INTELLIGENCE</p><h2>Chat with AI</h2>
+          <div class="model-controls"><label>Provider<select id="provider-select"><option value="auto">Auto select</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select></label><label>Model ID<input id="model-id" placeholder="Provider default" maxlength="100"></label></div>
+          <div id="chat-messages" class="chat-messages"><div class="empty-chat">Connect a provider and send your first message.</div></div>
+          <form id="chat-form" class="chat-form"><textarea id="chat-input" rows="2" maxlength="12000" placeholder="Message AETHER…" required></textarea><button id="send-chat" class="button button-primary" type="submit">Send ↗</button></form><p id="chat-status" class="chat-status" role="status"></p>
+        </section>
+        <aside class="panel provider-panel"><p class="eyebrow">YOUR CONNECTIONS</p><h3>AI providers</h3><p class="muted">Connect your own provider key. Provider charges still apply.</p><div id="provider-list"></div>
+          <form id="provider-form"><label for="connect-provider">Provider</label><select id="connect-provider"><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select><label for="provider-key">API key</label><input id="provider-key" type="password" autocomplete="off" placeholder="Paste provider key" minlength="12" maxlength="500" required><button class="button button-primary" type="submit">Connect securely</button><p id="provider-status" class="chat-status"></p></form>
+          <p class="legal">Keys are encrypted before storage and never shown again. Only connect keys you own.</p></aside>
+      </section>
+      <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> Conversations belong to your account. Delete chats or disconnect providers whenever you want.</p></div>
     </section>
   </main>
   <footer><span>© 2026 AETHER AI</span><span>Built for a more connected intelligence.</span></footer>
