@@ -61,6 +61,7 @@
           <button class="app-nav-item" type="button" data-section="connections-section"><span>⌘</span>AI Connections</button>
           <button class="app-nav-item" type="button" data-section="jarvis-section"><span>◉</span>JARVIS Mode</button>
           <button class="app-nav-item" type="button" data-section="settings-section"><span>⚙</span>Settings</button>
+          <button id="ceo-nav-item" class="app-nav-item hidden" type="button" data-section="owner-section"><span>◇</span>CEO Center</button>
         </nav>
         <div class="history-heading"><p class="side-label">CHAT HISTORY</p><button id="new-chat" type="button" aria-label="New chat">＋</button></div>
         <div id="conversation-list" class="conversation-list"><p class="muted">Your conversations will appear here.</p></div>
@@ -75,7 +76,7 @@
       <section id="owner-section" class="section-view hidden">
       <section id="ceo-panel" class="panel hidden" aria-labelledby="ceo-title">
         <p class="eyebrow">RESTRICTED OWNER ACCESS</p><h2 id="ceo-title">AETHER CEO Control Center</h2>
-        <p class="muted">Exclusive owner account. Administrative tools will appear here as they are enabled.</p>
+        <p class="muted">A private owner overview for your AETHER account and workspace. Sensitive user content and provider credentials are never exposed here.</p>
         <p id="ceo-active" class="hidden">CEO access is active for this account. Protect this device and sign out when it is not in your control.</p>
       </section>
       <form id="ceo-claim-form" class="panel hidden">
@@ -175,7 +176,7 @@
       </section>
       <section id="library-section" class="section-view hidden">
         <div class="page-heading"><div><p class="eyebrow">YOUR PERSONAL KNOWLEDGE SPACE</p><h1>Library</h1><p class="muted">Keep useful documents and files together. Uploads are stored in this browser on this device.</p></div></div>
-        <div class="page-card upload-card"><label for="library-upload" class="upload-drop"><span>＋</span><b>Choose files to add to your library</b><small>Up to 1 MB per file · 5 MB total · stored locally in this browser</small></label><input id="library-upload" type="file" multiple class="visually-hidden"><div class="library-toolbar"><input id="library-search" type="search" placeholder="Search your files..." aria-label="Search library"><span id="library-storage" class="muted">0 files saved</span></div><div id="library-list" class="library-list"></div><p id="library-status" class="chat-status" role="status"></p></div>
+        <div class="page-card upload-card"><label for="library-upload" class="upload-drop"><span>＋</span><b>Choose files to add to your library</b><small>Up to 1 MB per file · 3.5 MB total · stored locally in this browser</small></label><input id="library-upload" type="file" multiple class="visually-hidden"><div class="library-toolbar"><input id="library-search" type="search" placeholder="Search your files..." aria-label="Search library"><span id="library-storage" class="muted">0 files saved</span></div><div id="library-list" class="library-list"></div><p id="library-status" class="chat-status" role="status"></p></div>
       </section>
       <section id="settings-section" class="section-view hidden">
         <div class="page-heading"><div><p class="eyebrow">YOUR ACCOUNT, YOUR RULES</p><h1>Settings</h1><p class="muted">Manage your local workspace preferences and personal data.</p></div></div>
