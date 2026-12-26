@@ -4,6 +4,7 @@
 
 The Trading & Betting section is an educational, local-only research and simulation workspace.
 
+- **Official SEC filings:** look up a US-listed ticker against the SEC company directory and retrieve recent official EDGAR filings (10-K, 10-Q, 8-K and other forms), with links to original filing documents. This is primary-source company disclosure data, not a live quote feed. Requires a declared `SEC_USER_AGENT` contact identity on the server.
 - **Watchlist:** symbols and user-entered reference prices. These are notes, not live market quotes.
 - **Paper trade journal:** hypothetical long/short entries, manual exit prices, realized price-only P/L, open-position count, win rate, profit factor, and aggregate performance summary.
 - **Position risk sizing:** derives a hypothetical quantity from equity, risk percentage, entry and stop distance. Risk is capped at 5% of the supplied equity per calculation.
@@ -39,6 +40,10 @@ For account equity (E), risk percentage (r), entry (P_e), and stop (P_s):
 The position calculation assumes the stop executes at the specified price. Gaps, liquidity, fees, slippage, leverage, financing and taxes can make realized losses larger.
 
 The moving-average backtest computes each signal from data available at that bar and applies the resulting position to the following bar's price return. It is long/cash only; it does not short, model order-book liquidity, dividends, funding, borrow costs, corporate actions, partial fills, taxes or intrabar stop execution. Fees and slippage are simplified per-side basis-point costs. It is not a production-grade backtesting engine and past simulated performance does not predict future results.
+
+## SEC EDGAR connector
+
+The connector uses the SEC's public company ticker directory and submissions API. It sends a declared `User-Agent`, rejects redirects, validates ticker and filing-document fields, caps response size, caches the ticker directory for 24 hours and company submissions for 15 minutes, and limits authenticated lookups to six per minute per IP. Set `SEC_USER_AGENT` in the server environment to an AETHER product identifier and a monitored contact email before using the connector. The SEC's fair-access rules apply; the connector only retrieves a company's recent filing history and does not scrape arbitrary SEC pages or provide real-time prices.
 
 ## Data, privacy and execution boundaries
 
