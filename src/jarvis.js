@@ -1,5 +1,7 @@
 import {z} from "zod";
 import {pool} from "./db.js";
+import {config} from "./config.js";
+import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from "node:crypto";
 
 const categories=["reminders","project_updates","important_alerts","calendar","weather","news","security","custom"];
 const schema=z.object({
@@ -66,7 +68,7 @@ export async function setConsent(req,res){
  const allowed=["in_app","push","email","sms","voice"],{channel}=req.params;
  if(!allowed.includes(channel))return res.status(400).json({error:"Unsupported notification channel."});
  if(req.body?.enabled!==true)return res.status(400).json({error:"Use the disable control to revoke consent."});
- if(channel!=="in_app")return res.status(409).json({error:"This channel cannot be enabled until its destination is verified and its delivery provider is configured. No messages or calls have been sent."});
+ if(channel==="voice"){const q=await pool.query("SELECT verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel=$2",[req.user.id,"voice"]);if(!q.rows[0]?.verified_at)return res.status(409).json({error:"Verify your phone number before enabling calls."});if(!twilioReady())return res.status(503).json({error:"Phone calling is not configured on this AETHER server yet."});}else if(channel!=="in_app")return res.status(409).json({error:"This channel is not ready. Verify a destination and configure its delivery provider first."});
  await pool.query(`INSERT INTO notification_channel_consents(user_id,channel,enabled,consented_at,revoked_at)
  VALUES($1,$2,true,now(),null) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=true,consented_at=now(),revoked_at=null,updated_at=now()`,[req.user.id,channel]);
  res.status(201).json({channel,enabled:true});
@@ -77,4 +79,68 @@ export async function revokeConsent(req,res){
  await pool.query("UPDATE notification_channel_consents SET enabled=false,revoked_at=now(),updated_at=now() WHERE user_id=$1 AND channel=$2",[req.user.id,channel]);
  await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE user_id=$1 AND channel=$2 AND status='pending'",[req.user.id,channel]);
  res.status(204).end();
+}
+
+function twilioReady(){return Boolean(config.TWILIO_ACCOUNT_SID&&config.TWILIO_AUTH_TOKEN&&config.TWILIO_VERIFY_SERVICE_SID&&config.TWILIO_CALLER_ID);}
+function encryptionKey(){if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Phone-number encryption is not configured."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");}
+function encryptDestination(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encryptionKey(),iv);const data=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return [iv.toString("base64"),cipher.getAuthTag().toString("base64"),data.toString("base64")].join(".");}
+function decryptDestination(value){const [iv,tag,data]=value.split(".");const decipher=createDecipheriv("aes-256-gcm",encryptionKey(),Buffer.from(iv,"base64"));decipher.setAuthTag(Buffer.from(tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(data,"base64")),decipher.final()]).toString("utf8");}
+async function twilioPost(path,params){
+ const auth=Buffer.from(config.TWILIO_ACCOUNT_SID+":"+config.TWILIO_AUTH_TOKEN).toString("base64");
+ const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+config.TWILIO_ACCOUNT_SID+"/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Object.assign(new Error(data.message||"Telephony provider request failed."),{status:502});
+ return data;
+}
+export async function startPhoneVerification(req,res){
+ if(!twilioReady())return res.status(503).json({error:"Phone verification is not configured. The site owner must add Twilio server credentials first."});
+ const phone=req.body?.phone;
+ if(typeof phone!=="string"||!/^\\+[1-9]\\d{7,14}$/.test(phone))return res.status(400).json({error:"Enter a phone number in international E.164 format, for example +14155552671."});
+ const encrypted=encryptDestination(phone);
+ await pool.query(`INSERT INTO notification_channel_consents(user_id,channel,enabled,destination_encrypted,verified_at,consented_at,revoked_at)
+ VALUES($1,'voice',false,$2,null,null,null) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=false,destination_encrypted=EXCLUDED.destination_encrypted,verified_at=null,consented_at=null,revoked_at=now(),updated_at=now()`,[req.user.id,encrypted]);
+ await twilioPost("Verify/Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/Verifications", {To:phone,Channel:"sms"});
+ res.status(202).json({message:"Verification code sent. Calls remain disabled until you confirm the code and enable voice consent."});
+}
+export async function confirmPhoneVerification(req,res){
+ if(!twilioReady())return res.status(503).json({error:"Phone verification is not configured."});
+ const code=req.body?.code;
+ if(typeof code!=="string"||!/^\\d{4,10}$/.test(code))return res.status(400).json({error:"Enter the verification code you received."});
+ const q=await pool.query("SELECT destination_encrypted FROM notification_channel_consents WHERE user_id=$1 AND channel='voice'",[req.user.id]);
+ if(!q.rows[0]?.destination_encrypted)return res.status(409).json({error:"Request a verification code first."});
+ const phone=decryptDestination(q.rows[0].destination_encrypted);
+ const result=await twilioPost("Verify/Services/"+config.TWILIO_VERIFY_SERVICE_SID+"/VerificationCheck",{To:phone,Code:code});
+ if(result.status!=="approved")return res.status(400).json({error:"That code was not approved. Check it and try again."});
+ await pool.query("UPDATE notification_channel_consents SET verified_at=now(),enabled=false,updated_at=now() WHERE user_id=$1 AND channel='voice'",[req.user.id]);
+ res.json({verified:true,message:"Phone verified. Enable Phone calls separately to give explicit call consent."});
+}
+function localClock(timeZone){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+ return Number(parts.find(p=>p.type==="hour").value)*60+Number(parts.find(p=>p.type==="minute").value);
+}
+function inQuietHours(now,start,end){
+ if(start===end)return true;
+ return start<end?now>=start&&now<end:now>=start||now<end;
+}
+export async function previewCall(req,res){
+ if(!twilioReady())return res.status(503).json({error:"Phone calling is not configured on this AETHER server."});
+ const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale
+ FROM notification_channel_consents c LEFT JOIN assistant_preferences p ON p.user_id=c.user_id
+ WHERE c.user_id=$1 AND c.channel='voice'`,[req.user.id]);
+ const row=q.rows[0];
+ if(!row?.enabled||!row.verified_at||!row.destination_encrypted)return res.status(403).json({error:"Verify your number and explicitly enable phone-call consent first."});
+ const timezone=row.timezone||"UTC",clock=localClock(timezone);
+ const toMinutes=v=>{const [h,m]=String(v||"00:00").slice(0,5).split(":").map(Number);return h*60+m;};
+ if(row.quiet_hours_enabled&&inQuietHours(clock,toMinutes(row.quiet_start||"21:00"),toMinutes(row.quiet_end||"08:00")))return res.status(403).json({error:"Quiet hours are active in your timezone. Change your schedule before requesting a test call."});
+ const counts=await pool.query("SELECT count(*) FILTER (WHERE created_at>now()-interval '24 hours')::int AS day,count(*) FILTER (WHERE created_at>now()-interval '7 days')::int AS week FROM notification_jobs WHERE user_id=$1 AND channel='voice' AND status IN ('pending','sent')",[req.user.id]);
+ if(counts.rows[0].day>=(row.max_calls_per_day??1)||counts.rows[0].week>=(row.max_calls_per_week??3))return res.status(429).json({error:"Your configured call-frequency limit has been reached."});
+ const id=randomUUID(),message="Hello. This is AETHER, your AI assistant. This is the test call you requested. You can turn off phone calls at any time in your AETHER settings. Goodbye.";
+ await pool.query("INSERT INTO notification_jobs(id,user_id,channel,category,title,body,scheduled_at,status,idempotency_key) VALUES($1,$2,'voice','test','AETHER test call',$3,now(),'pending',$4)",[id,req.user.id,message,id]);
+ try{
+  const xml='<Response><Say language="'+String(row.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+message+'</Say><Hangup/></Response>';
+  const call=await twilioPost("Calls.json",{To:decryptDestination(row.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
+  await pool.query("UPDATE notification_jobs SET status='sent',sent_at=now() WHERE id=$1",[id]);
+  await pool.query("INSERT INTO notification_delivery_events(job_id,provider,provider_message_id,status) VALUES($1,'twilio',$2,'queued')",[id,call.sid||null]);
+  res.status(202).json({queued:true,message:"Your test call has been requested. Your carrier/provider may take a moment to connect it."});
+ }catch(e){await pool.query("UPDATE notification_jobs SET status='failed' WHERE id=$1",[id]);throw e;}
 }
