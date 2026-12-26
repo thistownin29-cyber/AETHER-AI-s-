@@ -25,6 +25,8 @@ const authLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-8",le
 const refreshLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false});
 const chatLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many chat requests. Slow down for a moment."}});
 const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",legacyHeaders:false});
+const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
+const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
@@ -48,9 +50,9 @@ app.put("/api/jarvis/preferences",authenticate,trusted,wrap(updatePreferences));
 app.get("/api/jarvis/consents",authenticate,wrap(listConsents));
 app.post("/api/jarvis/consents/:channel",authenticate,trusted,wrap(setConsent));
 app.delete("/api/jarvis/consents/:channel",authenticate,trusted,wrap(revokeConsent));
-app.post("/api/jarvis/phone/verification",authenticate,trusted,wrap(startPhoneVerification));
+app.post("/api/jarvis/phone/verification",authenticate,trusted,phoneVerificationLimit,wrap(startPhoneVerification));
 app.post("/api/jarvis/phone/verification/confirm",authenticate,trusted,wrap(confirmPhoneVerification));
-app.post("/api/jarvis/preview",authenticate,trusted,wrap(previewCall));
+app.post("/api/jarvis/preview",authenticate,trusted,phoneCallLimit,wrap(previewCall));
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{console.error("Unhandled API error:",e.message);res.status(e.status||500).json({error:e.status?e.message:"Internal server error."});});
 const server=app.listen(config.PORT,()=>console.log(`AETHER API and web app listening on ${config.PORT}`));
