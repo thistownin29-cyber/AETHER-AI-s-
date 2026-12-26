@@ -10,7 +10,7 @@ if(!process.env.DATABASE_URL){
 
 const pool=new pg.Pool({
  connectionString:process.env.DATABASE_URL,
- ssl:{rejectUnauthorized:true},
+ ssl:{rejectUnauthorized:false},
  max:1,
  connectionTimeoutMillis:10000
 });
