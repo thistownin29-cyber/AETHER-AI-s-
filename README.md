@@ -9,6 +9,7 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 - Automatic provider selection and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
+- AETHER Coding Studio with account-scoped local projects, a multi-file editor, syntax colors, sandboxed HTML/CSS/JavaScript preview, AI code review/debugging, file deletion, and project export. Coding projects are currently stored in the current browser/device rather than synced to PostgreSQL.
 - JARVIS Mode settings: per-user personality, voice preferences, language, timezone, briefings, quiet hours, update categories, and call-frequency preferences.
 - Explicit channel consent records with all external delivery channels disabled by default.
 - Scheduled private in-app briefings based on recent AETHER conversations, plus optional Twilio Verify phone verification, consent-gated test calls, and scheduled voice briefings (requires a connected AI provider, explicit consent, and Twilio configuration for calls). Production end-to-end testing remains outstanding.
