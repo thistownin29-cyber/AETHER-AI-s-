@@ -15,6 +15,7 @@ function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
 export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel,isNative:id==="aether"}));
 export async function listProviders(req,res){
+ const core=await probeAetherCore();
  const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);
  res.json({providers:providerInfo.map(p=>{
   if(p.id==="aether")return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,description:core.description,reason:core.reason};
