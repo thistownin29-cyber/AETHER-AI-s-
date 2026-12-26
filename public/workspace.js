@@ -98,9 +98,8 @@ function selectTrendLab(key){
 $$(".trends-tab").forEach(tab=>tab.addEventListener("click",()=>selectTrendLab(tab.dataset.lab)));
 $("#trendsCopyBtn")?.addEventListener("click",async()=>{
  const active=$(".trends-tab.active")?.dataset.lab||"dj",data=trendLabs[active];if(!data)return;
- const summary=data.title+"\n"+data.paragraphs.join("\n\n");
  try{const favorites=JSON.parse(localStorage.getItem("aether:trends-favorites")||"[]");if(!favorites.includes(active))favorites.push(active);localStorage.setItem("aether:trends-favorites",JSON.stringify(favorites));$("#trendsStatus").textContent=data.title+" saved to finalists.";}
- catch{$("#trendsStatus").textContent="Clipboard unavailable in this browser.";}
+ catch{$("#trendsStatus").textContent="Could not save finalists in this browser.";}
 });
 
 
@@ -137,5 +136,5 @@ $("#trendsDownloadBtn")?.addEventListener("click",()=>{
   }
   if(!reduced)raf=requestAnimationFrame(draw);
  };
- resize();draw();const section=$("#trends-section");if(section){const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")){cancelAnimationFrame(raf);resize();draw();}});observer.observe(section,{attributes:true,attributeFilter:["class"]});}window.addEventListener("resize",()=>{cancelAnimationFrame(raf);resize();draw();},{passive:true});
+ const section=$("#trends-section");let active=false;const stop=()=>{active=false;if(raf)cancelAnimationFrame(raf);raf=0;};const start=()=>{if(active||document.hidden||section?.classList.contains("hidden"))return;active=true;resize();draw();};const sync=()=>{if(section&&!section.classList.contains("hidden"))start();else stop();};sync();if(section){const observer=new MutationObserver(sync);observer.observe(section,{attributes:true,attributeFilter:["class"]});}document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else sync();});window.addEventListener("resize",()=>{if(active){stop();start();}},{passive:true});
 })();
