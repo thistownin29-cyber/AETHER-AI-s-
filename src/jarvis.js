@@ -183,7 +183,7 @@ async function claimBriefings(){
  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }
 async function deliverBriefing(job){
- const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.categories
+ const q=await pool.query(`SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone
  FROM notification_channel_consents c JOIN assistant_preferences p ON p.user_id=c.user_id
  WHERE c.user_id=$1 AND c.channel='voice'`,[job.user_id]);
  const settings=q.rows[0];
@@ -194,13 +194,13 @@ async function deliverBriefing(job){
  if(counts.rows[0].day>=(settings.max_calls_per_day??1)||counts.rows[0].week>=(settings.max_calls_per_week??3)){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  try{
   const history=await pool.query(`SELECT m.role,m.content FROM chat_messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=$1 ORDER BY m.created_at DESC LIMIT 16`,[job.user_id]);
-  const messages=[{role:"system",content:"You are AETHER, preparing a brief spoken daily update for the account owner. Summarize only themes and unfinished tasks from the supplied recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say that there are no new workspace updates. Keep the briefing friendly, useful, discreet, and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
+  const messages=[{role:"system",content:"You are "+(settings.assistant_name||"AETHER")+", preparing a brief spoken daily update. Follow this personality preset: "+(settings.personality||"friendly")+". Preferred tone: "+(settings.tone||"warm")+". Additional user instructions: "+(settings.custom_personality||"none")+". Summarize only themes and unfinished tasks from the supplied recent conversation history. Never invent calendar events, news, weather, or external facts. If there is no useful recent activity, say there are no new workspace updates. Keep the briefing discreet and under 120 words. Do not mention private secrets or repeat API keys."},...history.rows.reverse()];
   const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
   const spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
   const consentCheck=await pool.query("SELECT enabled,verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel='voice'",[job.user_id]);
   const jobCheck=await pool.query("SELECT status FROM notification_jobs WHERE id=$1",[job.id]);
   if(!consentCheck.rows[0]?.enabled||!consentCheck.rows[0]?.verified_at||jobCheck.rows[0]?.status!=="processing"){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
-  const body="Good morning. This is your AETHER daily briefing. "+spoken;
+  const body="Hello. This is "+(settings.assistant_name||"AETHER")+" with your scheduled briefing. "+spoken;
   const xml='<Response><Say language="'+String(settings.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+xmlEscape(body)+'</Say><Hangup/></Response>';
   const call=await twilioPost("Calls.json",{To:decryptDestination(settings.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
   await pool.query("UPDATE notification_jobs SET body=$2,status='sent',sent_at=now() WHERE id=$1",[job.id,body]);
