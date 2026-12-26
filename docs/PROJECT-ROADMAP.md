@@ -47,7 +47,7 @@ This roadmap describes the intended product direction. A feature is not consider
 - User-authored automations with preview, approval, pause, and audit history.
 - No calls, messages, monitoring, or external changes without explicit authorization.
 
-### 6. Operations and release quality
+### 6. Quantitative research and finance integrations\n- Upgrade the local finance lab into a tested market-data workspace with source timestamps, provider attribution, stale-data warnings and normalized instruments.\n- Add robust event-driven backtesting, walk-forward validation, benchmark comparisons, parameter-sensitivity checks, drawdown and exposure analytics.\n- Add portfolio-level paper accounting, fees, slippage, funding, dividends, borrow costs, corporate actions and exportable audit trails.\n- Add sports-odds ingestion only through authorized providers; normalize markets and outcomes, calculate overround, and preserve source timestamps.\n- Any broker or sportsbook execution remains a separate opt-in integration with least-privilege scopes, paper-first testing, per-action approval, risk limits, audit trails and a global kill switch.\n\n## 7. Operations and release quality
 - Automated unit, integration, security, accessibility, and browser end-to-end tests.
 - Staging environment and migration gates before production deploys.
 - Dependency lockfile, vulnerability scanning, error monitoring, metrics, and rollback procedure.
