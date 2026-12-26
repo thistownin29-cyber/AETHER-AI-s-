@@ -59,7 +59,7 @@ Apply least-privilege credentials, user-level isolation, SSRF protections, safe 
 
 Follow current MCP authorization guidance and OWASP LLM/agent security guidance. Sensitive actions must require explicit user approval.
 
-## Implementation sequence
+## Implementation status\n\n- [x] Stage 1 foundation: multi-provider Research Gateway (Brave, Tavily, Exa), normalized HTTPS results, deduplication, provider health, authenticated/rate-limited API, AETHER chat integration for explicit current/source-oriented prompts, visible clickable citations, and no-fabrication fallback when providers are not configured. See [Research Gateway](RESEARCH-GATEWAY.md).\n- [ ] Stage 1 remaining: richer source quality/freshness scoring, direct-source adapters and evaluation.\n\n## Implementation sequence
 
 1. Research gateway with one provider first, a provider-neutral schema, citations and freshness metadata. Add more search adapters after the first is tested.
 2. Direct-source connectors for SEC, GitHub and OpenAlex; then licensed market and sports feeds only after credentials and terms are configured.
