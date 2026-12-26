@@ -84,7 +84,7 @@ Every endpoint must require authentication. Validate enums, limits, timezone ide
 1. Build preference and consent settings UI plus database migrations.
 2. Implement in-app scheduled briefings/reminders first; test timezone and quiet-hour behavior.
 3. Add a provider-neutral outbound telephony adapter and verification flow.
-4. Add one telephony provider after its account, credentials, regional support, pricing, and compliance requirements are confirmed.
+4. Twilio Verify and Programmable Voice adapters are implemented behind optional server-side configuration. Enable them only after the owner provisions a Twilio account, configures its Verify service and voice-enabled caller ID, reviews destination-country pricing and compliance, and tests with an authorized number.
 5. Add voice previews, delivery history, opt-out handling, monitoring, and cost controls.
 6. Run end-to-end tests with verified test numbers before enabling production calls.
 
@@ -93,12 +93,24 @@ Every endpoint must require authentication. Validate enums, limits, timezone ide
 Implemented in the repository:
 - Per-user preferences API and responsive settings UI for assistant name, personality, voice preferences, locale, speaking rate, timezone, briefing preferences, quiet hours, call frequency caps, and update categories.
 - Per-channel consent records, safe defaults, in-app consent enable/disable, and cancellation of pending jobs when consent is revoked.
+- Optional Twilio Verify phone-number verification, encrypted E.164 destination storage, explicit voice-call consent, quiet-hour and frequency checks, and a user-initiated test call using Twilio Programmable Voice. All Twilio credentials are server-side environment secrets.
 - Database migration `db/jarvis-schema.sql` for preferences, consent, notification jobs, and delivery-event records.
 
 Still not implemented or activated:
 - Actual scheduled briefing generation and dispatch worker.
 - Push/email/SMS delivery adapters and destination verification.
-- Phone-number verification, outbound voice provider, call preview, provider webhooks, and live phone calls.
+- Automated scheduled outbound briefings, provider status webhooks, and end-to-end production call testing.
 - Delivery history UI, integration monitoring, and production end-to-end tests.
 
 Do not advertise external notifications or calls as available until configured and tested end to end. Apply `db/jarvis-schema.sql` after the two existing schema files before using these routes.
+
+
+### Twilio environment configuration
+
+Set these server-side variables in the hosting platform only (never in browser code or Git):
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_VERIFY_SERVICE_SID`
+- `TWILIO_CALLER_ID` (E.164 voice-enabled Twilio number)
+
+The existing `CREDENTIAL_ENCRYPTION_KEY` is also required to encrypt verified phone destinations. Apply the JARVIS migration after the two original SQL schemas. A user must request an SMS verification code, confirm it, explicitly enable voice-call consent, and manually request a test call. The current implementation does not yet run recurring calls or daily briefings automatically. Calls are subject to provider charges and regional restrictions.
