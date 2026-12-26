@@ -9,7 +9,8 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
 - JARVIS Mode settings: per-user personality, voice preferences, language, timezone, briefings, quiet hours, update categories, and call-frequency preferences.
-- Explicit channel consent records with all external delivery channels disabled by default; phone/SMS/push delivery is not active until providers and verification are configured.
+- Explicit channel consent records with all external delivery channels disabled by default.
+- Optional Twilio Verify phone verification and consent-gated, user-initiated test calls; recurring calls and automatic briefings are not yet active.
 - No fixed daily message cap for normal use; short-window rate limiting and provider-side limits still apply.
 - PostgreSQL-backed accounts, sessions, providers, conversations, messages, and legacy usage records.
 
