@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus,shouldSearchResearch,searchResearch} from "../src/research.js";
+import {normalizeResearchResults,deduplicateResearchResults,researchProviderStatus,shouldSearchResearch,searchResearch,validateResearchCitations} from "../src/research.js";
 
 test("normalizes safe HTTPS results and drops unsafe or incomplete entries",()=>{
  const rows=normalizeResearchResults([
@@ -135,4 +135,10 @@ test("keeps free sources when a configured search provider fails",async t=>{
  }finally{
   if(previous===undefined)delete process.env.BRAVE_SEARCH_API_KEY;else process.env.BRAVE_SEARCH_API_KEY=previous;
  }
+});
+
+test("removes citation labels that do not exist in the retrieved source set",()=>{
+ const checked=validateResearchCitations("Supported [S1], [S2] and fabricated [S9].",2);
+ assert.equal(checked.text,"Supported [S1], [S2] and fabricated [unverified citation].");
+ assert.deepEqual(checked.invalid,["[S9]"]);
 });
