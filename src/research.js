@@ -107,7 +107,7 @@ export function shouldSearchResearch(message=""){
 
 export function validateResearchCitations(text="",sourceCount=0){
  const invalid=[];
- const safeText=String(text).replace(/\\[S(\\d+)\\]/g,(match,rawIndex)=>{
+ const safeText=String(text).replace(/\[S(\d+)\]/g,(match,rawIndex)=>{
   const index=Number(rawIndex);
   if(Number.isInteger(index)&&index>=1&&index<=sourceCount)return match;
   invalid.push(match);
