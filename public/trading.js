@@ -48,6 +48,25 @@ function renderSecCompany(data){
  if(summary){summary.replaceChildren();const company=data.company;const heading=element("strong","",company.name+" ("+company.ticker+")");const meta=element("p","muted","CIK "+company.cik+" · "+(company.exchanges.join(", ")||"Exchange not listed")+" · Retrieved "+new Date(data.retrievedAt).toLocaleString());summary.append(heading,meta);}
  if(list){list.replaceChildren();if(!data.filings.length){list.append(element("p","muted","No recent filing records were returned by SEC EDGAR."));return;}for(const filing of data.filings){const item=element("div","finance-row");const copy=element("div");copy.append(element("strong","",filing.form+" · "+filing.filedAt),element("div","muted",filing.description||"SEC filing"));const link=element("a","text-button","Open official filing ↗");link.href=filing.url;link.target="_blank";link.rel="noopener noreferrer";let safeUrl;try{safeUrl=new URL(filing.url);}catch{continue;}if(safeUrl.protocol!=="https:"||safeUrl.hostname!=="www.sec.gov")continue;link.href=safeUrl.href;item.append(copy,link);list.append(item);}}
 }
+
+function renderSecFundamentals(data){
+ const root=$("#sec-company-facts");if(!root)return;root.replaceChildren();
+ for(const metric of data.metrics){
+  const item=element("div","finance-stat");
+  const label=element("span","",metric.name);
+  const value=element("strong","",Number(metric.value).toLocaleString(undefined,{maximumFractionDigits:4})+" "+metric.unit);
+  const meta=element("small","muted",(metric.form||"SEC filing")+" · filed "+metric.filedAt+" · period "+(metric.periodStart?metric.periodStart+" to ":"")+metric.periodEnd);
+  item.append(label,value,meta);root.append(item);
+ }
+}
+$("#sec-company-facts-button")?.addEventListener("click",async event=>{
+ const button=event.currentTarget,symbol=$("#sec-company-symbol").value.trim().toUpperCase();
+ if(!/^[A-Z0-9.-]{1,16}$/.test(symbol)){status("sec-company-status","Enter a valid US ticker first.",true);return;}
+ button.disabled=true;status("sec-company-status","Retrieving structured SEC XBRL financial facts…");
+ try{const data=await window.aetherApi("/api/finance/sec/"+encodeURIComponent(symbol)+"/facts");renderSecFundamentals(data);status("sec-company-status",data.metrics.length+" reported financial metrics loaded from SEC XBRL. Each metric shows its filing date and reporting period.");}
+ catch(error){status("sec-company-status",error.message||"SEC fundamentals lookup failed.",true);}
+ finally{button.disabled=false;}
+});
 $("#sec-company-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
  const symbol=$("#sec-company-symbol").value.trim().toUpperCase();
@@ -55,7 +74,7 @@ $("#sec-company-form")?.addEventListener("submit",async event=>{
  if(!/^[A-Z0-9.-]{1,16}$/.test(symbol)){status("sec-company-status","Enter a valid US ticker symbol.",true);return;}
  if(!window.aetherApi){status("sec-company-status","Sign in to use SEC EDGAR lookup.",true);return;}
  button.disabled=true;status("sec-company-status","Retrieving official SEC company and filing data…");
- try{const data=await window.aetherApi("/api/finance/sec/"+encodeURIComponent(symbol));renderSecCompany(data);status("sec-company-status",data.filings.length+" official SEC filings loaded for "+data.company.ticker+". Data is cached briefly to respect SEC fair-access limits.");}
+ try{const data=await window.aetherApi("/api/finance/sec/"+encodeURIComponent(symbol));renderSecCompany(data);const factsButton=$("#sec-company-facts-button");if(factsButton)factsButton.disabled=false;$("#sec-company-facts")?.replaceChildren();status("sec-company-status",data.filings.length+" official SEC filings loaded for "+data.company.ticker+". Data is cached briefly to respect SEC fair-access limits.");}
  catch(error){status("sec-company-status",error.message||"SEC lookup failed.",true);$("#sec-company-summary")?.replaceChildren();$("#sec-company-filings")?.replaceChildren();}
  finally{button.disabled=false;}
 });
