@@ -4,6 +4,11 @@
 
 The first production-oriented research gateway is implemented in AETHER. It is available from the AETHER Intelligence workspace and is automatically invoked for explicit source-oriented/current-information requests in chat when at least one provider key is configured.
 
+## Direct financial data sources
+
+- SEC EDGAR submissions and XBRL company facts are available through authenticated AETHER endpoints, using a declared `SEC_USER_AGENT` contact identity. See [Finance Lab](FINANCE-LAB.md).
+- Finnhub is an optional market-data adapter for US stock quote snapshots and historical daily candles. Configure `FINNHUB_API_KEY` server-side; keys never go to the browser. This is request-driven data, not a streaming market terminal.
+
 ## Direct financial data source\n\nA separate authenticated endpoint exposes recent SEC EDGAR filings by US ticker in the Trading & Betting workspace:\n\n- `GET /api/finance/sec/status` reports whether the SEC contact User-Agent is configured.\n- `GET /api/finance/sec/:symbol` resolves the ticker using the SEC company directory and returns recent filing metadata with links to the original SEC filing documents.\n- Set `SEC_USER_AGENT` on the server to an AETHER identifier and a monitored contact email. No SEC API key is required for these public submissions endpoints.\n- The connector caches the ticker directory and company filing history, rejects redirects and unsafe filing paths, limits response size, and rate-limits authenticated lookups. It is not a quote or intraday market-data feed.\n\n## Providers
 
 Set one or more server-side environment variables on the Render web service:
