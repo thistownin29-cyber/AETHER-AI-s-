@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a12">
+  <meta name="description" content="AETHER AI — your private AI workspace.">
+  <title>AETHER AI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AETHER AI home"><span>AETHER</span><b>AI</b></a>
+    <div class="topbar-right"><span class="privacy"><i></i> Private workspace</span><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div>
+  </header>
+  <main class="shell">
+    <section id="auth-view" class="auth-layout">
+      <div class="intro">
+        <div class="eyebrow"><span class="pulse"></span> THE NEXT-GENERATION AI WORKSPACE</div>
+        <h1>One space.<br><span>More intelligence.</span></h1>
+        <p class="intro-copy">A calmer, more capable place to work with AI. Your account stays yours, and connected services require your permission.</p>
+        <div class="feature-list">
+          <div><span class="feature-icon">✳</span><span><strong>One unified workspace</strong><small>Bring your AI tools together as integrations become available.</small></span></div>
+          <div><span class="feature-icon">⌁</span><span><strong>Private by default</strong><small>Your credentials stay protected. Never paste provider secrets into the browser.</small></span></div>
+          <div><span class="feature-icon">∞</span><span><strong>Free membership</strong><small>Designed around a free plan with fair-use limits.</small></span></div>
+        </div>
+      </div>
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="tabs" role="tablist" aria-label="Account access">
+          <button id="login-tab" class="tab active" role="tab" aria-selected="true" type="button">Sign in</button>
+          <button id="register-tab" class="tab" role="tab" aria-selected="false" type="button">Create account</button>
+        </div>
+        <div class="card-heading"><p class="eyebrow">WELCOME TO AETHER</p><h2 id="auth-title">Welcome back.</h2><p id="auth-subtitle">Sign in to continue to your workspace.</p></div>
+        <form id="auth-form">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 12 characters" minlength="12" maxlength="128" required>
+          <p class="hint">Use at least 12 characters. A password manager is recommended.</p>
+          <button id="submit" class="button button-primary" type="submit"><span id="submit-label">Sign in securely</span><span aria-hidden="true">↗</span></button>
+          <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="legal">By continuing, you agree to use AETHER responsibly. Account security is protected with encrypted transport and secure session cookies when deployed over HTTPS.</p>
+      </section>
+    </section>
+    <section id="workspace-view" class="workspace hidden">
+      <div class="workspace-head"><div><p class="eyebrow">YOUR PERSONAL AI SPACE</p><h1>Good to have you here.</h1><p class="muted">Your AETHER account is ready.</p></div><div class="account-chip"><span class="avatar" id="avatar">A</span><span><small>Signed in as</small><strong id="account-email"></strong></span></div></div>
+      <div class="workspace-grid">
+        <article class="panel welcome-panel"><div class="panel-symbol">✳</div><p class="eyebrow">AETHER WORKSPACE</p><h2>Your AI workspace starts here.</h2><p class="muted">Your account and secure sign-in are connected. Model providers and AI chat are the next build stage; no provider is connected and no AI request is sent from this page yet.</p><span class="status-pill"><i></i> Account active</span></article>
+        <article class="panel"><p class="eyebrow">MEMBERSHIP</p><h3>Free forever</h3><p class="muted">The planned free tier will include fair-use limits. Usage tracking and plan controls are not active yet.</p><div class="progress-track"><span></span></div><small class="muted">Usage meter coming soon</small></article>
+        <article class="panel"><p class="eyebrow">AI PROVIDERS</p><h3>Connect your tools</h3><p class="muted">Provider connections will be opt-in. API keys will be stored server-side, never in public browser code.</p><span class="coming-soon">INTEGRATIONS IN DEVELOPMENT</span></article>
+      </div>
+      <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> You can sign out at any time. Do not share passwords or API keys with anyone.</p></div>
+    </section>
+  </main>
+  <footer><span>© 2026 AETHER AI</span><span>Built for a more connected intelligence.</span></footer>
+</body>
+</html>
