@@ -12,6 +12,7 @@ import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js"
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {aetherCoreStatus} from "./aether-core.js";
 import {searchResearch,researchProviderStatus} from "./research.js";
+import {getSecCompanyOverview,secProviderStatus} from "./sec.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 import {listKnowledge,createKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
@@ -31,6 +32,7 @@ const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",
 const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
 const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Research search limit reached. Try again shortly."}});
+const financeDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Financial data lookup limit reached. Try again shortly."}});
 const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
@@ -46,6 +48,8 @@ app.post("/api/ceo/claim",authenticate,trusted,authLimit,wrap(claimCeo));
 app.get("/api/ceo/status",authenticate,(req,res)=>{if(req.user.role!=="ceo")return res.status(403).json({error:"CEO access required."});res.json({role:"ceo",email:req.user.email,ownerOnly:true});});
 app.get("/api/aether/status",authenticate,(req,res)=>res.json(aetherCoreStatus()));
 app.get("/api/research/status",authenticate,(req,res)=>res.json(researchProviderStatus()));
+app.get("/api/finance/sec/status",authenticate,(_req,res)=>res.json(secProviderStatus()));
+app.get("/api/finance/sec/:symbol",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyOverview(symbol.data);res.json(result);}));
 app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia","openalex","github"])).max(6).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
 app.get("/api/providers",authenticate,wrap(listProviders));
 app.get("/api/providers/models",authenticate,wrap(listModels));
