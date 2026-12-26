@@ -95,12 +95,13 @@ Implemented in the repository:
 - Per-channel consent records, safe defaults, in-app consent enable/disable, and cancellation of pending jobs when consent is revoked.
 - Optional Twilio Verify phone-number verification, encrypted E.164 destination storage, explicit voice-call consent, quiet-hour and frequency checks, a user-initiated test call using Twilio Programmable Voice, and a private recent-delivery history endpoint/UI. All Twilio credentials are server-side environment secrets.
 - Database migration `db/jarvis-schema.sql` for preferences, consent, notification jobs, and delivery-event records.
+- Scheduled daily briefings to the opted-in in-app activity feed and (when Twilio is configured) verified voice numbers. Briefings use recent AETHER conversation history and the user’s selected categories/personality; jobs are deduplicated and processed with database row locking.
 
 Still not implemented or activated:
 - Actual scheduled briefing generation and dispatch worker.
 - Push/email/SMS delivery adapters and destination verification.
-- Provider status webhooks and end-to-end production call testing. Scheduled voice briefings are implemented but depend on Twilio configuration, an enabled and verified voice channel, an enabled schedule, and a connected AI provider; they have not been end-to-end tested in production.
-- Delivery history UI, integration monitoring, and production end-to-end tests.
+- Provider status webhooks and end-to-end production call testing. Scheduled in-app briefings require in-app consent, an enabled schedule, and a connected AI provider. Scheduled phone briefings additionally require Twilio configuration and an enabled, verified voice channel. Neither has been end-to-end tested in production.
+- Integration monitoring and production end-to-end tests.
 
 Do not advertise external notifications or calls as available until configured and tested end to end. Apply `db/jarvis-schema.sql` after the two existing schema files before using these routes.
 
@@ -113,4 +114,4 @@ Set these server-side variables in the hosting platform only (never in browser c
 - `TWILIO_VERIFY_SERVICE_SID`
 - `TWILIO_CALLER_ID` (E.164 voice-enabled Twilio number)
 
-The existing `CREDENTIAL_ENCRYPTION_KEY` is also required to encrypt verified phone destinations. Apply the JARVIS migration after the two original SQL schemas. A user must request an SMS verification code, confirm it, explicitly enable voice-call consent, and manually request a test call. Scheduled voice briefings run from the application worker every 30 seconds when configured and opted in. They summarize recent AETHER conversations using the user’s connected AI provider; they do not yet include external calendar, news, or weather integrations. Production end-to-end testing is still required. Calls are subject to provider charges and regional restrictions.
+The existing `CREDENTIAL_ENCRYPTION_KEY` is also required to encrypt verified phone destinations. Apply the JARVIS migration after the two original SQL schemas. A user must request an SMS verification code, confirm it, explicitly enable voice-call consent, and manually request a test call. Scheduled in-app and voice briefings run from the application worker every 30 seconds when configured and opted in. They summarize recent AETHER conversations using the user’s connected AI provider; they do not yet include external calendar, news, or weather integrations. Production end-to-end testing is still required. Calls are subject to provider charges and regional restrictions.
