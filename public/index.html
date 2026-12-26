@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/premium.css?v=20261226-obsidian-future-1">
   <script type="module" src="/app.js?v=20261226-provider-credit-errors-1"></script>
   <script type="module" src="/workspace.js?v=20261226-liquid-glass-3"></script>
-  <script type="module" src="/intelligence.js"></script><script type="module" src="/coding.js?v=20261226-secure-context-3"></script><script type="module" src="/trading.js?v=20261226-bet-settlement-1"></script>
+  <script type="module" src="/intelligence.js"></script><script type="module" src="/coding.js?v=20261226-secure-context-3"></script><script type="module" src="/trading.js?v=20261226-sec-filings-1"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -194,6 +194,7 @@
         <div class="finance-safety page-card"><strong>Safety first</strong><p>This is an educational tracker, not a broker, exchange, sportsbook, or financial adviser. No live prices are supplied and no real trades or bets can be placed here. Verify data independently. Trading and gambling can cause losses; only risk money you can afford to lose, and follow local laws and age requirements.</p></div>
         <div class="finance-grid">
           <div class="finance-toolbar"><button id="finance-export-json" class="button button-quiet" type="button">Export journal backup</button><button id="finance-export-csv" class="button button-quiet" type="button">Export paper trades CSV</button><span id="finance-export-status" class="chat-status" role="status"></span></div>
+          <article class="page-card finance-card"><p class="eyebrow">OFFICIAL FILINGS · SEC EDGAR</p><h2>Company filings & disclosures</h2><p class="muted">Look up a US-listed company and review its latest official 10-K, 10-Q, 8-K and other EDGAR filings. These are primary-source disclosures, not live quotes or trading signals.</p><form id="sec-company-form" class="finance-form"><label>US ticker<input id="sec-company-symbol" maxlength="16" placeholder="e.g. AAPL, MSFT, NVDA" required></label><button class="button button-primary" type="submit">Find SEC filings ↗</button></form><p id="sec-company-status" class="chat-status" role="status">Checking SEC EDGAR connector…</p><div id="sec-company-summary" class="finance-list"></div><div id="sec-company-filings" class="finance-list"></div><p class="muted">SEC XBRL facts and filing history are official-source data, but may require interpretation and cross-checking against the original filing. This tool does not provide quotes or execute orders.</p></article>
           <article class="page-card finance-card"><p class="eyebrow">MARKET WATCHLIST</p><h2>Track symbols</h2><p class="muted">Add tickers or assets and enter prices from a source you trust. Values are your own notes, not live quotes.</p>
             <form id="market-watch-form" class="finance-form"><label>Symbol<input id="market-symbol" maxlength="16" placeholder="e.g. AAPL, BTC, EURUSD" required></label><label>Reference price<input id="market-price" type="number" min="0" step="any" placeholder="Optional" inputmode="decimal"></label><button class="button button-primary" type="submit">Add to watchlist</button></form>
             <div id="market-watch-list" class="finance-list"><p class="muted">Your watchlist is empty.</p></div><p id="market-watch-status" class="chat-status" role="status"></p>
