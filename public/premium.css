@@ -1118,3 +1118,153 @@ footer{color:#77777e;border-color:var(--line)}
 @media(max-width:820px){#trends-section .trends-layout{grid-template-columns:1fr}.trends-art{min-height:330px}.trends-device-screen{height:230px}}
 @media(max-width:480px){.trends-tab{padding:8px 10px;font-size:11px}.trends-tab span{font-size:11px}.trends-art{min-height:300px}.trends-device-screen{height:205px}}
 @media(prefers-reduced-motion:reduce){.trends-orb,.trends-eq i{animation:none!important}}
+
+
+/* AETHER layout spacing and readable type pass — Dec 26 */
+#workspace-view:not(.hidden){width:100%;min-width:0;grid-template-columns:260px minmax(0,1fr);align-items:stretch}
+#workspace-view .workspace-main{min-width:0;width:100%;max-width:none;padding:28px clamp(20px,3vw,48px) 36px;overflow-x:clip}
+#workspace-view .workspace-head{min-height:68px;margin:0 0 26px;padding:0 4px 18px;gap:16px}
+#workspace-view .workspace-title>strong{font-size:21px;letter-spacing:-.025em}
+#workspace-view .section-view{width:100%;min-width:0;max-width:1440px;margin:0 auto;padding:0 0 28px}
+#workspace-view .section-view:not(#chat-section){display:block}
+#workspace-view .section-view>.panel,
+#workspace-view .section-view>.page-heading,
+#workspace-view .section-view>.metric-grid,
+#workspace-view .section-view>.dashboard-grid,
+#workspace-view .section-view>.agent-layout,
+#workspace-view .section-view>.project-grid,
+#workspace-view .section-view>.settings-page-grid,
+#workspace-view .section-view>.finance-grid,
+#workspace-view .section-view>.intelligence-grid,
+#workspace-view .section-view>.video-gallery-grid{margin-bottom:20px}
+#workspace-view .section-view>.panel,
+#workspace-view .section-view .page-card,
+#workspace-view .section-view .metric-card{padding:clamp(18px,2vw,28px);border-radius:16px}
+#workspace-view .section-view h1{font-size:clamp(26px,3vw,36px);line-height:1.15;margin:0 0 12px}
+#workspace-view .section-view h2{font-size:clamp(20px,2.2vw,27px);line-height:1.25;margin:0 0 12px}
+#workspace-view .section-view h3{font-size:17px;line-height:1.35;margin:0 0 10px}
+#workspace-view .section-view p,
+#workspace-view .section-view .muted{font-size:13px;line-height:1.7}
+#workspace-view .section-view label{font-size:12px;line-height:1.5}
+#workspace-view .section-view input,
+#workspace-view .section-view select,
+#workspace-view .section-view textarea{font-size:14px;min-width:0;max-width:100%}
+#workspace-view .section-view button{line-height:1.35}
+#workspace-view .page-heading{align-items:flex-start;margin:0 0 24px;padding:0 0 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+#workspace-view .page-heading .muted{max-width:720px}
+#workspace-view .metric-grid,
+#workspace-view .project-grid,
+#workspace-view .finance-grid,
+#workspace-view .intelligence-grid,
+#workspace-view .video-gallery-grid,
+#workspace-view .settings-page-grid,
+#workspace-view .agent-layout{gap:16px}
+#workspace-view .metric-card>span{font-size:10px}
+#workspace-view .metric-card strong{font-size:30px}
+#workspace-view .metric-card small,
+#workspace-view .page-card small{font-size:11px;line-height:1.5}
+#workspace-view .page-card h3{font-size:17px;margin:10px 0 7px}
+#workspace-view .side-nav{gap:6px}
+#workspace-view .side-nav .app-nav-item{min-height:42px;font-size:12px}
+#workspace-view .side-label{font-size:10px;margin-bottom:12px}
+#workspace-view .side-profile{margin-bottom:20px}
+#workspace-view .side-search{margin-bottom:26px}
+#workspace-view .history-heading{margin-bottom:12px}
+#workspace-view .conversation-list{gap:6px}
+#workspace-view .conversation-row{padding:6px 7px}
+#workspace-view .conversation-open{font-size:11px}
+#chat-section .chat-layout{gap:20px}
+#chat-section .chat-panel,
+#chat-section .ai-module{padding:clamp(20px,2.2vw,30px);border-radius:16px}
+#chat-section .chat-titlebar{padding-bottom:22px;margin-bottom:4px}
+#chat-section .chat-titlebar h2{font-size:clamp(22px,2vw,28px);margin:8px 0}
+#chat-section .chat-subtitle{font-size:13px;line-height:1.7}
+#chat-section .chat-messages{padding:26px 8px;gap:18px}
+#chat-section .chat-message{padding:16px 18px}
+#chat-section .chat-message p{font-size:14px;line-height:1.75}
+#chat-section .chat-message strong{font-size:11px}
+#chat-section .empty-chat{font-size:13px;line-height:1.8}
+#chat-section .composer-wrap{padding-top:16px}
+#chat-section .composer-tags{gap:9px;margin-bottom:12px;flex-wrap:wrap}
+#chat-section .composer-tags span{font-size:11px;padding:7px 11px}
+#chat-section .chat-form{gap:12px;padding:9px 10px 9px 15px}
+#chat-section .chat-form textarea{font-size:15px;line-height:1.5}
+#chat-section .chat-disclaimer{font-size:10px;margin-top:12px}
+#chat-section .ai-module{font-size:13px}
+#chat-section .module-heading{margin-bottom:22px}
+#chat-section .module-heading h3{font-size:19px}
+#chat-section .module-live,
+#chat-section .module-label{font-size:10px}
+#chat-section .module-model{padding:14px;gap:12px}
+#chat-section .module-model strong{font-size:12px}
+#chat-section .module-model small{font-size:10px}
+#chat-section .ai-module .model-controls{gap:12px;margin-top:14px}
+#chat-section .ai-module .model-controls label{font-size:11px}
+#chat-section .ai-module .model-controls select,
+#chat-section .ai-module .model-controls input{height:42px;font-size:12px}
+#chat-section .module-tabs{margin:22px 0 15px}
+#chat-section .module-tabs span{font-size:10px}
+#chat-section .module-copy{font-size:12px;line-height:1.7;margin-bottom:20px}
+#chat-section .module-section-head{margin:20px 0 12px}
+#chat-section .module-section-head strong{font-size:12px}
+#chat-section .module-action{padding:12px 10px;margin:7px 0}
+#chat-section .module-action b{font-size:12px}
+#chat-section .module-action small{font-size:10px}
+#chat-section .module-connect{font-size:11px;padding:12px}
+@media(max-width:1180px){
+ #workspace-view:not(.hidden){grid-template-columns:232px minmax(0,1fr)}
+ #workspace-view .workspace-main{padding:22px 20px 30px}
+ #chat-section .chat-layout{grid-template-columns:minmax(0,1fr) 260px}
+}
+@media(max-width:900px){
+ #workspace-view:not(.hidden){grid-template-columns:220px minmax(0,1fr)}
+ #workspace-view .workspace-main{padding:18px 16px 28px}
+ #chat-section .chat-layout{grid-template-columns:minmax(0,1fr)}
+ #chat-section .chat-panel,#chat-section .ai-module{min-height:0}
+ #workspace-view .section-view>.panel{margin-bottom:16px}
+}
+@media(max-width:680px){
+ #workspace-view:not(.hidden){display:block;min-height:100dvh}
+ #workspace-view .workspace-main{padding:12px 14px calc(26px + env(safe-area-inset-bottom))}
+ #workspace-view .workspace-head{min-height:56px;margin-bottom:18px;padding:0 0 12px;gap:9px}
+ #workspace-view .workspace-title>strong{font-size:18px}
+ #workspace-view .section-view{padding:0 0 22px}
+ #workspace-view .section-view>.panel,
+ #workspace-view .section-view .page-card,
+ #workspace-view .section-view .metric-card{padding:17px;border-radius:13px}
+ #workspace-view .section-view h1{font-size:27px}
+ #workspace-view .section-view h2{font-size:21px}
+ #workspace-view .section-view h3{font-size:16px}
+ #workspace-view .section-view p,
+ #workspace-view .section-view .muted{font-size:13px;line-height:1.65}
+ #workspace-view .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #workspace-view .metric-card strong{font-size:25px}
+ #workspace-view .project-grid,
+ #workspace-view .finance-grid,
+ #workspace-view .intelligence-grid,
+ #workspace-view .video-gallery-grid,
+ #workspace-view .settings-page-grid,
+ #workspace-view .agent-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ #workspace-view .page-heading{gap:10px;margin-bottom:18px;padding-bottom:15px}
+ #chat-section .chat-layout{gap:14px;padding:0;display:flex;flex-direction:column}
+ #chat-section .chat-panel,#chat-section .ai-module{width:100%;padding:17px 15px;min-height:0}
+ #chat-section .chat-panel{min-height:calc(100dvh - 112px)}
+ #chat-section .chat-titlebar{padding-bottom:16px}
+ #chat-section .chat-titlebar h2{font-size:21px}
+ #chat-section .chat-subtitle{font-size:12px}
+ #chat-section .chat-messages{min-height:220px;padding:18px 2px}
+ #chat-section .chat-message{max-width:100%;padding:13px}
+ #chat-section .chat-message p{font-size:13px}
+ #chat-section .chat-form{min-height:54px}
+ #chat-section .chat-form textarea{font-size:16px}
+ #chat-section .ai-module{display:block}
+ #chat-section .module-heading{margin-bottom:16px}
+}
+@media(max-width:380px){
+ #workspace-view .workspace-main{padding-left:10px;padding-right:10px}
+ #workspace-view .metric-grid{gap:8px}
+ #workspace-view .section-view>.panel,
+ #workspace-view .section-view .page-card,
+ #workspace-view .section-view .metric-card{padding:14px}
+ #chat-section .chat-panel,#chat-section .ai-module{padding:14px 12px}
+}
