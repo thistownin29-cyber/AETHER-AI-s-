@@ -1060,7 +1060,7 @@ footer{color:#77777e;border-color:var(--line)}
  .intro h1{font-size:clamp(43px,12vw,62px)}
  .auth-card{padding:20px;border-radius:19px}
  #workspace-view .aether-sidebar.chat-sidebar{position:fixed;z-index:60;inset:0 auto 0 0;width:min(86vw,320px);height:100dvh;max-height:100dvh;transform:translateX(-105%);visibility:hidden;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
- #workspace-view .aether-sidebar.chat-sidebar.open{transform:translateX(0);visibility:visible;pointer-events:auto}
+ #workspace-view .aether-sidebar.chat-sidebar.drawer-open{transform:translateX(0);visibility:visible;pointer-events:auto}
  #workspace-view .sidebar-backdrop:not(.hidden){display:block!important;position:fixed;z-index:55;inset:0;width:100%;height:100%;opacity:1;pointer-events:auto}
  #workspace-view .workspace-main{padding:0!important}
  #workspace-view .workspace-head{position:sticky;top:0;z-index:30;padding-left:12px;padding-right:12px}
