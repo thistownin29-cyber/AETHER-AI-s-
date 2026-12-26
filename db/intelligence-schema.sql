@@ -12,3 +12,11 @@ CREATE INDEX IF NOT EXISTS knowledge_notes_user_updated_idx
 ALTER TABLE provider_credentials DROP CONSTRAINT IF EXISTS provider_credentials_provider_check;
 ALTER TABLE provider_credentials ADD CONSTRAINT provider_credentials_provider_check
  CHECK(provider IN ('openai','anthropic','gemini','openrouter'));
+
+
+-- Shared AI context is disabled until each user explicitly enables it.
+CREATE TABLE IF NOT EXISTS knowledge_preferences (
+ user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ enabled BOOLEAN NOT NULL DEFAULT false,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
