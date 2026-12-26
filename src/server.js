@@ -18,7 +18,7 @@ const here=dirname(fileURLToPath(import.meta.url));
 app.disable("x-powered-by");
 app.set("trust proxy",config.TRUST_PROXY_HOPS);
 app.use(helmet());
-app.use(cors({origin:config.APP_ORIGIN,credentials:true,methods:["GET","POST","DELETE"],allowedHeaders:["Content-Type","Authorization"]}));
+app.use(cors({origin:config.APP_ORIGIN,credentials:true,methods:["GET","POST","PUT","DELETE"],allowedHeaders:["Content-Type","Authorization"]}));
 app.use(express.json({limit:"20kb"}));
 app.use(cookieParser());
 const authLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many authentication attempts. Try later."}});
