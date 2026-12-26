@@ -5,7 +5,7 @@
 The Trading & Betting section is an educational, local-only research and simulation workspace.
 
 - **Watchlist:** symbols and user-entered reference prices. These are notes, not live market quotes.
-- **Paper trade journal:** hypothetical long/short entries, manual exit prices and realized price-only P/L.
+- **Paper trade journal:** hypothetical long/short entries, manual exit prices, realized price-only P/L, open-position count, win rate, profit factor, and aggregate performance summary.
 - **Position risk sizing:** derives a hypothetical quantity from equity, risk percentage, entry and stop distance. Risk is capped at 5% of the supplied equity per calculation.
 - **Odds math:** decimal and American odds conversion, implied probability, hypothetical return/profit, and expected value from the user's own probability estimate.
 - **Bookmaker margin:** sums all mutually exclusive outcomes' implied probabilities, reports overround, and normalizes outcome probabilities. The user must include every possible outcome.
