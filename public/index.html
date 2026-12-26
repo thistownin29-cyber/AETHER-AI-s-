@@ -45,12 +45,14 @@
           <button id="submit" class="button button-primary" type="submit"><span id="submit-label">Sign in securely</span><span aria-hidden="true">↗</span></button>
           <p id="auth-message" class="message" role="status" aria-live="polite"></p>
         </form>
-        <button id="show-ceo-reset" class="text-button" type="button">Forgot your CEO password?</button>
-        <form id="ceo-reset-form" class="hidden" autocomplete="off">
-          <p class="eyebrow">CEO ACCOUNT RECOVERY</p><label for="reset-email">CEO email</label><input id="reset-email" type="email" autocomplete="email" required maxlength="254">
-          <label for="reset-code">One-time recovery code</label><input id="reset-code" type="password" autocomplete="off" minlength="32" maxlength="256" required>
-          <label for="reset-password">New password</label><input id="reset-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-          <button id="reset-submit" class="button button-primary" type="submit">Reset CEO password</button><p id="reset-message" class="message" role="status" aria-live="polite"></p>
+        <button id="show-password-reset" class="text-button" type="button">Forgot password?</button>
+        <form id="password-reset-request" class="password-recovery hidden" autocomplete="on">
+          <p class="eyebrow">ACCOUNT RECOVERY</p><label for="recovery-email">Email address</label><input id="recovery-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+          <button id="recovery-send" class="button button-primary" type="submit">Email me a reset link</button><p id="recovery-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <form id="password-reset-complete" class="password-recovery hidden" autocomplete="off">
+          <p class="eyebrow">CHOOSE A NEW PASSWORD</p><label for="recovery-new-password">New password</label><input id="recovery-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <button id="recovery-complete" class="button button-primary" type="submit">Save new password</button><p id="recovery-complete-message" class="message" role="status" aria-live="polite"></p>
         </form>
         <p class="legal">By continuing, you agree to use AETHER responsibly. Account security is protected with encrypted transport and secure session cookies when deployed over HTTPS.</p>
       </section>
@@ -80,9 +82,9 @@
         <div class="invite-card workspace-shortcuts"><div class="invite-avatars"><i>✦</i><i>AI</i><i>∞</i></div><strong>Your command center</strong><p>Keep projects, agents, and files organized in one private space.</p><button type="button" data-section="projects-section">Open projects ↗</button></div>
         <p id="usage-label" class="side-usage">Your private AETHER workspace</p>
       </aside>
-      <button id="sidebar-backdrop" class="sidebar-backdrop hidden" type="button" aria-label="Close navigation"></button><button id="model-sheet-backdrop" type="button" aria-label="Close model and tools"></button>
+      <button id="sidebar-backdrop" class="sidebar-backdrop hidden" type="button" aria-label="Close navigation" tabindex="-1"></button><button id="model-sheet-backdrop" type="button" aria-label="Close model and tools"></button>
       <div class="workspace-main">
-        <div class="workspace-head"><div class="workspace-title"><span class="workspace-kicker">AETHER WORKSPACE</span><strong>AI Chat</strong></div><div class="workspace-head-spacer"></div><button id="sidebar-toggle" class="icon-button" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><button id="model-sheet-toggle" class="icon-button" type="button" aria-label="Open model and tools">•••</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div>
+        <div class="workspace-head"><button id="sidebar-toggle" class="icon-button" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="workspace-title"><strong>AI Chat</strong></div><div class="workspace-head-spacer"></div><button id="mobile-new-chat" class="icon-button" type="button" aria-label="New chat">＋</button><button id="model-sheet-toggle" class="icon-button" type="button" aria-label="Open settings and model tools">⚙</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div>
       <nav class="app-nav" aria-label="Main navigation"><button class="app-nav-item active" type="button" data-section="chat-section"><span>⌂</span><b>Home</b></button><button id="more-toggle" class="app-nav-item" type="button" aria-expanded="false"><span>⠿</span><b>More</b></button></nav>
       <div id="more-menu" class="more-menu hidden" aria-label="More tools"><button class="more-menu-item" type="button" data-section="intelligence-section"><span>✧</span><span><b>AETHER Intelligence</b><small>Local AI, knowledge, models & research</small></span></button><button class="more-menu-item" type="button" data-section="video-gallery-section"><span>▷</span><span><b>Video Gallery</b><small>Featured TikTok clips</small></span></button><button class="more-menu-item" type="button" data-section="trading-section"><span>◈</span><span><b>Trading & Betting</b><small>Markets, paper trades, and odds tools</small></span></button><button class="more-menu-item" type="button" data-section="connections-section"><span>⌘</span><span><b>AI Connections</b><small>Manage your AI providers</small></span></button><button class="more-menu-item" type="button" data-section="jarvis-section"><span>◉</span><span><b>JARVIS Mode</b><small>Personal assistant settings</small></span></button><button class="more-menu-item" type="button" data-section="owner-section"><span>◇</span><span><b>CEO Center</b><small>Owner controls</small></span></button></div>
       <section id="owner-section" class="section-view hidden">
