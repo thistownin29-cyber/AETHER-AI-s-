@@ -15,6 +15,7 @@ export function calculateOdds({odds,format="decimal",stake,estimatePercent=null,
  if(estimate!==null&&(!Number.isFinite(estimate)||estimate<=0||estimate>=100))throw new RangeError("Estimated probability must be between 0 and 100.");
  const potentialReturn=s*decimal,potentialProfit=potentialReturn-s;
  const ev=estimate===null?null:s*((estimate/100)*(decimal-1)-(1-estimate/100));
+ if(!Number.isFinite(potentialReturn)||!Number.isFinite(potentialProfit)||ev!==null&&!Number.isFinite(ev))throw new RangeError("Odds and stake are too large to calculate safely.");
  return {decimalOdds:decimal,impliedProbability:implied,potentialReturn,potentialProfit,expectedValue:ev,probabilityEdge:estimate===null?null:estimate/100-implied};
 }
 export function calculatePositionRisk({equity,riskPercent,entry,stop,target=null,side="long"}){
@@ -24,13 +25,16 @@ export function calculatePositionRisk({equity,riskPercent,entry,stop,target=null
  if(side==="long"&&close>=open)throw new RangeError("A long position's stop must be below entry.");
  if(side==="short"&&close<=open)throw new RangeError("A short position's stop must be above entry.");
  const riskBudget=e*p/100,distance=Math.abs(open-close),quantity=riskBudget/distance;
- const targetValid=goal!==null&&Number.isFinite(goal)&&goal>0&&(side==="long"?goal>open:goal<open);
- return {riskBudget,stopDistance:distance,quantity,notional:quantity*open,rewardRisk:targetValid?Math.abs(goal-open)/distance:null};
+ const targetValid=goal!==null&&Number.isFinite(goal)&&goal>0&&(side==="long"?goal>open:goal<open),notional=quantity*open,rewardRisk=targetValid?Math.abs(goal-open)/distance:null;
+ if(![riskBudget,distance,quantity,notional].every(Number.isFinite)||rewardRisk!==null&&!Number.isFinite(rewardRisk))throw new RangeError("Position values are too large or too small to calculate safely.");
+ return {riskBudget,stopDistance:distance,quantity,notional,rewardRisk};
 }
 export function calculatePnl({entry,exit,quantity,side="buy"}){
  const e=Number(entry),x=Number(exit),q=Number(quantity);
  if(!Number.isFinite(e)||e<=0||!Number.isFinite(x)||x<=0||!Number.isFinite(q)||q<=0||!["buy","sell"].includes(side))throw new RangeError("Invalid position values.");
- return (x-e)*q*(side==="buy"?1:-1);
+ const pnl=(x-e)*q*(side==="buy"?1:-1);
+ if(!Number.isFinite(pnl))throw new RangeError("Position P/L is outside the supported numeric range.");
+ return pnl;
 }
 
 export function backtestMovingAverage(closes,{fastPeriod=10,slowPeriod=30,feeBps=0,slippageBps=0}={}){
@@ -97,5 +101,7 @@ export function summarizePaperTrades(trades){
   closedTrades++;realizedPnl+=pnl;
   if(pnl>0){wins++;grossProfit+=pnl;}else if(pnl<0){losses++;grossLoss+=Math.abs(pnl);}
  }
- return {totalTrades:trades.length,closedTrades,openPositions,openNotional,markedPositions,unrealizedPnl,realizedPnl,totalPnl:realizedPnl+unrealizedPnl,wins,losses,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
+ const totalPnl=realizedPnl+unrealizedPnl;
+ if(![openNotional,unrealizedPnl,realizedPnl,totalPnl,grossProfit,grossLoss].every(Number.isFinite))throw new RangeError("Trade journal totals exceed the supported numeric range.");
+ return {totalTrades:trades.length,closedTrades,openPositions,openNotional,markedPositions,unrealizedPnl,realizedPnl,totalPnl,wins,losses,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
 }
