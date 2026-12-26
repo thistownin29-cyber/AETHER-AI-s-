@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround,summarizePaperTrades} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -72,4 +72,23 @@ test("calculates bookmaker overround and normalized outcome probabilities",()=>{
 test("rejects incomplete or invalid outcome markets",()=>{
  assert.throws(()=>calculateOverround([2]),RangeError);
  assert.throws(()=>calculateOverround([2,1]),RangeError);
+});
+
+test("summarizes closed and open paper positions",()=>{
+ const result=summarizePaperTrades([
+  {side:"buy",entry:100,exit:110,quantity:2},
+  {side:"sell",entry:100,exit:105,quantity:1},
+  {side:"buy",entry:50,exit:null,quantity:3}
+ ]);
+ assert.equal(result.totalTrades,3);
+ assert.equal(result.closedTrades,2);
+ assert.equal(result.openPositions,1);
+ assert.equal(result.wins,1);
+ assert.equal(result.losses,1);
+ assert.equal(result.realizedPnl,15);
+ assert.equal(result.winRatePct,50);
+ assert.equal(result.profitFactor,2);
+});
+test("rejects malformed paper journal rows",()=>{
+ assert.throws(()=>summarizePaperTrades([{side:"hold",entry:1,quantity:1,exit:null}]),RangeError);
 });
