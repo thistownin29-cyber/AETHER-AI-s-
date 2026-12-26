@@ -12,6 +12,7 @@ import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js"
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
+import {listKnowledge,createKnowledge,deleteKnowledge} from "./knowledge.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,7 @@ const chatLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",leg
 const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",legacyHeaders:false});
 const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
+const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
@@ -48,6 +50,9 @@ app.get("/api/conversations",authenticate,wrap(listConversations));
 app.get("/api/conversations/:id",authenticate,wrap(getConversation));
 app.delete("/api/conversations/:id",authenticate,trusted,wrap(deleteConversation));
 app.get("/api/usage",authenticate,wrap(usage));
+app.get("/api/knowledge",authenticate,wrap(listKnowledge));
+app.post("/api/knowledge",authenticate,trusted,knowledgeWriteLimit,wrap(createKnowledge));
+app.delete("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(deleteKnowledge));
 app.get("/api/jarvis/preferences",authenticate,wrap(getPreferences));
 app.put("/api/jarvis/preferences",authenticate,trusted,wrap(updatePreferences));
 app.get("/api/jarvis/consents",authenticate,wrap(listConsents));
