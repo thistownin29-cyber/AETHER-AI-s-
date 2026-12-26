@@ -36,6 +36,9 @@ function validate(req,res,next){const p=schema.safeParse(req.body);if(!p.success
 app.get("/health",async(_req,res)=>{try{await pool.query("SELECT 1");res.json({status:"ok",database:"connected"});}catch{res.status(503).json({status:"unavailable"});}});
 app.post("/api/auth/register",authLimit,trusted,validate,register);
 app.post("/api/auth/login",authLimit,trusted,validate,login);
+const resetSchema=z.object({email:z.string().email().max(254),resetToken:z.string().min(32).max(256),password:z.string().min(12).max(128)}).strict();
+const resetLimit=rateLimit({windowMs:900000,limit:5,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many password recovery attempts. Try again later."}});
+app.post("/api/auth/ceo-reset",resetLimit,trusted,(req,res,next)=>{const p=resetSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid email, recovery code, and a password between 12 and 128 characters."});req.validatedReset=p.data;next();},wrap(resetCeoPassword));
 app.post("/api/auth/refresh",refreshLimit,trusted,refresh);
 app.post("/api/auth/logout",trusted,logout);
 app.get("/api/auth/me",authenticate,me);
