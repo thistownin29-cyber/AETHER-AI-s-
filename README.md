@@ -8,6 +8,8 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 - Automatic provider selection and manual provider/model selection.
 - Per-user API keys encrypted at rest with AES-256-GCM.
 - Private conversation history and deletion.
+- JARVIS Mode settings: per-user personality, voice preferences, language, timezone, briefings, quiet hours, update categories, and call-frequency preferences.
+- Explicit channel consent records with all external delivery channels disabled by default; phone/SMS/push delivery is not active until providers and verification are configured.
 - No fixed daily message cap for normal use; short-window rate limiting and provider-side limits still apply.
 - PostgreSQL-backed accounts, sessions, providers, conversations, messages, and legacy usage records.
 
@@ -15,7 +17,7 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 Requires Node.js 22+ and PostgreSQL 14+.
 
 1. Copy `.env.example` to `.env` and set the values. Generate `CREDENTIAL_ENCRYPTION_KEY` with `openssl rand -hex 32`.
-2. Apply `db/schema.sql` and then `db/ai-schema.sql` to PostgreSQL.
+2. Apply `db/schema.sql`, `db/ai-schema.sql`, then `db/jarvis-schema.sql` to PostgreSQL.
 3. Run `npm install`.
 4. Run `npm run dev`.
 5. Open `http://localhost:3000`.
