@@ -22,7 +22,7 @@ async function generateDeepReply(userId,provider,model,messages){
 export async function chat(req,res){
  const {message,conversationId:requestedConversationId,provider="auto",model,mode="standard"}=req.body??{};
  if(typeof message!=="string"||!message.trim()||message.length>12000)return res.status(400).json({error:"Message must contain 1–12,000 characters."});
- if(!["auto","openai","anthropic","gemini","openrouter"].includes(provider))return res.status(400).json({error:"Choose Auto, OpenAI, Claude, Gemini, or OpenRouter."});
+ if(!["auto","aether","openai","anthropic","gemini","openrouter"].includes(provider))return res.status(400).json({error:"Choose Auto, AETHER Core, OpenAI, Claude, Gemini, or OpenRouter."});
  if(!["standard","deep"].includes(mode))return res.status(400).json({error:"Choose Standard or Deep Work mode."});
  if(requestedConversationId!==undefined&&requestedConversationId!==null&&(!UUID_RE.test(String(requestedConversationId))))return res.status(400).json({error:"Invalid conversation ID."});
  if(model!==undefined&&(typeof model!=="string"||model.length>100||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(model)))return res.status(400).json({error:"Invalid model identifier."});
@@ -41,7 +41,7 @@ export async function chat(req,res){
 
   const history=await pool.query("SELECT role,content FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT $2",[id,MAX_HISTORY]);
   const messages=[...history.rows.reverse(),{role:"user",content:message.trim()}];
-  const systemMessages=[{role:"system",content:"You are AETHER, a capable and careful AI assistant. Follow the user's actual request and constraints before style preferences. Be accurate, candid, and practical. Separate verified facts from assumptions and estimates. Never fabricate sources, citations, browsing, tool use, tests, or completed actions. For code, preserve the existing architecture, consider side effects and security, and provide complete, usable changes. Use clear structure and adapt detail to the task. Do not expose private chain-of-thought; provide conclusions and useful rationale."}];
+  const systemMessages=[{role:"system",content:"You are AETHER, the user-facing intelligence of the AETHER platform. Maintain a consistent identity, be capable, careful, candid, and practical. Follow the user's actual request and constraints before style preferences. Be accurate, candid, and practical. Separate verified facts from assumptions and estimates. Never fabricate sources, citations, browsing, tool use, tests, or completed actions. For code, preserve the existing architecture, consider side effects and security, and provide complete, usable changes. Use clear structure and adapt detail to the task. Do not expose private chain-of-thought; provide conclusions and useful rationale."}];
   if(mode==="deep")systemMessages.push({role:"system",content:"AETHER DEEP WORK MODE: Prioritize completeness and reliability over speed. Break complex tasks into subproblems internally; check dependencies, edge cases, conflicting requirements, calculations, likely failure modes, and whether each conclusion is supported by the available information. Do not claim actions, external access, or tests that were not performed."});
   const memorySetting=await pool.query("SELECT enabled FROM knowledge_preferences WHERE user_id=$1",[req.user.id]);
   if(memorySetting.rows[0]?.enabled===true){
