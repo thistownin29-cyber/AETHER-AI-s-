@@ -558,3 +558,74 @@ footer{background:transparent;border-color:rgba(255,255,255,.07);color:#777a81}
   .chat-form{position:sticky;bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){body:after,.ambient{animation:none!important}}
+
+
+/* AETHER — unmistakable Apple-inspired workspace layout */
+body:has(#workspace-view:not(.hidden)){background:#0b0c0e!important;color:#f5f5f7}
+body:has(#workspace-view:not(.hidden)) .shell{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#workspace-view:not(.hidden){display:grid!important;grid-template-columns:276px minmax(0,1fr)!important;gap:0!important;min-height:100dvh;background:#0b0c0e}
+#workspace-view .aether-sidebar{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh!important;width:276px!important;padding:28px 18px 18px!important;overflow-y:auto!important;background:#17181b!important;border:0!important;border-right:1px solid rgba(255,255,255,.075)!important;border-radius:0!important;box-shadow:none!important}
+.side-brand{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif!important;font-size:21px!important;font-weight:700!important;letter-spacing:-.055em!important;margin:0 0 32px 5px!important}
+.side-mark{width:30px!important;height:30px!important;border-radius:9px!important;clip-path:none!important;background:linear-gradient(145deg,#c9f0dc,#91cbb0)!important;color:#15231b!important;font-size:14px!important;filter:none!important}
+.side-profile{padding:12px 10px!important;margin-bottom:22px!important;border-radius:13px!important;background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.07)!important}
+.side-profile .avatar{border-radius:50%!important;background:#34383d!important;color:#e4e7eb!important;border:1px solid rgba(255,255,255,.1)!important}
+.side-search{height:40px!important;border-radius:11px!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.06)!important}
+.side-search input{background:transparent!important;border:0!important;box-shadow:none!important}
+.side-label{font-size:10px!important;font-weight:700!important;letter-spacing:.11em!important;color:#777c84!important;margin:22px 9px 9px!important}
+.side-nav{display:grid!important;gap:4px!important}
+.side-nav .app-nav-item{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:42px!important;padding:0 12px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#b6bac1!important;font:500 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif!important;text-align:left!important;transform:none!important;box-shadow:none!important}
+.side-nav .app-nav-item span{width:20px!important;font-size:16px!important;text-align:center!important;color:#9ca2aa!important}
+.side-nav .app-nav-item:hover{background:rgba(255,255,255,.055)!important;color:#fff!important}
+.side-nav .app-nav-item.active{background:rgba(174,224,196,.105)!important;color:#c8efd9!important}
+.side-nav .app-nav-item.active:before{display:none!important}
+.history-heading{margin-top:24px!important}
+.conversation-row{border:0!important;background:transparent!important;border-radius:9px!important}
+.conversation-row:hover{background:rgba(255,255,255,.055)!important}
+.invite-card,.workspace-shortcuts{margin-top:auto!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important;background:rgba(255,255,255,.025)!important}
+.workspace-main{min-width:0!important;width:100%!important;background:#0b0c0e!important}
+.workspace-head{position:sticky!important;top:0!important;z-index:35!important;min-height:70px!important;padding:12px clamp(20px,4vw,54px)!important;margin:0!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.075)!important;border-radius:0!important;background:rgba(11,12,14,.82)!important;backdrop-filter:blur(28px) saturate(150%)!important;box-shadow:none!important}
+.workspace-head .workspace-title strong{font:650 18px -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif!important;letter-spacing:-.035em!important}
+.workspace-head .workspace-title strong:after{display:none!important}
+#sidebar-toggle{border-radius:11px!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.09)!important}
+.app-nav{position:sticky!important;top:70px!important;left:auto!important;bottom:auto!important;width:auto!important;height:52px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;margin:0!important;padding:8px clamp(18px,4vw,54px)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.065)!important;border-radius:0!important;background:#0b0c0e!important;box-shadow:none!important;backdrop-filter:none!important}
+.app-nav-item{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;width:auto!important;min-height:34px!important;padding:0 13px!important;border-radius:9px!important;font:500 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif!important;color:#aeb2b9!important}
+.app-nav-item span{font-size:15px!important}
+.app-nav-item.active{background:rgba(255,255,255,.09)!important;color:#f5f5f7!important;border:0!important;box-shadow:none!important}
+.app-nav-item.active:before{display:none!important}
+#more-toggle{margin:0!important}
+#more-menu{position:fixed!important;left:auto!important;right:22px!important;top:122px!important;bottom:auto!important;width:min(320px,calc(100vw - 28px))!important;border-radius:15px!important;background:rgba(29,30,33,.98)!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 22px 70px rgba(0,0,0,.55)!important}
+#chat-section{width:100%!important;min-width:0!important;padding:24px clamp(14px,4vw,54px) 50px!important;display:flex!important;justify-content:center!important}
+#chat-section .chat-layout{width:min(1080px,100%)!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;margin:0 auto!important}
+#chat-section .chat-panel{min-height:calc(100dvh - 190px)!important;padding:clamp(20px,3vw,36px)!important;border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important;background:#141518!important;box-shadow:0 20px 65px rgba(0,0,0,.2)!important}
+#chat-section .chat-panel:before{display:none!important}
+#chat-section .chat-panel>.eyebrow{font-size:10px!important;letter-spacing:.12em!important;color:#a9d9bd!important}
+#chat-section .chat-panel>h2{font:600 clamp(24px,3vw,32px) -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif!important;letter-spacing:-.05em!important;margin:8px 0 20px!important}
+#chat-section .chat-messages{min-height:clamp(360px,52vh,650px)!important;max-height:none!important;border:0!important;border-radius:14px!important;background:rgba(0,0,0,.15)!important;padding:clamp(14px,3vw,30px)!important}
+#chat-section .chat-message{border-radius:16px!important;box-shadow:none!important}
+#chat-section .chat-message.user{background:rgba(174,224,196,.1)!important;border:1px solid rgba(174,224,196,.1)!important}
+#chat-section .chat-message.assistant{background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.055)!important}
+#chat-section .chat-form{position:sticky!important;bottom:14px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;background:#202226!important;box-shadow:0 12px 35px rgba(0,0,0,.24)!important;padding:9px!important}
+#chat-section .chat-form:focus-within{border-color:rgba(174,224,196,.4)!important;box-shadow:0 0 0 3px rgba(174,224,196,.06),0 12px 35px rgba(0,0,0,.24)!important}
+#chat-section .chat-form .button-primary{min-width:82px!important;border-radius:12px!important;background:#b9e6cd!important;color:#142219!important;box-shadow:none!important}
+#connections-section,#jarvis-section,#owner-section,#dashboard-section,#agents-section,#projects-section,#library-section,#trading-section,#intelligence-section,#video-gallery-section{width:min(1120px,calc(100% - 80px))!important;margin:28px auto 60px!important}
+#connections-section .provider-panel,#jarvis-section .jarvis-panel,#owner-section .panel,.page-card,.intelligence-card,.finance-card{border-radius:17px!important;background:#151619!important;border:1px solid rgba(255,255,255,.075)!important;box-shadow:0 16px 48px rgba(0,0,0,.16)!important}
+button,.button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}
+@media(max-width:850px){
+ #workspace-view:not(.hidden){grid-template-columns:1fr!important}
+ #workspace-view .aether-sidebar{position:fixed!important;z-index:80!important;left:0!important;top:0!important;bottom:0!important;width:min(300px,86vw)!important;height:100dvh!important;min-height:0!important;transform:translateX(-105%);transition:transform .25s ease!important;box-shadow:18px 0 60px rgba(0,0,0,.45)!important}
+ #workspace-view .aether-sidebar.drawer-open{transform:translateX(0)!important}
+ .workspace-head{min-height:62px!important;padding:9px 14px!important}
+ .app-nav{top:62px!important;height:48px!important;padding:7px 10px!important;gap:4px!important;overflow-x:auto!important}
+ .app-nav-item{flex:0 0 auto!important;padding:0 11px!important}
+ #chat-section{padding:12px 10px 34px!important}
+ #chat-section .chat-panel{min-height:calc(100dvh - 175px)!important;padding:15px 12px!important}
+ #chat-section .chat-messages{min-height:calc(100dvh - 380px)!important;padding:10px 2px!important}
+ #connections-section,#jarvis-section,#owner-section,#dashboard-section,#agents-section,#projects-section,#library-section,#trading-section,#intelligence-section,#video-gallery-section{width:calc(100% - 20px)!important;margin:14px 10px 40px!important}
+}
+@media(max-width:520px){
+ .workspace-head .workspace-title strong{font-size:16px!important}
+ .app-nav{height:47px!important}
+ .app-nav-item{font-size:11px!important;gap:6px!important}
+ #chat-section .chat-panel{border-radius:15px!important}
+ #chat-section .chat-form{bottom:5px!important}
+}
