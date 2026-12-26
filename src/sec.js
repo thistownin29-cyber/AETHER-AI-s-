@@ -47,7 +47,7 @@ let tickerMapPromise=null;
 function filingUrl(cik,accession,document){
  const accessionPath=String(accession||"").replace(/-/g,"");
  const doc=clean(document,180);
- if(!/^\\d{10}$/.test(String(cik))||!/^\\d{18}$/.test(accessionPath)||! /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(doc)||doc==="."||doc==="..")return null;
+ if(!/^[0-9]{10}$/.test(String(cik))||!/^[0-9]{18}$/.test(accessionPath)||! /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(doc)||doc==="."||doc==="..")return null;
  return "https://www.sec.gov/Archives/edgar/data/"+Number(cik)+"/"+accessionPath+"/"+encodeURIComponent(doc);
 }
 export function normalizeRecentFilings(recent={},cik,limit=12){
@@ -59,7 +59,7 @@ export function normalizeRecentFilings(recent={},cik,limit=12){
  const out=[];
  for(let i=0;i<Math.min(forms.length,accessions.length,dates.length,docs.length);i++){
   const url=filingUrl(cik,accessions[i],docs[i]);
-  if(!url||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dates[i]||"")))continue;
+  if(!url||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(dates[i]||"")))continue;
   out.push({form:clean(forms[i],20),filedAt:dates[i],description:clean(descriptions[i]||forms[i],160),accession:accessions[i],url});
   if(out.length>=limit)break;
  }
