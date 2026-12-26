@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround,summarizePaperTrades} from "../public/finance-math.js";
+import {toDecimalOdds,calculateOdds,calculatePositionRisk,calculatePnl,backtestMovingAverage,parseCloseCsv,calculateOverround,summarizePaperTrades,settleHypotheticalBet,summarizeBetTracker} from "../public/finance-math.js";
 
 test("converts decimal and American odds",()=>{
  assert.equal(toDecimalOdds(2.5),2.5);
@@ -143,4 +143,32 @@ test("calculates realized drawdown in chronological close order",()=>{
  assert.equal(result.realizedPnl,-30);
  assert.equal(result.maxDrawdown,130);
  assert.equal(result.expectancy,-10);
+});
+
+test("settles hypothetical betting records with correct net profit",()=>{
+ assert.deepEqual(settleHypotheticalBet({odds:2.5,stake:20,outcome:"won"}),{outcome:"won",profit:30,returned:50});
+ assert.equal(settleHypotheticalBet({odds:2.5,stake:20,outcome:"lost"}).profit,-20);
+ assert.equal(settleHypotheticalBet({odds:2.5,stake:20,outcome:"push"}).returned,20);
+ assert.equal(settleHypotheticalBet({odds:2.5,stake:20,outcome:"void"}).profit,0);
+});
+test("summarizes pending and settled betting performance",()=>{
+ const result=summarizeBetTracker([
+  {odds:2,stake:10,outcome:"won"},
+  {odds:3,stake:5,outcome:"lost"},
+  {odds:1.5,stake:20,outcome:"push"},
+  {odds:2,stake:10,outcome:null}
+ ]);
+ assert.equal(result.pending,1);
+ assert.equal(result.settled,3);
+ assert.equal(result.won,1);
+ assert.equal(result.lost,1);
+ assert.equal(result.push,1);
+ assert.equal(result.netProfit,5);
+ assert.equal(result.settledStake,35);
+ assert.ok(Math.abs(result.roiPct-14.2857142857)<1e-8);
+});
+test("rejects invalid bet settlement and oversized journals",()=>{
+ assert.throws(()=>settleHypotheticalBet({odds:1,stake:10,outcome:"won"}),RangeError);
+ assert.throws(()=>settleHypotheticalBet({odds:2,stake:10,outcome:"maybe"}),RangeError);
+ assert.throws(()=>summarizeBetTracker(Array.from({length:5001},()=>({odds:2,stake:1}))),RangeError);
 });
