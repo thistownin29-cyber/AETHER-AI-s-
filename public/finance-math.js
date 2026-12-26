@@ -46,7 +46,8 @@ export function backtestStrategy(closes,{strategy="sma",fastPeriod=10,slowPeriod
  if(!Number.isFinite(fees)||fees<0||fees>500||!Number.isFinite(slippage)||slippage<0||slippage>500)throw new RangeError("Fees and slippage must be between 0 and 500 basis points per side.");
  const cost=(fees+slippage)/10000;
  let equity=1,peak=1,maxDrawdown=0,position=0,entryPrice=null,closedTrades=0,wins=0,grossWins=0,grossLosses=0;
- for(let i=slow-1;i<values.length-1;i++){
+ const startIndex=strategy==="breakout"?slow:slow-1;
+ for(let i=startIndex;i<values.length-1;i++){
   let desired=position;
   if(strategy==="sma"){
    let fastSum=0,slowSum=0;
@@ -76,7 +77,7 @@ export function backtestStrategy(closes,{strategy="sma",fastPeriod=10,slowPeriod
   maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);
  }
  if(position===1&&entryPrice!==null){equity*=1-cost;const tradeReturn=values.at(-1)/entryPrice-1-2*cost;closedTrades++;if(tradeReturn>0){wins++;grossWins+=tradeReturn;}else grossLosses+=Math.abs(tradeReturn);peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak);}
- return {strategy,strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[slow-1]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage,assumptions:strategy==="rsi"?"Long/cash RSI mean reversion: enter at RSI ≤ 30, exit at RSI ≥ 55.":strategy==="breakout"?"Long/cash Donchian breakout: enter above prior slow-period high, exit below prior fast-period low.":"Long/cash simple moving-average crossover."};
+ return {strategy,strategyReturnPct:(equity-1)*100,buyHoldReturnPct:(values.at(-1)/values[startIndex]-1)*100,maxDrawdownPct:maxDrawdown*100,closedTrades,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLosses?grossWins/grossLosses:grossWins?null:0,finalEquity:equity,observations:values.length,fastPeriod:fast,slowPeriod:slow,feeBps:fees,slippageBps:slippage,assumptions:strategy==="rsi"?"Long/cash RSI mean reversion: enter at RSI ≤ 30, exit at RSI ≥ 55.":strategy==="breakout"?"Long/cash Donchian breakout: enter above prior slow-period high, exit below prior fast-period low.":"Long/cash simple moving-average crossover."};
 }
 export function backtestMovingAverage(closes,options={}){
  return backtestStrategy(closes,{...options,strategy:"sma"});
