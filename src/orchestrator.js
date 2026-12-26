@@ -1,0 +1,25 @@
+const lanes=[
+ {id:"coding",label:"Engineering",match:/\\b(code|coding|program|programming|debug|bug|error|api|backend|frontend|javascript|python|html|css|sql|deploy|github|repo|website|app)\\b/i,rule:"ENGINEERING LANE: inspect the stated environment and constraints; prioritize working, secure, maintainable implementation. Preserve existing behavior, validate inputs, handle errors, and distinguish code written from code executed or tested. When source files are supplied, use them as the source of truth."},
+ {id:"research",label:"Research",match:/\\b(research|latest|current|today|source|citation|compare|investigate|verify|fact.check|evidence|statistics|news)\\b/i,rule:"RESEARCH LANE: separate verified facts from interpretation, identify freshness requirements, cite trustworthy sources when research tools are available, and explicitly say when live verification is unavailable. Never invent citations or claim browsing that did not occur."},
+ {id:"creative",label:"Creative",match:/\\b(write|story|script|poem|design|brand|logo|creative|image|video|music|concept|brainstorm|name)\\b/i,rule:"CREATIVE LANE: produce a polished, coherent deliverable that follows the requested audience, format, tone, and constraints. Favor original work and make practical creative decisions instead of returning generic suggestions."},
+ {id:"planning",label:"Execution planning",match:/\\b(plan|schedule|roadmap|organize|workflow|automate|project|launch|strategy|steps|task|build)\\b/i,rule:"EXECUTION LANE: convert the goal into ordered, dependency-aware steps; identify risks, approvals, and measurable completion criteria. Never perform external or irreversible actions without explicit authorization."},
+ {id:"analysis",label:"Analysis",match:/\\b(analy[sz]e|calculate|math|data|spreadsheet|evaluate|decision|pros|cons|optimi[sz]e|diagnos)\\b/i,rule:"ANALYSIS LANE: reason carefully, check calculations and assumptions, compare alternatives against the user's goal, and present a clear conclusion with uncertainty and limitations."}
+];
+export function routeAetherTask(message=""){
+ const text=String(message).slice(0,12000);
+ const matches=lanes.filter(lane=>lane.match.test(text));
+ const primary=matches[0]||{id:"general",label:"General intelligence",rule:"GENERAL LANE: understand the user's intended outcome, choose the most useful approach, and deliver a complete, practical answer."};
+ const secondary=matches.slice(1,3).map(lane=>lane.id);
+ return {lane:primary.id,label:primary.label,secondary,rule:primary.rule};
+}
+export function buildAetherOrchestrationMessage(message){
+ const route=routeAetherTask(message);
+ const specialists=route.secondary.length?"; coordinate relevant supporting lanes: "+route.secondary.join(", "):"";
+ return {
+  route,
+  message:{
+   role:"system",
+   content:"AETHER UNIFIED INTELLIGENCE ROUTER. You are one coherent assistant, not a menu of disconnected bots. Apply the "+route.label+" capability lane"+specialists+". "+route.rule+" Across every task, use available context and tools when present, ask only for essential missing information, protect user data, and never claim an action or capability that was not actually performed. If a request spans multiple domains, integrate them into one consistent answer rather than handing the user between assistants."
+  }
+ };
+}
