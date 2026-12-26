@@ -1,6 +1,6 @@
 # AETHER AI
 
-AETHER AI is a private multi-provider AI workspace. This repository contains a responsive web app, authentication, encrypted per-user provider connections, chat, and conversation history.
+AETHER AI is an independent-first AI workspace with a self-hosted open-weight model runtime path and optional third-party AI integrations. This repository contains a responsive web app, authentication, encrypted per-user provider connections, chat, and conversation history.
 
 ## Included
 - Responsive account creation and sign-in.
@@ -37,4 +37,6 @@ Production requires HTTPS, a managed PostgreSQL database, strong secrets, backup
 See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), and [Deployment](docs/DEPLOYMENT.md). Configure AETHER Core with the server-only `AETHER_MODEL_BASE_URL` and related variables described in the AI engine guide.
 
 ## Important
+AETHER Core and its private Ollama runtime configuration are implemented, but model weights are not bundled into the repository. The production Render web service currently runs on the Free plan and is not a GPU inference host. A separate secured inference machine must be deployed and connected before the live website can answer using AETHER's own model. Auto select does not silently fall back to a commercial AI API.
+
 AETHER has no fixed daily message quota, but it is not a promise of infinite compute or guaranteed uninterrupted service. Short-window anti-abuse rate limits, hosting capacity, and provider account quotas still apply. Provider API keys and usage are paid/limited according to each provider's terms. AETHER does not bypass those costs or restrictions. Model availability is account-, region-, and provider-dependent. OpenRouter provides a broad catalog across many AI labs, but does not mean every model ever released is accessible. Users still need an authorized API key and provider billing/credits. OAuth, email verification, password reset, MFA, billing, token-weighted cost controls, automated tests, and production deployment remain future work. Never commit real keys or secrets.
