@@ -8,15 +8,15 @@ export function aetherCoreStatus(){
   model:config.AETHER_MODEL_NAME,
   mode:"self-hosted OpenAI-compatible inference",
   description:config.AETHER_MODEL_BASE_URL
-   ?"AETHER's own configured model endpoint is ready. Requests are routed through the AETHER server."
+   ?"AETHER has a model endpoint configured. Reachability is checked separately."
    :"AETHER Core is built in, but its model endpoint has not been configured on the server."
  };
 }
 
 export async function probeAetherCore(){
  if(!config.AETHER_MODEL_BASE_URL)return {...aetherCoreStatus(),reachable:false,reason:"not_configured"};
- const base=config.AETHER_MODEL_BASE_URL.replace(/\\/+$/,"");
- const endpoint=/\\/v1$/i.test(base)?base+"/models":base+"/models";
+ const base=config.AETHER_MODEL_BASE_URL.replace(/\/+$/,"");
+ const endpoint=base+"/models";
  const headers={};if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
  try{
   const response=await fetch(endpoint,{headers,signal:AbortSignal.timeout(5000)});
@@ -31,7 +31,7 @@ export async function probeAetherCore(){
 
 export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME){
  if(!config.AETHER_MODEL_BASE_URL){
-  throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server, or choose Auto select to use another connected provider."),{status:503});
+  throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server, External providers are available only when explicitly selected."),{status:503});
  }
  const base=config.AETHER_MODEL_BASE_URL.replace(/\/+$/,"");
  const endpoint=/\/chat\/completions$/i.test(base)?base:base+"/chat/completions";
