@@ -93,7 +93,7 @@ async function twilioPost(path,params){
  return data;
 }
 async function twilioVerifyPost(path,params){
- const auth=Buffer.from(config.TWILIO_ACCOUNT_SID+":"+config.TWILIO_AUTH_TOKEN).toString("base64");
+ const auth=Buffer.from(config.TWILIO_API_KEY_SID+":"+config.TWILIO_API_KEY_SECRET).toString("base64");
  const response=await fetch("https://verify.twilio.com/v2/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(data.message||"Phone verification provider request failed."),{status:502});
