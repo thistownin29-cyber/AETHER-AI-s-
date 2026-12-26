@@ -93,7 +93,7 @@ Every endpoint must require authentication. Validate enums, limits, timezone ide
 Implemented in the repository:
 - Per-user preferences API and responsive settings UI for assistant name, personality, voice preferences, locale, speaking rate, timezone, briefing preferences, quiet hours, call frequency caps, and update categories.
 - Per-channel consent records, safe defaults, in-app consent enable/disable, and cancellation of pending jobs when consent is revoked.
-- Optional Twilio Verify phone-number verification, encrypted E.164 destination storage, explicit voice-call consent, quiet-hour and frequency checks, and a user-initiated test call using Twilio Programmable Voice. All Twilio credentials are server-side environment secrets.
+- Optional Twilio Verify phone-number verification, encrypted E.164 destination storage, explicit voice-call consent, quiet-hour and frequency checks, a user-initiated test call using Twilio Programmable Voice, and a private recent-delivery history endpoint/UI. All Twilio credentials are server-side environment secrets.
 - Database migration `db/jarvis-schema.sql` for preferences, consent, notification jobs, and delivery-event records.
 
 Still not implemented or activated:
