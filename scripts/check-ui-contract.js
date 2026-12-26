@@ -70,7 +70,7 @@ const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes
 const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
 const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"\\n"+codeSecurity).includes(marker));
-const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-risk-lab-1"')&&html.includes('id="finance-ai-result"');
+const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-finance-hardening-2"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
 const missingNavigationMarkers=navigationMarkers.filter(marker=>!premium.includes(marker));
