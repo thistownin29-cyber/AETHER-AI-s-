@@ -3,6 +3,31 @@
 ## Current implementation
 The API supports OpenAI (Responses API), Anthropic (Claude), Google Gemini, and OpenRouter (OpenAI-compatible chat completions). OpenRouter provides access to a broad, changing catalog of models from many AI labs through one API key. Default model IDs are conservative fallbacks; the UI loads the live model catalog after a provider is connected. Model availability can vary by account and region. Each user connects their own provider API key explicitly. Keys are encrypted with AES-256-GCM before storage; they are never returned to the browser. The encryption key is a server-only 64-character hexadecimal value representing 32 random bytes.
 
+## Hybrid AETHER Core architecture
+
+AETHER Core is a first-class, server-managed model adapter. It uses an OpenAI-compatible chat-completions endpoint supplied by an independently hosted model runtime. The runtime can serve an open-weight model (for example through Ollama, vLLM, or LM Studio) and is controlled by the AETHER operator. The model endpoint is not a user API key and is never sent to the browser.
+
+### Configure the native model
+
+Set these variables in the AETHER server environment (Render service environment for the hosted app):
+
+- `AETHER_MODEL_BASE_URL`: private HTTPS base URL for the OpenAI-compatible inference API, normally ending in `/v1`. AETHER appends `/chat/completions`, unless that path is already present.
+- `AETHER_MODEL_API_KEY`: optional server-only bearer token if the model host requires authentication.
+- `AETHER_MODEL_NAME`: model identifier accepted by the inference host; defaults to `aether-core`.
+- `AETHER_MODEL_TIMEOUT_MS`: request timeout from 5,000 to 180,000 ms; defaults to 60,000.
+
+Do not expose an unauthenticated model endpoint to the public internet. Prefer private networking or HTTPS plus authentication. A `localhost` URL on a user's browser/device is not reachable from the hosted Render server. The Intelligence page's LM Studio local test is a device-local connectivity check; it does not configure server-side inference.
+
+### Routing and behavior
+
+- Manual provider selection can target `aether` (AETHER Core), `openai`, `anthropic`, `gemini`, or `openrouter`.
+- Auto select tries configured AETHER Core first, then the user's explicitly connected external providers.
+- If AETHER Core is not configured, Auto select skips it. If its host fails, Auto select can continue to an external provider. Manual AETHER Core selection reports the native host error rather than silently switching.
+- AETHER Core uses the same account-scoped conversation history and opt-in Knowledge Vault context as the other providers.
+- `GET /api/aether/status` (authenticated) reports whether the native model endpoint is configured. It never returns the URL, key, or other secrets.
+
+This adapter makes AETHER's inference layer independent of a commercial AI API, but it does not mean the model weights are owned or trained by AETHER yet. Hosting, model licensing, compute, evaluation, and fine-tuning remain separate responsibilities. The next stage is selecting a suitable open-weight base model, deploying secure inference, building evaluation datasets, and fine-tuning AETHER-specific behavior. The current chat memory is retrieval from user-approved notes, not automatic model training.
+
 ## Setup
 1. Apply `db/schema.sql`, then `db/ai-schema.sql` to PostgreSQL.
 2. Set `CREDENTIAL_ENCRYPTION_KEY` in the server environment to 64 random hexadecimal characters. Generate one with `openssl rand -hex 32`. Keep it private and back it up securely; losing it makes stored provider credentials unreadable.
