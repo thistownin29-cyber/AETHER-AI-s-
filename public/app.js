@@ -32,7 +32,7 @@ async function loadJarvis(){
  document.querySelector("#speaking-rate-value").textContent=Number(p.speakingRate).toFixed(2)+"×";
  const consents=await api("/api/jarvis/consents"),root=document.querySelector("#jarvis-channels");root.replaceChildren();
  const labels={in_app:"In-app alerts",push:"Push notifications",email:"Email",sms:"Text messages",voice:"Phone calls"};
- for(const c of consents.channels){const row=document.createElement("div");row.className="consent-row";const info=document.createElement("span"),name=document.createElement("strong"),state=document.createElement("small");name.textContent=labels[c.channel];state.textContent=c.enabled?"Enabled by you":c.channel==="in_app"?"Off":"Off · verification/provider setup required";info.append(name,state);row.append(info);
+ for(const c of consents.channels){const row=document.createElement("div");row.className="consent-row";const info=document.createElement("span"),name=document.createElement("strong"),state=document.createElement("small");name.textContent=labels[c.channel];state.textContent=c.enabled?"Enabled by you":c.verified_at?"Phone verified · calls off":c.channel==="in_app"?"Off":"Off · verification/provider setup required";info.append(name,state);row.append(info);
  const button=document.createElement("button");button.type="button";button.className="button button-quiet";button.textContent=c.enabled?"Turn off":c.channel==="in_app"?"Enable":"Unavailable";button.disabled=c.channel!=="in_app"&&!c.enabled;button.addEventListener("click",async()=>{try{if(c.enabled)await api("/api/jarvis/consents/"+c.channel,{method:"DELETE"});else await api("/api/jarvis/consents/"+c.channel,{method:"POST",body:JSON.stringify({enabled:true})});await loadJarvis();}catch(e){setJarvisStatus(e.message,true);}});row.append(button);root.append(row);}
 }
 jarvisForm?.addEventListener("submit",async event=>{
@@ -43,5 +43,12 @@ jarvisForm?.addEventListener("submit",async event=>{
  catch(e){setJarvisStatus(e.message,true);}finally{button.disabled=false;}
 });
 jarvisForm?.elements.speakingRate.addEventListener("input",event=>{document.querySelector("#speaking-rate-value").textContent=Number(event.target.value).toFixed(2)+"×";});
+
+
+const phoneStatus=document.querySelector("#jarvis-phone-status");
+function setPhoneStatus(text,error=false){if(phoneStatus){phoneStatus.textContent=text;phoneStatus.classList.toggle("error",error);}}
+document.querySelector("#phone-verify-form")?.addEventListener("submit",async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;setPhoneStatus("Requesting a verification code…");try{const result=await api("/api/jarvis/phone/verification",{method:"POST",body:JSON.stringify({phone:document.querySelector("#jarvis-phone").value.trim()})});setPhoneStatus(result.message);}catch(e){setPhoneStatus(e.message,true);}finally{button.disabled=false;}});
+document.querySelector("#phone-confirm-form")?.addEventListener("submit",async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;setPhoneStatus("Checking your verification code…");try{const result=await api("/api/jarvis/phone/verification/confirm",{method:"POST",body:JSON.stringify({code:document.querySelector("#jarvis-code").value.trim()})});setPhoneStatus(result.message);document.querySelector("#jarvis-code").value="";await loadJarvis();}catch(e){setPhoneStatus(e.message,true);}finally{button.disabled=false;}});
+document.querySelector("#jarvis-test-call")?.addEventListener("click",async event=>{const button=event.currentTarget;if(!confirm("AETHER will place one real test call to your verified phone number. Carrier charges may apply. Continue?"))return;button.disabled=true;setPhoneStatus("Requesting your test call…");try{const result=await api("/api/jarvis/preview",{method:"POST",body:JSON.stringify({})});setPhoneStatus(result.message);await loadJarvis();}catch(e){setPhoneStatus(e.message,true);}finally{button.disabled=false;}});
 
 setMode("login");restoreSession();
