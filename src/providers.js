@@ -29,7 +29,19 @@ async function requestProvider(provider,apiKey,model,messages){
  return text;
 }
 export async function generateReply(userId,requestedProvider,requestedModel,messages){
- const order=requestedProvider==="auto"?["openai","anthropic","gemini"]:[requestedProvider];
- for(const provider of order){if(!providers[provider])continue;const apiKey=await credential(userId,provider);if(!apiKey)continue;const model=requestedModel||providers[provider].defaultModel;if(typeof model!=="string"||! /^[a-zA-Z0-9._:-]{1,100}$/.test(model))throw Object.assign(new Error("Invalid model identifier."),{status:400});return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
- throw Object.assign(new Error(requestedProvider==="auto"?"Connect an AI provider in Settings before sending a message.":"That provider is not connected. Add your API key in Settings first."),{status:409});
+ const automatic=requestedProvider==="auto";
+ const order=automatic?["openai","anthropic","gemini"]:[requestedProvider];
+ if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
+ let lastError=null,foundCredential=false;
+ for(const provider of order){
+  if(!providers[provider])continue;
+  const apiKey=await credential(userId,provider);
+  if(!apiKey)continue;
+  foundCredential=true;
+  const model=requestedModel||providers[provider].defaultModel;
+  try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
+  catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
+ }
+ if(lastError)throw lastError;
+ throw Object.assign(new Error(!foundCredential?(automatic?"Connect an AI provider in Settings before sending a message.":"That provider is not connected. Add your API key in Settings first."):"No connected provider could complete the request."),{status:409});
 }
