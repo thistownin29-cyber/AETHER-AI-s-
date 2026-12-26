@@ -82,3 +82,16 @@ export function calculateOverround(oddsList,format="decimal"){
  const probabilities=decimals.map(value=>1/value),total=probabilities.reduce((sum,value)=>sum+value,0);
  return {overroundPct:(total-1)*100,impliedProbabilitySum:total,fairProbabilities:probabilities.map(value=>value/total),decimalOdds:decimals};
 }
+
+export function summarizePaperTrades(trades){
+ if(!Array.isArray(trades)||trades.length>5000)throw new RangeError("Trade journal must contain no more than 5,000 records.");
+ let realizedPnl=0,closedTrades=0,openPositions=0,wins=0,losses=0,grossProfit=0,grossLoss=0;
+ for(const trade of trades){
+  if(!trade||!["buy","sell"].includes(trade.side)||!Number.isFinite(Number(trade.entry))||Number(trade.entry)<=0||!Number.isFinite(Number(trade.quantity))||Number(trade.quantity)<=0)throw new RangeError("Trade journal contains an invalid position.");
+  if(trade.exit===null||trade.exit===undefined){openPositions++;continue;}
+  const pnl=calculatePnl({entry:trade.entry,exit:trade.exit,quantity:trade.quantity,side:trade.side});
+  closedTrades++;realizedPnl+=pnl;
+  if(pnl>0){wins++;grossProfit+=pnl;}else if(pnl<0){losses++;grossLoss+=Math.abs(pnl);}
+ }
+ return {totalTrades:trades.length,closedTrades,openPositions,wins,losses,realizedPnl,winRatePct:closedTrades?wins/closedTrades*100:null,profitFactor:grossLoss?grossProfit/grossLoss:grossProfit?null:0};
+}
