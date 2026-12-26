@@ -1,7 +1,7 @@
 # AETHER AI engine
 
 ## Current implementation
-The API supports a first provider set: OpenAI, Anthropic (Claude), and Google Gemini. Each user connects their own provider API key explicitly. Keys are encrypted with AES-256-GCM before storage; they are never returned to the browser. The encryption key is a server-only 64-character hexadecimal value representing 32 random bytes.
+The API supports a first provider set: OpenAI (Responses API, default `gpt-6-luna`), Anthropic (Claude, default `claude-sonnet-5-6`), and Google Gemini (default `gemini-3.8-flash`). These defaults were checked against the providers' published model documentation on December 25, 2026; model availability can vary by account and region. Each user connects their own provider API key explicitly. Keys are encrypted with AES-256-GCM before storage; they are never returned to the browser. The encryption key is a server-only 64-character hexadecimal value representing 32 random bytes.
 
 ## Setup
 1. Apply `db/schema.sql`, then `db/ai-schema.sql` to PostgreSQL.
