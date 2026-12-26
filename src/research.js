@@ -1,7 +1,7 @@
 const MAX_QUERY=500;
 const MAX_RESULTS=8;
 const TIMEOUT_MS=12000;
-const PROVIDERS=["brave","tavily","exa"];
+const PROVIDERS=["brave","tavily","exa","wikipedia"];
 
 function cleanText(value,max=1200){
  return typeof value==="string"?value.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
@@ -40,7 +40,7 @@ function providerKeys(){
  return {
   brave:process.env.BRAVE_SEARCH_API_KEY?.trim()||"",
   tavily:process.env.TAVILY_API_KEY?.trim()||"",
-  exa:process.env.EXA_API_KEY?.trim()||""
+  exa:process.env.EXA_API_KEY?.trim()||"",\n  wikipedia:""
  };
 }
 async function readJson(response){
@@ -70,16 +70,16 @@ async function requestExa(query,count,key){
  if(!response.ok)throw new Error("Exa Search returned HTTP "+response.status+".");
  return normalizeResearchResults(data.results||[],"exa");
 }
-const adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa};
+const requestWikipedia=async(query,count)=>{const url=new URL("https://en.wikipedia.org/w/api.php");url.searchParams.set("action","query");url.searchParams.set("list","search");url.searchParams.set("srsearch",query);url.searchParams.set("srlimit",String(count));url.searchParams.set("format","json");url.searchParams.set("utf8","1");const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"AETHER-AI/1.0 (research gateway)"},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});const data=await readJson(response);if(!response.ok)throw new Error("Wikipedia Search returned HTTP "+response.status+".");return normalizeResearchResults((data.query?.search||[]).map(item=>({title:item.title,url:"https://en.wikipedia.org/?curid="+item.pageid,description:cleanText(String(item.snippet||"").replace(/<[^>]*>/g," "),1400)})),"wikipedia");};\nconst adapters={brave:requestBrave,tavily:requestTavily,exa:requestExa,wikipedia:requestWikipedia};
 export function researchProviderStatus(){
  const keys=providerKeys();
- return {providers:PROVIDERS.map(id=>({id,configured:Boolean(keys[id])})),configuredCount:PROVIDERS.filter(id=>keys[id]).length};
+ return {providers:PROVIDERS.map(id=>({id,configured:id==="wikipedia"||Boolean(keys[id]),requiresKey:id!=="wikipedia"})),configuredCount:PROVIDERS.filter(id=>id==="wikipedia"||keys[id]).length};
 }
 export async function searchResearch({query,count=6,providers:requestedProviders}={}){
  const normalizedQuery=cleanText(query,MAX_QUERY);
  if(normalizedQuery.length<2)throw Object.assign(new Error("Enter a research query with at least 2 characters."),{status:400});
  const keys=providerKeys();
- const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&keys[id]);
+ const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(id==="wikipedia"||keys[id]));
  if(!selected.length)throw Object.assign(new Error("No research search provider is configured. Add BRAVE_SEARCH_API_KEY, TAVILY_API_KEY, or EXA_API_KEY to the AETHER server environment."),{status:503});
  const boundedCount=Math.max(1,Math.min(MAX_RESULTS,Number.isInteger(count)?count:6));
  const settled=await Promise.allSettled(selected.map(async id=>({provider:id,results:await adapters[id](normalizedQuery,boundedCount,keys[id])})));
