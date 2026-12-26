@@ -39,6 +39,8 @@ test("only invokes automatic web research for explicit current/source-oriented i
  assert.equal(shouldSearchResearch("Find sources and cite the current API documentation"),true);
  assert.equal(shouldSearchResearch("Explain what a JavaScript closure is"),false);
  assert.equal(shouldSearchResearch("Write a short poem about winter"),false);
+ assert.equal(shouldSearchResearch("Find academic papers about model alignment"),true);
+ assert.equal(shouldSearchResearch("Find GitHub repositories for a database tool"),true);
 });
 
 test("uses the no-key Wikipedia provider for a basic research fallback",async t=>{
