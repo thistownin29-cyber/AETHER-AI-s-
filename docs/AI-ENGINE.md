@@ -49,3 +49,16 @@ There is no fixed daily message quota. The API retains a short-window anti-abuse
 
 ## Limitations
 No fixed daily cap does not mean infinite compute, zero cost, or guaranteed uninterrupted service. Provider model IDs/defaults may change; users can override the model identifier. The model catalog changes over time and depends on provider access, region, and account eligibility; no integration can guarantee every AI model in existence. The application does not bypass provider subscriptions, quotas, or safety policies. Before public launch, add integration tests, monitoring, credential-key rotation, token-weighted cost controls, a privacy policy, retention controls, and independent security review.
+
+
+## Unified Intelligence orchestration
+
+The default chat mode is Unified Intelligence. AETHER keeps one assistant identity and routes each request into a focused capability lane (engineering, research, creative, execution planning, analysis, or general intelligence). The lane adds domain-specific quality requirements to the same conversation context; it does not create separate user-facing bots or change conversation ownership. Requests can include supporting lanes, and the assistant is instructed to integrate them into one answer.
+
+- Engineering emphasizes repository/source-of-truth handling, security, backward compatibility, and honest test reporting.
+- Research emphasizes freshness, evidence, source citations when browsing is available, and no fabricated research.
+- Creative emphasizes audience, requested format, originality, and usable deliverables.
+- Execution planning emphasizes dependencies, measurable completion, risk, and explicit approval for external or irreversible actions.
+- Analysis emphasizes assumptions, calculations, comparisons, and uncertainty.
+
+Standard remains available as a direct-response compatibility mode. Deep Work remains available as a two-pass draft-and-review mode. Unified routing is prompt orchestration, not a claim that every third-party feature is natively implemented: web access, image generation, file operations, voice, external integrations, and autonomous actions still require their respective tools, services, permissions, and runtime configuration. AETHER must not claim those actions happened unless the relevant tool actually ran.
