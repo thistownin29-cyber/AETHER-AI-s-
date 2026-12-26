@@ -58,6 +58,41 @@
           <form id="provider-form"><label for="connect-provider">Provider</label><select id="connect-provider"><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select><label for="provider-key">API key</label><input id="provider-key" type="password" autocomplete="off" placeholder="Paste provider key" minlength="12" maxlength="500" required><button class="button button-primary" type="submit">Connect securely</button><p id="provider-status" class="chat-status"></p></form>
           <p class="legal">Keys are encrypted before storage and never shown again. Only connect keys you own.</p></aside>
       </section>
+      <section class="panel jarvis-panel" aria-labelledby="jarvis-title">
+        <div class="jarvis-heading"><div><p class="eyebrow">PROACTIVE PERSONAL ASSISTANT</p><h2 id="jarvis-title">AETHER JARVIS MODE</h2><p class="muted">Shape how your assistant speaks, briefs, and respects your time.</p></div><span class="coming-soon">CALLS NOT CONNECTED</span></div>
+        <form id="jarvis-form" class="jarvis-form">
+          <div class="settings-grid">
+            <label>Assistant name<input name="assistantName" maxlength="40" value="AETHER" required></label>
+            <label>Personality<select name="personality"><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="concise">Concise</option><option value="humorous">Humorous</option><option value="futuristic">Futuristic</option><option value="custom">Custom</option></select></label>
+            <label class="wide">Custom personality instructions<textarea name="customPersonality" maxlength="1000" rows="2" placeholder="Describe how your assistant should behave…"></textarea></label>
+            <label>Voice style<select name="tone"><option value="warm">Warm</option><option value="neutral">Neutral</option><option value="energetic">Energetic</option><option value="calm">Calm</option><option value="formal">Formal</option></select></label>
+            <label>Voice provider<select name="voiceProvider"><option value="none">Not selected</option><option value="elevenlabs">ElevenLabs (future)</option><option value="openai">OpenAI (future)</option><option value="google">Google (future)</option><option value="twilio">Telephony voice (future)</option></select></label>
+            <label>Language<input name="language" maxlength="20" value="en"></label>
+            <label>Locale / accent<input name="locale" maxlength="20" value="en-US"></label>
+            <label>Speaking speed <span class="inline-value" id="speaking-rate-value">1.0×</span><input name="speakingRate" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
+            <label>Timezone<input name="timezone" maxlength="80" value="UTC" placeholder="e.g. America/Mexico_City"></label>
+            <label class="check-setting"><input name="briefingEnabled" type="checkbox"> Enable daily briefing</label>
+            <label>Briefing time<input name="briefingTime" type="time" value="08:00"></label>
+            <label>Quiet hours start<input name="quietStart" type="time" value="21:00"></label>
+            <label>Quiet hours end<input name="quietEnd" type="time" value="08:00"></label>
+            <label class="check-setting"><input name="quietHoursEnabled" type="checkbox" checked> Respect quiet hours</label>
+            <label>Maximum calls per day<input name="maxCallsPerDay" type="number" min="0" max="5" value="1"></label>
+            <label>Maximum calls per week<input name="maxCallsPerWeek" type="number" min="0" max="20" value="3"></label>
+            <fieldset class="wide category-settings"><legend>What should AETHER prepare updates about?</legend>
+              <label><input type="checkbox" name="categories" value="reminders" checked> Reminders</label>
+              <label><input type="checkbox" name="categories" value="project_updates" checked> Projects</label>
+              <label><input type="checkbox" name="categories" value="important_alerts" checked> Important alerts</label>
+              <label><input type="checkbox" name="categories" value="calendar"> Calendar</label>
+              <label><input type="checkbox" name="categories" value="weather"> Weather</label>
+              <label><input type="checkbox" name="categories" value="news"> News</label>
+              <label><input type="checkbox" name="categories" value="security"> Security</label>
+              <label><input type="checkbox" name="categories" value="custom"> Custom topics</label>
+            </fieldset>
+          </div>
+          <div class="jarvis-actions"><button class="button button-primary" type="submit">Save JARVIS settings ↗</button><p id="jarvis-status" class="chat-status" role="status"></p></div>
+        </form>
+        <div class="channel-consents"><h3>Contact permissions</h3><p class="muted">Every channel starts off. You can revoke permission at any time.</p><div id="jarvis-channels"></div></div>
+      </section>
       <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> Conversations belong to your account. Delete chats or disconnect providers whenever you want.</p></div>
     </section>
   </main>
