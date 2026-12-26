@@ -8,14 +8,14 @@ const [html,app,server]=await Promise.all([
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"src/server.js"),"utf8")
 ]);
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
 const duplicates=new Set();
 for(const id of ids){if(seen.has(id))duplicates.add(id);seen.add(id);}
-const referenced=[...app.matchAll(/document\\.(?:querySelector|getElementById)\\(\\s*["'`]#?([A-Za-z][\\w:-]*)["'`]\\s*\\)/g)].map(match=>match[1]);
+const referenced=[...app.matchAll(/document\.(?:querySelector|getElementById)\(\s*"#?([A-Za-z][\w:-]*)"\s*\)/g)].map(match=>match[1]);
 const missing=[...new Set(referenced.filter(id=>!seen.has(id)))];
-const routes=[...server.matchAll(/app\\.(?:get|post|put|delete)\\(["']([^"']+)["']/g)].map(match=>match[1]);
-const apiCalls=[...app.matchAll(/(?:api|fetch)\\(["'](\\/api\\/[^"']+)["']/g)].map(match=>match[1]);
+const routes=[...server.matchAll(/app\.(?:get|post|put|delete)\("([^"]+)"/g)].map(match=>match[1]);
+const apiCalls=[...app.matchAll(/(?:api|fetch)\(\s*"(\/api\/[^"]+)"/g)].map(match=>match[1]);
 const unmatchedRoutes=[...new Set(apiCalls.filter(path=>!routes.some(route=>route===path||(route.includes(":")&&path.startsWith(route.slice(0,route.indexOf(":")))))))];
 if(duplicates.size||missing.length||unmatchedRoutes.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
