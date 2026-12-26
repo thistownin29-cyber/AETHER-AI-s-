@@ -21,8 +21,9 @@ Do not expose an unauthenticated model endpoint to the public internet. Prefer p
 ### Routing and behavior
 
 - Manual provider selection can target `aether` (AETHER Core), `openai`, `anthropic`, `gemini`, or `openrouter`.
-- Auto select tries configured AETHER Core first, then the user's explicitly connected external providers.
-- If AETHER Core is not configured, Auto select skips it. If its host fails, Auto select can continue to an external provider. Manual AETHER Core selection reports the native host error rather than silently switching.
+- Auto select uses AETHER Core only. It never falls back to OpenAI, Anthropic, Gemini, or OpenRouter.
+- External providers are optional integrations used only when the user explicitly selects one. This prevents unexpected third-party data sharing and provider charges.
+- The provider connection screen reports whether the native endpoint is configured and whether its model catalog can actually be reached.
 - AETHER Core uses the same account-scoped conversation history and opt-in Knowledge Vault context as the other providers.
 - `GET /api/aether/status` (authenticated) checks the configured model host's OpenAI-compatible `/models` endpoint and reports configured/reachable state, without returning the URL, key, or other secrets. `GET /api/providers` also reports native model reachability.
 
@@ -31,9 +32,11 @@ This adapter makes AETHER's inference layer independent of a commercial AI API, 
 ## Setup
 1. Apply `db/schema.sql`, then `db/ai-schema.sql` to PostgreSQL.
 2. Set `CREDENTIAL_ENCRYPTION_KEY` in the server environment to 64 random hexadecimal characters. Generate one with `openssl rand -hex 32`. Keep it private and back it up securely; losing it makes stored provider credentials unreadable.
-3. Deploy the API over HTTPS. Keep `APP_ORIGIN` set to the exact website origin and configure trusted proxy hops correctly.
-4. Sign in, connect a provider in the AETHER chat settings, then send a message.
-
+3. On a separate machine with sufficient compute, install Docker and run `docker compose -f inference/compose.yaml up -d`. This starts Ollama with its API bound to loopback only.
+4. Pull an open-weight model compatible with your hardware, for example `docker exec -it aether-ollama ollama pull gemma4:e2b`, then verify with `docker exec -it aether-ollama ollama run gemma4:e2b`. Model sizes and memory requirements vary; do not assume the Render web service can run it.
+5. For a local AETHER API on the same machine, set `AETHER_MODEL_BASE_URL=http://127.0.0.1:11434/v1` and `AETHER_MODEL_NAME=gemma4:e2b`. For hosted Render, do NOT use localhost: deploy inference on a separate secured server with sufficient compute, expose only a private/authenticated HTTPS endpoint, and set that reachable `/v1` endpoint plus model name and optional key in Render environment variables.
+6. Keep Ollama's unauthenticated API private; never expose port 11434 directly to the public internet.
+7. Deploy AETHER over HTTPS, keep `APP_ORIGIN` exact, and configure trusted proxy hops correctly. Use Auto select for AETHER Core; external providers require explicit manual selection.
 ## Endpoints
 - `GET /api/providers` — list supported providers and connection state.\n- `GET /api/providers/models?provider=openrouter` — retrieve the connected account’s current model catalog.
 - `POST /api/providers` — connect one provider: `{"provider":"openai","apiKey":"..."}`.
@@ -48,6 +51,8 @@ This adapter makes AETHER's inference layer independent of a commercial AI API, 
 There is no fixed daily message quota. The API retains a short-window anti-abuse rate limit (currently 20 chat requests per minute per IP) and normal hosting/provider availability constraints. Provider API charges are separate and billed by the provider to the owner of the connected key. Conversations and credentials are scoped to the authenticated user. Disconnecting a provider deletes its encrypted credential record. The app does not share one user's provider key with another user.
 
 ## Limitations
+AETHER's independent model adapter and local Ollama runtime configuration are implemented, but model weights are not bundled in the web app. The current production Render service is on the Free plan and is not a GPU inference host; no independent model host is currently configured or verified. Until a separate inference machine is deployed and connected, Auto select reports AETHER Core as unavailable rather than silently using a commercial provider. Running an open-weight model still requires hardware, electricity or hosting, storage, and model-license compliance.
+
 No fixed daily cap does not mean infinite compute, zero cost, or guaranteed uninterrupted service. Provider model IDs/defaults may change; users can override the model identifier. The model catalog changes over time and depends on provider access, region, and account eligibility; no integration can guarantee every AI model in existence. The application does not bypass provider subscriptions, quotas, or safety policies. Before public launch, add integration tests, monitoring, credential-key rotation, token-weighted cost controls, a privacy policy, retention controls, and independent security review.
 
 
