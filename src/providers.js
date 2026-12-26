@@ -1,0 +1,34 @@
+import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
+import {pool} from "./db.js";
+import {config} from "./config.js";
+
+const providers={
+ openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/chat/completions"},
+ anthropic:{label:"Claude",defaultModel:"claude-sonnet-4-20250514",endpoint:"https://api.anthropic.com/v1/messages"},
+ gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"}
+};
+const key=()=>{if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Provider connections are not configured on this server."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");};
+function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key(),iv);const ciphertext=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return {ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
+function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
+export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel}));
+export async function listProviders(req,res){const q=await pool.query("SELECT provider,created_at FROM provider_credentials WHERE user_id=$1 ORDER BY provider",[req.user.id]);res.json({providers:providerInfo.map(p=>({...p,connected:q.rows.some(r=>r.provider===p.id)}))});}
+export async function saveProvider(req,res){const {provider,apiKey}=req.body??{};if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});const encrypted=encrypt(apiKey);await pool.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);res.status(201).json({connected:true,provider});}
+export async function removeProvider(req,res){const {provider}=req.params;if(!providers[provider])return res.status(400).json({error:"Unknown provider."});await pool.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);res.status(204).end();}
+async function credential(userId,provider){const q=await pool.query("SELECT ciphertext,iv,auth_tag FROM provider_credentials WHERE user_id=$1 AND provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
+async function requestProvider(provider,apiKey,model,messages){
+ const spec=providers[provider];let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
+ if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,messages,temperature:0.7};}
+ else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:2048,messages:messages.filter(m=>m.role!=="system"),system:messages.find(m=>m.role==="system")?.content};}
+ else{url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:messages.find(m=>m.role==="system")?{parts:[{text:messages.find(m=>m.role==="system").content}]}:undefined,generationConfig:{maxOutputTokens:2048}};}
+ const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){const error=data.error?.message||data.message||"The AI provider rejected the request.";throw Object.assign(new Error(error),{status:502});}
+ const text=provider==="openai"?data.choices?.[0]?.message?.content:provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
+ if(!text)throw Object.assign(new Error("The provider returned an empty response."),{status:502});
+ return text;
+}
+export async function generateReply(userId,requestedProvider,requestedModel,messages){
+ const order=requestedProvider==="auto"?["openai","anthropic","gemini"]:[requestedProvider];
+ for(const provider of order){if(!providers[provider])continue;const apiKey=await credential(userId,provider);if(!apiKey)continue;const model=requestedModel||providers[provider].defaultModel; if(typeof model!=="string"||! /^[a-zA-Z0-9._:-]{1,100}$/.test(model))throw Object.assign(new Error("Invalid model identifier."),{status:400});return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
+ throw Object.assign(new Error(requestedProvider==="auto"?"Connect an AI provider in Settings before sending a message.":"That provider is not connected. Add your API key in Settings first."),{status:409});
+}
