@@ -218,7 +218,7 @@ async function deliverBriefing(job){
  }catch(e){await pool.query("UPDATE notification_jobs SET status='failed' WHERE id=$1",[job.id]);console.error("AETHER JARVIS briefing delivery failed:",e.message);}
 }
 export async function runScheduledBriefings(){
- if(briefingWorkerRunning)return;
+ if(briefingWorkerRunning||!config.JARVIS_SCHEDULER_ENABLED)return;
  briefingWorkerRunning=true;
  try{if(Date.now()-lastJarvisCleanup>86400000){await pool.query("DELETE FROM notification_jobs WHERE created_at<now()-interval '30 days'");lastJarvisCleanup=Date.now();}await queueDueBriefings();const jobs=await claimBriefings();for(const job of jobs)await deliverBriefing(job);}
  catch(e){console.error("AETHER JARVIS scheduler error:",e.message);}
