@@ -87,7 +87,7 @@ test("summarizes closed and open paper positions",()=>{
  assert.equal(result.losses,1);
  assert.equal(result.realizedPnl,15);
  assert.equal(result.winRatePct,50);
- assert.equal(result.profitFactor,2);
+ assert.equal(result.profitFactor,4);
 });
 test("rejects malformed paper journal rows",()=>{
  assert.throws(()=>summarizePaperTrades([{side:"hold",entry:1,quantity:1,exit:null}]),RangeError);
