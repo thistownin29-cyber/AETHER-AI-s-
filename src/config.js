@@ -16,7 +16,8 @@ const schema=z.object({
  JARVIS_GLOBAL_CALLS_PER_DAY:z.coerce.number().int().min(1).max(500).default(50),
  JARVIS_SCHEDULER_ENABLED:z.enum(["true","false"]).default("false").transform(v=>v==="true"),
  TWILIO_ACCOUNT_SID:z.preprocess(v=>v===""?undefined:v,z.string().regex(/^AC[0-9a-fA-F]{32}$/).optional()),
- TWILIO_AUTH_TOKEN:z.preprocess(v=>v===""?undefined:v,z.string().min(20).optional()),
+ TWILIO_API_KEY_SID:z.preprocess(v=>v===""?undefined:v,z.string().regex(/^SK[0-9a-fA-F]{32}$/).optional()),
+ TWILIO_API_KEY_SECRET:z.preprocess(v=>v===""?undefined:v,z.string().min(20).optional()),
  TWILIO_VERIFY_SERVICE_SID:z.preprocess(v=>v===""?undefined:v,z.string().regex(/^VA[0-9a-fA-F]{32}$/).optional()),
  TWILIO_CALLER_ID:z.string().regex(/^\+[1-9]\d{7,14}$/).optional()
 });
