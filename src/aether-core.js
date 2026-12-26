@@ -16,8 +16,7 @@ export function aetherCoreStatus(){
 
 export async function probeAetherCore(){
  if(!config.AETHER_MODEL_BASE_URL)return {...aetherCoreStatus(),reachable:false,reason:"not_configured"};
- const base=config.AETHER_MODEL_BASE_URL.replace(/\/+$/,"");
- const endpoint=base+"/models";
+ const endpoint=aetherModelCatalogUrl(config.AETHER_MODEL_BASE_URL);
  const headers={};if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
  try{
   const response=await fetch(endpoint,{headers,signal:AbortSignal.timeout(5000)});
@@ -32,10 +31,9 @@ export async function probeAetherCore(){
 
 export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME){
  if(!config.AETHER_MODEL_BASE_URL){
-  throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server, External providers are available only when explicitly selected."),{status:503});
+  throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server. External providers are available only when explicitly selected."),{status:503});
  }
- const base=config.AETHER_MODEL_BASE_URL.replace(/\/+$/,"");
- const endpoint=/\/chat\/completions$/i.test(base)?base:base+"/chat/completions";
+ const endpoint=aetherChatCompletionsUrl(config.AETHER_MODEL_BASE_URL);
  const headers={"Content-Type":"application/json"};
  if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
  let response;
@@ -57,8 +55,7 @@ export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME)
   if(response.status===402)throw Object.assign(new Error("AETHER Core model hosting reports a billing or usage limit. Check the configured inference host."),{status:402});
   throw Object.assign(new Error("AETHER Core model request failed (HTTP "+response.status+"): "+detail.slice(0,240)),{status:502});
  }
- const content=data.choices?.[0]?.message?.content;
- const answer=Array.isArray(content)?content.map(part=>part.text||"").filter(Boolean).join("\n"):content;
+ const answer=extractAetherChatText(data);
  if(typeof answer!=="string"||!answer.trim())throw Object.assign(new Error("AETHER Core's model host returned an empty response. Check the selected model and its chat-completions compatibility."),{status:502});
  return answer.trim();
 }
