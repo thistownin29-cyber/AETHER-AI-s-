@@ -8,6 +8,8 @@ The Trading & Betting section is an educational, local-only research and simulat
 - **Paper trade journal:** hypothetical long/short entries, manual exit prices and realized price-only P/L.
 - **Position risk sizing:** derives a hypothetical quantity from equity, risk percentage, entry and stop distance. Risk is capped at 5% of the supplied equity per calculation.
 - **Odds math:** decimal and American odds conversion, implied probability, hypothetical return/profit, and expected value from the user's own probability estimate.
+- **Bookmaker margin:** sums all mutually exclusive outcomes' implied probabilities, reports overround, and normalizes outcome probabilities. The user must include every possible outcome.
+- **Journal export:** exports a JSON backup of local finance records and a CSV of paper trades.
 - **Historical strategy backtest:** a long/cash simple moving-average crossover over a user-selected CSV. The CSV is parsed in the browser and is not uploaded by this feature. Configurable fast/slow periods, fee basis points and slippage basis points are applied.
 - **AETHER review:** submits a user-written research question and user-supplied data to the selected AI provider for balanced analysis.
 
@@ -20,7 +22,7 @@ For decimal odds (d), stake (s), and estimated win probability (p):
 - Potential profit: (s(d-1)).
 - Expected value: (s[p(d-1)-(1-p)]).
 
-American odds are converted to decimal before these calculations. A single outcome's raw implied probability is not de-vigged; compare all mutually exclusive outcomes to estimate the bookmaker overround. A user probability estimate is subjective and is not an independently validated forecast.
+American odds are converted to decimal before these calculations. A single outcome's raw implied probability is not de-vigged. For a complete market, overround is the sum of raw implied probabilities minus 1; normalized probabilities divide each raw implied probability by that sum. This is one simple normalization method, not a uniquely correct de-vigging method. A user probability estimate is subjective and is not an independently validated forecast.
 
 For account equity (E), risk percentage (r), entry (P_e), and stop (P_s):
 
@@ -34,7 +36,7 @@ The moving-average backtest computes each signal from data available at that bar
 
 ## Data, privacy and execution boundaries
 
-- Finance records are stored in account-keyed browser local storage on the current device. They are not yet synchronized to the account database or other devices.
+- Finance records are stored in account-keyed browser local storage on the current device. They are not yet synchronized to the account database or other devices. JSON and paper-trade CSV exports are available; backups can contain sensitive notes and should be protected.
 - The CSV file is processed in the browser; the backtest does not upload the file.
 - No market-data feed, broker, exchange, wallet, sportsbook, order API, or payment integration is connected.
 - No real orders, trades, deposits, withdrawals, or wagers can be placed.
