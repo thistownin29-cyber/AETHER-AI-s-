@@ -95,7 +95,7 @@ async function twilioPost(path,params){
 export async function startPhoneVerification(req,res){
  if(!twilioReady())return res.status(503).json({error:"Phone verification is not configured. The site owner must add Twilio server credentials first."});
  const phone=req.body?.phone;
- if(typeof phone!=="string"||!/^\\+[1-9]\\d{7,14}$/.test(phone))return res.status(400).json({error:"Enter a phone number in international E.164 format, for example +14155552671."});
+ if(typeof phone!=="string"||!/^\+[1-9]\d{7,14}$/.test(phone))return res.status(400).json({error:"Enter a phone number in international E.164 format, for example +14155552671."});
  const encrypted=encryptDestination(phone);
  await pool.query(`INSERT INTO notification_channel_consents(user_id,channel,enabled,destination_encrypted,verified_at,consented_at,revoked_at)
  VALUES($1,'voice',false,$2,null,null,null) ON CONFLICT(user_id,channel) DO UPDATE SET enabled=false,destination_encrypted=EXCLUDED.destination_encrypted,verified_at=null,consented_at=null,revoked_at=now(),updated_at=now()`,[req.user.id,encrypted]);
@@ -105,7 +105,7 @@ export async function startPhoneVerification(req,res){
 export async function confirmPhoneVerification(req,res){
  if(!twilioReady())return res.status(503).json({error:"Phone verification is not configured."});
  const code=req.body?.code;
- if(typeof code!=="string"||!/^\\d{4,10}$/.test(code))return res.status(400).json({error:"Enter the verification code you received."});
+ if(typeof code!=="string"||!/^\d{4,10}$/.test(code))return res.status(400).json({error:"Enter the verification code you received."});
  const q=await pool.query("SELECT destination_encrypted FROM notification_channel_consents WHERE user_id=$1 AND channel='voice'",[req.user.id]);
  if(!q.rows[0]?.destination_encrypted)return res.status(409).json({error:"Request a verification code first."});
  const phone=decryptDestination(q.rows[0].destination_encrypted);
