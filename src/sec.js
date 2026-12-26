@@ -47,7 +47,7 @@ let tickerMapPromise=null;
 function filingUrl(cik,accession,document){
  const accessionPath=String(accession||"").replace(/-/g,"");
  const doc=clean(document,180);
- if(!/^\\d{10}$/.test(String(cik))||!/^\\d{18}$/.test(accessionPath)||!doc||doc.includes("/")||doc.includes("\\\\"))return null;
+ if(!/^\\d{10}$/.test(String(cik))||!/^\\d{18}$/.test(accessionPath)||! /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(doc)||doc==="."||doc==="..")return null;
  return "https://www.sec.gov/Archives/edgar/data/"+Number(cik)+"/"+accessionPath+"/"+encodeURIComponent(doc);
 }
 export function normalizeRecentFilings(recent={},cik,limit=12){
