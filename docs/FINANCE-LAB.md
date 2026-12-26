@@ -41,6 +41,14 @@ The position calculation assumes the stop executes at the specified price. Gaps,
 
 The moving-average backtest computes each signal from data available at that bar and applies the resulting position to the following bar's price return. It is long/cash only; it does not short, model order-book liquidity, dividends, funding, borrow costs, corporate actions, partial fills, taxes or intrabar stop execution. Fees and slippage are simplified per-side basis-point costs. It is not a production-grade backtesting engine and past simulated performance does not predict future results.
 
+## Live US stock quote and chart connector
+
+AETHER can request an on-demand US stock quote and daily candles through Finnhub. Configure `FINNHUB_API_KEY` in the server environment. The token is sent in the `X-Finnhub-Token` header and never exposed to the browser. Quotes are cached for 30 seconds and daily candles for five minutes; the app does not continuously poll. Quote coverage is US equities; symbol, exchange, plan and provider entitlement restrictions apply. Finnhub recommends WebSocket rather than constant polling for continuous real-time updates. This initial integration is a request-driven snapshot and historical daily chart, not a streaming terminal.
+
+- `GET /api/finance/market/status` reports whether a key is configured without revealing it.
+- `GET /api/finance/market/quote/:symbol` retrieves an on-demand quote.
+- `GET /api/finance/market/candles/:symbol?range=30d|90d|1y` retrieves daily candles.
+
 ## SEC EDGAR connector
 
 The connector uses the SEC's public company ticker directory and submissions API. It sends a declared `User-Agent`, rejects redirects, validates ticker and filing-document fields, caps response size, caches the ticker directory for 24 hours and company submissions for 15 minutes, and limits authenticated lookups to six per minute per IP. Set `SEC_USER_AGENT` in the server environment to an AETHER product identifier and a monitored contact email before using the connector. The SEC's fair-access rules apply; the connector only retrieves a company's recent filing history and does not scrape arbitrary SEC pages or provide real-time prices.
