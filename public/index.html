@@ -45,6 +45,13 @@
           <button id="submit" class="button button-primary" type="submit"><span id="submit-label">Sign in securely</span><span aria-hidden="true">↗</span></button>
           <p id="auth-message" class="message" role="status" aria-live="polite"></p>
         </form>
+        <button id="show-ceo-reset" class="text-button" type="button">Forgot your CEO password?</button>
+        <form id="ceo-reset-form" class="hidden" autocomplete="off">
+          <p class="eyebrow">CEO ACCOUNT RECOVERY</p><label for="reset-email">CEO email</label><input id="reset-email" type="email" autocomplete="email" required maxlength="254">
+          <label for="reset-code">One-time recovery code</label><input id="reset-code" type="password" autocomplete="off" minlength="32" maxlength="256" required>
+          <label for="reset-password">New password</label><input id="reset-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <button id="reset-submit" class="button button-primary" type="submit">Reset CEO password</button><p id="reset-message" class="message" role="status" aria-live="polite"></p>
+        </form>
         <p class="legal">By continuing, you agree to use AETHER responsibly. Account security is protected with encrypted transport and secure session cookies when deployed over HTTPS.</p>
       </section>
     </section>
