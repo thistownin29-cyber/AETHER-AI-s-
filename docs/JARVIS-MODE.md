@@ -4,7 +4,7 @@
 
 AETHER JARVIS MODE is an opt-in proactive assistant that can deliver user-approved briefings, reminders, and alerts through app notifications, email/SMS (when configured), and real outbound voice calls. It must be customizable per account and disabled by default.
 
-This document is an implementation plan, not a claim that outbound calling is already implemented.
+This document tracks implementation. The preferences and channel-consent foundation is now present in the application; scheduled delivery, phone verification, push delivery, and outbound calling remain unimplemented.
 
 ## Personalization
 
@@ -88,6 +88,17 @@ Every endpoint must require authentication. Validate enums, limits, timezone ide
 5. Add voice previews, delivery history, opt-out handling, monitoring, and cost controls.
 6. Run end-to-end tests with verified test numbers before enabling production calls.
 
-## Not yet implemented
+## Implementation status
 
-As of this plan's creation, outbound calls, voice selection, scheduled jobs, consent storage, telephony integrations, and JARVIS settings UI are not implemented. Do not advertise these as available until built, configured, and tested end to end.
+Implemented in the repository:
+- Per-user preferences API and responsive settings UI for assistant name, personality, voice preferences, locale, speaking rate, timezone, briefing preferences, quiet hours, call frequency caps, and update categories.
+- Per-channel consent records, safe defaults, in-app consent enable/disable, and cancellation of pending jobs when consent is revoked.
+- Database migration `db/jarvis-schema.sql` for preferences, consent, notification jobs, and delivery-event records.
+
+Still not implemented or activated:
+- Actual scheduled briefing generation and dispatch worker.
+- Push/email/SMS delivery adapters and destination verification.
+- Phone-number verification, outbound voice provider, call preview, provider webhooks, and live phone calls.
+- Delivery history UI, integration monitoring, and production end-to-end tests.
+
+Do not advertise external notifications or calls as available until configured and tested end to end. Apply `db/jarvis-schema.sql` after the two existing schema files before using these routes.
