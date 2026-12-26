@@ -41,7 +41,9 @@ function providerKeys(){
   brave:process.env.BRAVE_SEARCH_API_KEY?.trim()||"",
   tavily:process.env.TAVILY_API_KEY?.trim()||"",
   exa:process.env.EXA_API_KEY?.trim()||"",
-  wikipedia:"",\n  openalex:"",\n  github:""
+  wikipedia:"",
+  openalex:"",
+  github:""
  };
 }
 async function readJson(response){
@@ -83,8 +85,8 @@ export async function searchResearch({query,count=6,providers:requestedProviders
  const normalizedQuery=cleanText(query,MAX_QUERY);
  if(normalizedQuery.length<2)throw Object.assign(new Error("Enter a research query with at least 2 characters."),{status:400});
  const keys=providerKeys();
- const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(["wikipedia","openalex","github"].includes(id)||keys[id])).filter(id=>Array.isArray(requestedProviders)||id!=="openalex"||/\\b(paper|papers|academic|academia|scholarly|scientific|study|studies|journal|literature review|research article)\\b/i.test(normalizedQuery)).filter(id=>Array.isArray(requestedProviders)||id!=="github"||/\\b(github|open.source|repository|repositories|repo|library|libraries|framework|package|code example)\\b/i.test(normalizedQuery));
- if(!selected.length)throw Object.assign(new Error("No research search provider is configured. Add BRAVE_SEARCH_API_KEY, TAVILY_API_KEY, or EXA_API_KEY to the AETHER server environment."),{status:503});
+ const selected=(Array.isArray(requestedProviders)?requestedProviders:PROVIDERS).filter((id,index,all)=>PROVIDERS.includes(id)&&all.indexOf(id)===index&&(["wikipedia","openalex","github"].includes(id)||keys[id])).filter(id=>Array.isArray(requestedProviders)||id!=="openalex"||/\b(paper|papers|academic|academia|scholarly|scientific|study|studies|journal|literature review|research article)\b/i.test(normalizedQuery)).filter(id=>Array.isArray(requestedProviders)||id!=="github"||/\b(github|open.source|repository|repositories|repo|library|libraries|framework|package|code example)\b/i.test(normalizedQuery));
+ if(!selected.length)throw Object.assign(new Error("No selected research provider is available for this query."),{status:503});
  const boundedCount=Math.max(1,Math.min(MAX_RESULTS,Number.isInteger(count)?count:6));
  const settled=await Promise.allSettled(selected.map(async id=>({provider:id,results:await adapters[id](normalizedQuery,Math.max(1,Math.ceil(boundedCount/selected.length)),keys[id])})));
  const results=[],failures=[];
