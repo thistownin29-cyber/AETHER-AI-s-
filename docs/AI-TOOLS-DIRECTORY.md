@@ -1,29 +1,24 @@
 # AETHER Tool Directory
 
-A curated index of the 30 tools supplied for the AETHER workflow catalog. Names, URLs, category labels and one-line functions are preserved from the supplied list. Platform notes are kept separate so compatibility is not inferred from a product URL.
+A curated index of the 30 tools supplied for the AETHER workflow catalog. Exact names, URLs, category labels and one-line functions are preserved from the supplied list. Platform notes are separate so compatibility is not inferred from a product URL.
 
 ## Workflow groups
 
-- **Content Creation:** AI assistants used for scripts, hooks and creative planning; TikTok video and design tools.
-- **Research:** answer engines and assistants used for web research, source discovery and analysis.
+- **Content Creation:** TikTok video and design production.
+- **Research:** AI assistants and answer engines for prompts, research, coding and analysis.
 - **Local PKM:** Markdown vaults, visual knowledge systems, notes apps and Obsidian plugins.
 
 ## Platform legend
 
-- **Mac-only:** the vendor describes the product as Mac-only.
+- **MAC-ONLY:** the vendor explicitly describes the product as Mac-only.
 - **Cross-platform:** vendor documentation explicitly lists multiple desktop/mobile operating systems or browser access.
-- **Web-first / platform details unverified:** the supplied URL is a web address, but native app coverage was not confirmed for this directory.
+- **Web-first; native app coverage not checked:** the supplied URL is a web address, but native app coverage was not confirmed for this directory.
 - **Host-dependent:** an Obsidian plugin; platform coverage depends on the Obsidian host and plugin-specific support.
 
 ## Content Creation
 
 | Exact name | URL | Category | Function | Platform constraint |
 |---|---|---|---|---|
-| ChatGPT | https://chatgpt.com/ | AI_CHATBOTS_AND_ASSISTANTS | General LLM for prompts, scripts, hooks, and chat | Cross-platform: web, desktop and mobile |
-| Google Gemini | https://gemini.google.com/ | AI_CHATBOTS_AND_ASSISTANTS | Multimodal LLM for image generation, research, and app prototyping | Web-first; native app coverage not checked |
-| Claude | https://claude.ai/ | AI_CHATBOTS_AND_ASSISTANTS | LLM for writing, coding, and file/presentation generation | Web-first; native app coverage not checked |
-| Grok | https://grok.com/ | AI_CHATBOTS_AND_ASSISTANTS | LLM for real-time social updates and quick media generation | Web-first; native app coverage not checked |
-| Poe | https://poe.com/ | AI_CHATBOTS_AND_ASSISTANTS | Multi-model aggregator interface | Web-first; native app coverage not checked |
 | CapCut | https://www.capcut.com/ | TIKTOK_VIDEO_AND_DESIGN_TOOLS | Short-form video editor with templates, captions, AI voices, and TikTok export | Cross-platform: web, desktop and mobile |
 | OpusClip | https://www.opus.pro/ | TIKTOK_VIDEO_AND_DESIGN_TOOLS | Repurposes long-form video into vertical 9:16 clips with captions | Web-first; native app coverage not checked |
 | HeyGen | https://www.heygen.com/ | TIKTOK_VIDEO_AND_DESIGN_TOOLS | AI talking-head avatars and lip-sync video generation | Web-first; native app coverage not checked |
@@ -36,14 +31,19 @@ A curated index of the 30 tools supplied for the AETHER workflow catalog. Names,
 
 | Exact name | URL | Category | Function | Platform constraint |
 |---|---|---|---|---|
+| ChatGPT | https://chatgpt.com/ | AI_CHATBOTS_AND_ASSISTANTS | General LLM for prompts, scripts, hooks, and chat | Cross-platform: web, desktop and mobile |
+| Google Gemini | https://gemini.google.com/ | AI_CHATBOTS_AND_ASSISTANTS | Multimodal LLM for image generation, research, and app prototyping | Web-first; native app coverage not checked |
+| Claude | https://claude.ai/ | AI_CHATBOTS_AND_ASSISTANTS | LLM for writing, coding, and file/presentation generation | Web-first; native app coverage not checked |
+| Grok | https://grok.com/ | AI_CHATBOTS_AND_ASSISTANTS | LLM for real-time social updates and quick media generation | Web-first; native app coverage not checked |
 | Perplexity | https://www.perplexity.ai/ | AI_CHATBOTS_AND_ASSISTANTS | Answer engine with citations for web research | Web-first; native app coverage not checked |
 | DeepSeek | https://chat.deepseek.com/ | AI_CHATBOTS_AND_ASSISTANTS | Open-source-oriented LLM with reasoning modes | Web-first; native app coverage not checked |
+| Poe | https://poe.com/ | AI_CHATBOTS_AND_ASSISTANTS | Multi-model aggregator interface | Web-first; native app coverage not checked |
 
 ## Local PKM
 
 | Exact name | URL | Category | Function | Platform constraint |
 |---|---|---|---|---|
-| astrocortex | https://eightclothing.de/pages/astrocortex | 3D_AND_VISUAL_SECOND_BRAIN | Mac Markdown notes/journal app with 3D universe/brain view and 9:16 video export | **Mac-only**: macOS 14+; no iPhone or Windows version |
+| astrocortex | https://eightclothing.de/pages/astrocortex | 3D_AND_VISUAL_SECOND_BRAIN | Mac Markdown notes/journal app with 3D universe/brain view and 9:16 video export | MAC-ONLY: macOS 14+; no iPhone or Windows version |
 | Obsidian | https://obsidian.md/ | 3D_AND_VISUAL_SECOND_BRAIN | Local Markdown vault with backlinks, graph view, and plugins | Cross-platform: Windows, macOS, Linux, iOS and Android |
 | Cortex Graph (Obsidian plugin) | https://www.obsidianstats.com/plugins/cortex-graph | 3D_AND_VISUAL_SECOND_BRAIN | 3D graph visualization plugin for Obsidian | Host-dependent; plugin listing says desktop and mobile support |
 | Cortex (GitHub plugin) | https://github.com/A21-devs/cortex | 3D_AND_VISUAL_SECOND_BRAIN | 3D particle brain visualization plugin | Host-dependent; confirm compatibility against the repository before installation |
@@ -52,7 +52,7 @@ A curated index of the 30 tools supplied for the AETHER workflow catalog. Names,
 | Notion | https://www.notion.so/ | NOTES_AND_PKM_ALTERNATIVES | Docs, databases, and workspace AI | Cross-platform: web, Mac, Windows, iOS and Android |
 | Logseq | https://logseq.com/ | NOTES_AND_PKM_ALTERNATIVES | Open-source local-first outliner and daily journal | Cross-platform: macOS, Windows, Linux, iOS and Android |
 | Capacities | https://capacities.io/ | NOTES_AND_PKM_ALTERNATIVES | Object-based note system with AI integrations | Cross-platform: web, Mac, Windows, Linux, iOS and Android |
-| AFFiNE | https://affine.pro/ | NOTES_AND_PKM_ALTERNATIVES | Open-source docs, databases, and whiteboard workspace | Desktop and web; official FAQ says no mobile app currently |
+| AFFiNE | https://affine.pro/ | NOTES_AND_PKM_ALTERNATIVES | Open-source docs, databases, and whiteboard workspace | Desktop and web; mobile app availability not confirmed |
 | Anytype | https://anytype.io/ | NOTES_AND_PKM_ALTERNATIVES | Local-first encrypted object-based knowledge app | Cross-platform: Mac, Windows, Linux, iOS and Android |
 | Tana | https://tana.inc/ | NOTES_AND_PKM_ALTERNATIVES | Outliner using AI and structured tags/databases | Cross-platform: Mac, Windows, Linux and web; mobile browser, no native mobile app listed |
 | Reflect | https://reflect.app/ | NOTES_AND_PKM_ALTERNATIVES | Minimal backlinked notes with AI transcription | Cross-platform: Mac, Windows, Linux, iPhone and iPad |
