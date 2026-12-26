@@ -3,15 +3,39 @@ import {pool} from "./db.js";
 import {config} from "./config.js";
 
 const providers={
- openai:{label:"OpenAI",defaultModel:"gpt-6-luna",endpoint:"https://api.openai.com/v1/responses"},
- anthropic:{label:"Claude",defaultModel:"claude-sonnet-5-6",endpoint:"https://api.anthropic.com/v1/messages"},
- gemini:{label:"Gemini",defaultModel:"gemini-3.8-flash"}
+ openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/responses"},
+ anthropic:{label:"Claude",defaultModel:"claude-sonnet-4-5",endpoint:"https://api.anthropic.com/v1/messages"},
+ gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
+ openrouter:{label:"OpenRouter (multi-provider)",defaultModel:"openai/gpt-4.1-mini",endpoint:"https://openrouter.ai/api/v1/chat/completions"}
 };
 const key=()=>{if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Provider connections are not configured on this server."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");};
 function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key(),iv);const ciphertext=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return {ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
 export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel}));
 export async function listProviders(req,res){const q=await pool.query("SELECT provider FROM provider_credentials WHERE user_id=$1",[req.user.id]);res.json({providers:providerInfo.map(p=>({...p,connected:q.rows.some(r=>r.provider===p.id)}))});}
+export async function listModels(req,res){
+ const provider=String(req.query.provider||"");
+ if(!providers[provider])return res.status(400).json({error:"Choose a supported provider."});
+ const apiKey=await credential(req.user.id,provider);
+ if(!apiKey)return res.status(409).json({error:"Connect this provider before loading its model catalog."});
+ const requests={
+  openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
+  anthropic:{url:"https://api.anthropic.com/v1/models?limit=100",headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01"}},
+  gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}},
+  openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}},
+  openrouter:{url:"https://openrouter.ai/api/v1/models",headers:{Authorization:"Bearer "+apiKey}}
+ };
+ try{
+  const response=await fetch(requests[provider].url,{headers:requests[provider].headers,signal:AbortSignal.timeout(15000)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Object.assign(new Error(data.error?.message||"Could not load this provider's model catalog."),{status:502});
+  const rows=data.data||data.models||[];
+  const models=rows.map(m=>({id:m.id||m.name?.replace(/^models\\//,""),name:m.name||m.id,contextLength:m.context_length||null}))
+   .filter(m=>m.id&&/^[a-zA-Z0-9._:/-]{1,180}$/.test(m.id))
+   .sort((a,b)=>a.name.localeCompare(b.name)).slice(0,500);
+  res.json({provider,models,source:"live provider catalog"});
+ }catch(error){res.status(error.status||502).json({error:error.status?error.message:"The provider model catalog is temporarily unavailable."});}
+}
 async function verifyProviderKey(provider,apiKey){
  const endpoints={
   openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
@@ -24,7 +48,7 @@ async function verifyProviderKey(provider,apiKey){
   if(!response.ok)throw Object.assign(new Error("The provider rejected this API key (HTTP "+response.status+"). Check the key and its account access."),{status:400});
   const data=await response.json().catch(()=>null);
   const available=provider==="gemini"?data?.models:data?.data;
-  if(!Array.isArray(available))throw Object.assign(new Error("The provider returned an unexpected model-list response."),{status:502});
+  if(provider!=="openrouter"&&!Array.isArray(available))throw Object.assign(new Error("The provider returned an unexpected model-list response."),{status:502});
  }catch(error){
   if(error.status)throw error;
   throw Object.assign(new Error("Could not verify the provider key because the provider could not be reached. Try again."),{status:502});
@@ -38,17 +62,18 @@ async function requestProvider(provider,apiKey,model,messages){
  const system=messages.find(m=>m.role==="system")?.content;
  if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system")};}
  else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:4096,messages:messages.filter(m=>m.role!=="system"),system};}
- else{headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
+ else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
+ else if(provider==="openrouter"){headers.Authorization="Bearer "+apiKey;body={model,messages};}
  const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
  const data=await response.json().catch(()=>({}));
  if(!response.ok){const error=data.error?.message||data.message||"The AI provider rejected the request.";throw Object.assign(new Error(error),{status:502});}
- const text=provider==="openai"?data.output?.flatMap(item=>item.type==="message"?(item.content||[]).filter(part=>part.type==="output_text").map(part=>part.text):[]).join("\n"):provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
+ const text=provider==="openai"?data.output?.flatMap(item=>item.type==="message"?(item.content||[]).filter(part=>part.type==="output_text").map(part=>part.text):[]).join("\n"):provider==="anthropic"?data.content?.filter(x=>x.type==="text").map(x=>x.text).join("\n"):provider==="openrouter"?data.choices?.[0]?.message?.content:data.candidates?.[0]?.content?.parts?.map(x=>x.text).join("\n");
  if(!text)throw Object.assign(new Error("The provider returned an empty response."),{status:502});
  return text;
 }
 export async function generateReply(userId,requestedProvider,requestedModel,messages){
  const automatic=requestedProvider==="auto";
- const order=automatic?["openai","anthropic","gemini"]:[requestedProvider];
+ const order=automatic?["openrouter","openai","anthropic","gemini"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
  let lastError=null,foundCredential=false;
  for(const provider of order){
