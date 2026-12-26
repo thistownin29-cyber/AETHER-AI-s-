@@ -2222,3 +2222,7 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 #workspace-view .finance-row .text-button{padding:7px 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px}
 #workspace-view .finance-card input:focus-visible,#workspace-view .finance-card select:focus-visible,#workspace-view .finance-card textarea:focus-visible{outline:2px solid rgba(113,236,183,.75);outline-offset:2px}
 @media(max-width:760px){#workspace-view .finance-ai-result{max-height:50vh}.finance-grid{grid-template-columns:minmax(0,1fr)}}
+
+#workspace-view .finance-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+#workspace-view .finance-toolbar .chat-status{flex:1 1 100%;margin:0}
+#workspace-view .finance-toolbar button{min-height:38px}
