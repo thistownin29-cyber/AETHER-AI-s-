@@ -59,6 +59,7 @@
           <button class="app-nav-item" type="button" data-section="projects-section"><span>▣</span>Projects</button>
           <button class="app-nav-item" type="button" data-section="library-section"><span>▤</span>Library</button>
           <button class="app-nav-item" type="button" data-section="trading-section"><span>◈</span>Trading & Betting</button>
+          <button class="app-nav-item" type="button" data-section="video-gallery-section"><span>▷</span>Video Gallery</button>
           <button class="app-nav-item" type="button" data-section="connections-section"><span>⌘</span>AI Connections</button>
           <button class="app-nav-item" type="button" data-section="jarvis-section"><span>◉</span>JARVIS Mode</button>
           <button class="app-nav-item" type="button" data-section="settings-section"><span>⚙</span>Settings</button>
@@ -73,7 +74,7 @@
       <div class="workspace-main">
         <div class="workspace-head"><div class="workspace-title"><span class="workspace-kicker">AETHER WORKSPACE</span><strong>AI Chat</strong></div><div class="workspace-head-spacer"></div><button id="sidebar-toggle" class="icon-button" type="button" aria-label="Open chat history" aria-expanded="false">☰</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div>
       <nav class="app-nav" aria-label="Main navigation"><button class="app-nav-item active" type="button" data-section="chat-section"><span>⌂</span><b>Home</b></button><button id="more-toggle" class="app-nav-item" type="button" aria-expanded="false"><span>⠿</span><b>More</b></button></nav>
-      <div id="more-menu" class="more-menu hidden" aria-label="More tools"><button class="more-menu-item" type="button" data-section="trading-section"><span>◈</span><span><b>Trading & Betting</b><small>Markets, paper trades, and odds tools</small></span></button><button class="more-menu-item" type="button" data-section="connections-section"><span>⌘</span><span><b>AI Connections</b><small>Manage your AI providers</small></span></button><button class="more-menu-item" type="button" data-section="jarvis-section"><span>◉</span><span><b>JARVIS Mode</b><small>Personal assistant settings</small></span></button><button class="more-menu-item" type="button" data-section="owner-section"><span>◇</span><span><b>CEO Center</b><small>Owner controls</small></span></button></div>
+      <div id="more-menu" class="more-menu hidden" aria-label="More tools"><button class="more-menu-item" type="button" data-section="video-gallery-section"><span>▷</span><span><b>Video Gallery</b><small>Featured TikTok clips</small></span></button><button class="more-menu-item" type="button" data-section="trading-section"><span>◈</span><span><b>Trading & Betting</b><small>Markets, paper trades, and odds tools</small></span></button><button class="more-menu-item" type="button" data-section="connections-section"><span>⌘</span><span><b>AI Connections</b><small>Manage your AI providers</small></span></button><button class="more-menu-item" type="button" data-section="jarvis-section"><span>◉</span><span><b>JARVIS Mode</b><small>Personal assistant settings</small></span></button><button class="more-menu-item" type="button" data-section="owner-section"><span>◇</span><span><b>CEO Center</b><small>Owner controls</small></span></button></div>
       <section id="owner-section" class="section-view hidden">
       <section id="ceo-panel" class="panel hidden" aria-labelledby="ceo-title">
         <p class="eyebrow">RESTRICTED OWNER ACCESS</p><h2 id="ceo-title">AETHER CEO Control Center</h2>
@@ -204,6 +205,32 @@
           <article class="page-card finance-card"><p class="eyebrow">AI REVIEW</p><h2>Think through the risks</h2><p class="muted">Ask AETHER to explain a concept, summarize research you provide, or challenge your assumptions. AI output is not a signal to buy, sell, or wager.</p><textarea id="finance-ai-question" rows="4" maxlength="2500" placeholder="What would you like AETHER to explain or analyze?"></textarea><button id="finance-ai-review" class="button button-primary" type="button">Review with AETHER ↗</button><p id="finance-ai-status" class="chat-status" role="status"></p></article>
         </div>
         <p class="finance-footnote">Your watchlist, practice trades, and odds tracker are saved locally in this browser on this device. They are not synced to other devices yet. There are no broker or sportsbook connections enabled.</p>
+      </section>
+      <section id="video-gallery-section" class="section-view hidden">
+        <div class="page-heading"><div><p class="eyebrow">WATCH · DISCOVER · SHARE</p><h1>Video Gallery</h1><p class="muted">A curated wall of short videos. Choose a card to open its original TikTok post.</p></div><span class="count-chip">5 FEATURED CLIPS</span></div>
+        <div class="video-gallery-note"><span>✦</span><p><strong>Featured videos</strong><br>Thumbnails and titles are editable placeholders. Replace the labels and thumbnail artwork in <code>public/index.html</code> whenever you're ready.</p></div>
+        <div class="video-gallery-grid">
+          <a class="video-gallery-card" href="https://www.tiktok.com/t/ZT5oeG924/" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok video 1 in a new tab">
+            <div class="video-thumb video-thumb-1"><span class="video-thumb-orb"></span><span class="video-thumb-brand">AETHER <b>CLIPS</b></span><span class="video-thumb-play">▶</span><span class="video-thumb-index">01</span></div>
+            <div class="video-card-copy"><span class="video-card-kicker">FEATURED CLIP 01</span><h2>Discover something new</h2><p>Tap to watch on TikTok <span>↗</span></p></div>
+          </a>
+          <a class="video-gallery-card" href="https://www.tiktok.com/t/ZPFqg8QQH/" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok video 2 in a new tab">
+            <div class="video-thumb video-thumb-2"><span class="video-thumb-orb"></span><span class="video-thumb-brand">AETHER <b>CLIPS</b></span><span class="video-thumb-play">▶</span><span class="video-thumb-index">02</span></div>
+            <div class="video-card-copy"><span class="video-card-kicker">FEATURED CLIP 02</span><h2>Ideas worth exploring</h2><p>Tap to watch on TikTok <span>↗</span></p></div>
+          </a>
+          <a class="video-gallery-card" href="https://www.tiktok.com/t/ZT5oe3cyn/" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok video 3 in a new tab">
+            <div class="video-thumb video-thumb-3"><span class="video-thumb-orb"></span><span class="video-thumb-brand">AETHER <b>CLIPS</b></span><span class="video-thumb-play">▶</span><span class="video-thumb-index">03</span></div>
+            <div class="video-card-copy"><span class="video-card-kicker">FEATURED CLIP 03</span><h2>Fresh perspectives</h2><p>Tap to watch on TikTok <span>↗</span></p></div>
+          </a>
+          <a class="video-gallery-card" href="https://www.tiktok.com/t/ZT5odNotQ/" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok video 4 in a new tab">
+            <div class="video-thumb video-thumb-4"><span class="video-thumb-orb"></span><span class="video-thumb-brand">AETHER <b>CLIPS</b></span><span class="video-thumb-play">▶</span><span class="video-thumb-index">04</span></div>
+            <div class="video-card-copy"><span class="video-card-kicker">FEATURED CLIP 04</span><h2>Watch the latest</h2><p>Tap to watch on TikTok <span>↗</span></p></div>
+          </a>
+          <a class="video-gallery-card" href="https://www.tiktok.com/t/ZT5odR8nv/" target="_blank" rel="noopener noreferrer" aria-label="Open TikTok video 5 in a new tab">
+            <div class="video-thumb video-thumb-5"><span class="video-thumb-orb"></span><span class="video-thumb-brand">AETHER <b>CLIPS</b></span><span class="video-thumb-play">▶</span><span class="video-thumb-index">05</span></div>
+            <div class="video-card-copy"><span class="video-card-kicker">FEATURED CLIP 05</span><h2>More to inspire</h2><p>Tap to watch on TikTok <span>↗</span></p></div>
+          </a>
+        </div>
       </section>
       <div class="privacy-note"><span>◈</span><p><strong>Your privacy matters.</strong> Conversations belong to your account. Delete chats or disconnect providers whenever you want.</p></div>
       </div>
