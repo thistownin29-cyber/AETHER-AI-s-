@@ -92,3 +92,17 @@ test("summarizes closed and open paper positions",()=>{
 test("rejects malformed paper journal rows",()=>{
  assert.throws(()=>summarizePaperTrades([{side:"hold",entry:1,quantity:1,exit:null}]),RangeError);
 });
+
+test("calculates short position risk and American-odds market margin",()=>{
+ const risk=calculatePositionRisk({equity:5000,riskPercent:2,entry:50,stop:55,target:40,side:"short"});
+ assert.equal(risk.riskBudget,100);
+ assert.equal(risk.quantity,20);
+ assert.equal(risk.rewardRisk,2);
+ const margin=calculateOverround([ -110, 150 ],"american");
+ assert.ok(margin.overroundPct>0);
+ assert.ok(Math.abs(margin.fairProbabilities.reduce((sum,value)=>sum+value,0)-1)<1e-12);
+});
+test("rejects unreasonable trade-journal sizes and invalid exits",()=>{
+ assert.throws(()=>summarizePaperTrades(Array.from({length:5001},()=>({side:"buy",entry:1,exit:null,quantity:1}))),RangeError);
+ assert.throws(()=>summarizePaperTrades([{side:"buy",entry:1,exit:0,quantity:1}]),RangeError);
+});
