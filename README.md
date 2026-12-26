@@ -18,7 +18,8 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 Requires Node.js 22+ and PostgreSQL 14+.
 
 1. Copy `.env.example` to `.env` and set the values. Generate `CREDENTIAL_ENCRYPTION_KEY` with `openssl rand -hex 32`.
-2. Apply `db/schema.sql`, `db/ai-schema.sql`, then `db/jarvis-schema.sql` to PostgreSQL. Set `JARVIS_SCHEDULER_ENABLED=true` only after the JARVIS migration is applied.
+2. Apply `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, then `db/ceo-schema.sql` to PostgreSQL. Set `JARVIS_SCHEDULER_ENABLED=true` only after the JARVIS migration is applied.
+3. Configure `CEO_EMAIL` and a unique random `CEO_SETUP_TOKEN` (32+ characters) as server environment variables. Create/sign in to the account using the configured email, claim CEO access once in the app, then remove `CEO_SETUP_TOKEN` from the server environment. Never put the token in GitHub or chat.
 3. Run `npm install`.
 4. Run `npm run dev`.
 5. Open `http://localhost:3000`.
