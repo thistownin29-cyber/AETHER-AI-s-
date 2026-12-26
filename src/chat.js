@@ -1,7 +1,7 @@
 import {pool} from "./db.js";
 import {generateReply} from "./providers.js";
 import {buildAetherOrchestrationMessage} from "./orchestrator.js";
-import {searchResearch,researchProviderStatus,shouldSearchResearch} from "./research.js";
+import {searchResearch,researchProviderStatus,shouldSearchResearch,validateResearchCitations} from "./research.js";
 
 const MAX_HISTORY=20;
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -81,7 +81,7 @@ export async function chat(req,res){
   const modelMessages=[...systemMessages,...messages];
   const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages):await generateReply(req.user.id,provider,model,modelMessages);
 
-  const citedText=research?.results?.length?answer.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
+  const citationCheck=research?.results?.length?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};\n  const citedText=research?.results?.length?citationCheck.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
   try{
    await client.query("BEGIN");
    const owned=await client.query("SELECT id FROM conversations WHERE id=$1 AND user_id=$2 FOR UPDATE",[id,req.user.id]);
@@ -93,7 +93,7 @@ export async function chat(req,res){
   }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
   finally{client.release();}
 
-  res.json({conversationId:id,reply:citedText,research:research?{providersUsed:research.providersUsed,results:research.results.map(({title,url,provider,publishedAt,retrievedAt})=>({title,url,provider,publishedAt,retrievedAt})),retrievedAt:research.retrievedAt,error:research.error||null}:null,provider:answer.provider,model:answer.model,capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
+  res.json({conversationId:id,reply:citedText,research:research?{providersUsed:research.providersUsed,results:research.results.map(({title,url,provider,publishedAt,retrievedAt})=>({title,url,provider,publishedAt,retrievedAt})),retrievedAt:research.retrievedAt,error:research.error||null,invalidCitationCount:citationCheck.invalid.length}:null,provider:answer.provider,model:answer.model,capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
  }catch(error){
   if(createdConversation&&id){
    await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2 AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id=$1)",[id,req.user.id]).catch(()=>{});
