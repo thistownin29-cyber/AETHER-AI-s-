@@ -11,7 +11,7 @@ The Trading & Betting section is an educational research and simulation workspac
 - **Odds math:** decimal and American odds conversion, implied probability, hypothetical return/profit, and expected value from the user's own probability estimate.
 - **Bookmaker margin:** sums all mutually exclusive outcomes' implied probabilities, reports overround, and normalizes outcome probabilities. The user must include every possible outcome.
 - **Journal export:** exports a JSON backup of local finance records and a CSV of paper trades.
-- **Historical strategy backtest:** a long/cash simple moving-average crossover over a user-selected CSV. The CSV is parsed in the browser and is not uploaded by this feature. Configurable fast/slow periods, fee basis points and slippage basis points are applied.
+- **Historical strategy backtest:** selectable long/cash simple moving-average crossover, RSI mean-reversion (30/55 thresholds), and dual-lookback Donchian breakout over a user-selected CSV. The CSV is parsed in the browser and is not uploaded by this feature. Configurable fast/slow or strategy lookback periods, fee basis points and slippage basis points are applied. Signals use completed bars and apply returns on the next bar; the CSV is processed locally and is not uploaded. These are simplified educational models, not optimized or validated strategies.
 - **AETHER review:** submits a user-written research question and user-supplied data to the selected AI provider for balanced analysis.
 
 ## AETHER Decision Engine (stocks-first, paper-only)
