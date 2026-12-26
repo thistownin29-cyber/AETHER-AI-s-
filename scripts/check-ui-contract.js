@@ -65,7 +65,7 @@ const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(mar
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('["aether","openrouter","openai","anthropic","gemini"]')&&server.includes('"/api/aether/status"');
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
-const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parsePriceCsv","bankroll","Expected value"];
+const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
 const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-risk-lab-1"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
