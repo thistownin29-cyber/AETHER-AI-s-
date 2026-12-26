@@ -1,0 +1,47 @@
+import {config} from "./config.js";
+
+export function aetherCoreStatus(){
+ return {
+  id:"aether",
+  label:"AETHER Core",
+  configured:Boolean(config.AETHER_MODEL_BASE_URL),
+  model:config.AETHER_MODEL_NAME,
+  mode:"self-hosted OpenAI-compatible inference",
+  description:config.AETHER_MODEL_BASE_URL
+   ?"AETHER's own configured model endpoint is ready. Requests are routed through the AETHER server."
+   :"AETHER Core is built in, but its model endpoint has not been configured on the server."
+ };
+}
+
+export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME){
+ if(!config.AETHER_MODEL_BASE_URL){
+  throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server, or choose Auto select to use another connected provider."),{status:503});
+ }
+ const base=config.AETHER_MODEL_BASE_URL.replace(/\/+$/,"");
+ const endpoint=/\/chat\/completions$/i.test(base)?base:base+"/chat/completions";
+ const headers={"Content-Type":"application/json"};
+ if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
+ let response;
+ try{
+  response=await fetch(endpoint,{
+   method:"POST",
+   headers,
+   body:JSON.stringify({model,messages,stream:false,temperature:0.7,max_tokens:4096}),
+   signal:AbortSignal.timeout(config.AETHER_MODEL_TIMEOUT_MS)
+  });
+ }catch{
+  throw Object.assign(new Error("AETHER Core could not reach its configured model host. Check the server endpoint, model host health, and network access."),{status:503});
+ }
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){
+  const detail=String(data.error?.message||data.message||"The model host rejected the request.");
+  if(response.status===429)throw Object.assign(new Error("AETHER Core model host is rate-limiting requests. Wait and retry."),{status:429});
+  if(response.status===401||response.status===403)throw Object.assign(new Error("AETHER Core could not authenticate with its configured model host. Check AETHER_MODEL_API_KEY."),{status:503});
+  if(response.status===402)throw Object.assign(new Error("AETHER Core model hosting reports a billing or usage limit. Check the configured inference host."),{status:402});
+  throw Object.assign(new Error("AETHER Core model request failed (HTTP "+response.status+"): "+detail.slice(0,240)),{status:502});
+ }
+ const content=data.choices?.[0]?.message?.content;
+ const answer=Array.isArray(content)?content.map(part=>part.text||"").filter(Boolean).join("\n"):content;
+ if(typeof answer!=="string"||!answer.trim())throw Object.assign(new Error("AETHER Core's model host returned an empty response. Check the selected model and its chat-completions compatibility."),{status:502});
+ return answer.trim();
+}
