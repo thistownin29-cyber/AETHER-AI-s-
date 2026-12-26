@@ -2,11 +2,13 @@ import {pool} from "./db.js";
 import {generateReply} from "./providers.js";
 
 const MAX_HISTORY=20;
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function chat(req,res){
  const {message,conversationId:requestedConversationId,provider="auto",model}=req.body??{};
  if(typeof message!=="string"||!message.trim()||message.length>12000)return res.status(400).json({error:"Message must contain 1–12,000 characters."});
  if(!["auto","openai","anthropic","gemini"].includes(provider))return res.status(400).json({error:"Choose Auto, OpenAI, Claude, or Gemini."});
+ if(requestedConversationId!==undefined&&requestedConversationId!==null&&(!UUID_RE.test(String(requestedConversationId))))return res.status(400).json({error:"Invalid conversation ID."});
  if(model!==undefined&&(typeof model!=="string"||model.length>100||! /^[a-zA-Z0-9._:-]{1,100}$/.test(model)))return res.status(400).json({error:"Invalid model identifier."});
 
  let id=requestedConversationId||null;
@@ -47,6 +49,6 @@ export async function chat(req,res){
  }
 }
 export async function listConversations(req,res){const q=await pool.query("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 50",[req.user.id]);res.json({conversations:q.rows});}
-export async function getConversation(req,res){const q=await pool.query("SELECT id,title,created_at FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});const messages=await pool.query("SELECT id,role,content,provider,model,created_at FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at",[req.params.id]);res.json({conversation:q.rows[0],messages:messages.rows});}
-export async function deleteConversation(req,res){const q=await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});res.status(204).end();}
+export async function getConversation(req,res){if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid conversation ID."});const q=await pool.query("SELECT id,title,created_at FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});const messages=await pool.query("SELECT id,role,content,provider,model,created_at FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at",[req.params.id]);res.json({conversation:q.rows[0],messages:messages.rows});}
+export async function deleteConversation(req,res){if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid conversation ID."});const q=await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});res.status(204).end();}
 export async function usage(req,res){res.json({used:0,dailyLimit:null,remaining:null,unlimited:true});}
