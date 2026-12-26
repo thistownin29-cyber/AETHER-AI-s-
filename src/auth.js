@@ -56,6 +56,30 @@ export async function logout(req,res){
  const token=req.cookies?.[COOKIE];if(token)await pool.query("UPDATE refresh_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE token_hash=$1",[hash(token)]);
  clearCookie(res);res.status(204).end();
 }
+export async function resetCeoPassword(req,res){
+ const {email,resetToken,password}=req.validatedReset;
+ if(!config.CEO_EMAIL||!config.CEO_RESET_TOKEN||!config.CEO_RESET_TOKEN_EXPIRES_AT)return res.status(503).json({error:"CEO password recovery is not configured. Contact the deployment administrator."});
+ if(Date.parse(config.CEO_RESET_TOKEN_EXPIRES_AT)<=Date.now())return res.status(403).json({error:"This recovery code has expired. Request a new one."});
+ const expected=createHash("sha256").update(config.CEO_RESET_TOKEN).digest();
+ const actual=createHash("sha256").update(resetToken).digest();
+ if(!timingSafeEqual(expected,actual)||email.trim().toLowerCase()!==config.CEO_EMAIL)return res.status(403).json({error:"The recovery details are invalid or expired."});
+ const client=await pool.connect();
+ try{
+  await client.query("BEGIN");
+  const owner=await client.query("SELECT u.id FROM users u JOIN ceo_ownership c ON c.user_id=u.id AND c.singleton=true WHERE lower(u.email)=lower($1) AND u.disabled_at IS NULL FOR UPDATE OF u",[config.CEO_EMAIL]);
+  if(!owner.rows[0]){await client.query("ROLLBACK");return res.status(403).json({error:"The recovery details are invalid or expired."});}
+  const userId=owner.rows[0].id,tokenHash=hash(resetToken);
+  const used=await client.query("SELECT 1 FROM refresh_sessions WHERE token_hash=$1",[tokenHash]);
+  if(used.rowCount){await client.query("ROLLBACK");return res.status(403).json({error:"This recovery code has already been used."});}
+  const passwordHash=await argon2.hash(password,{type:argon2.argon2id});
+  await client.query("UPDATE users SET password_hash=$1 WHERE id=$2",[passwordHash,userId]);
+  await client.query("UPDATE refresh_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE user_id=$1",[userId]);
+  await client.query("INSERT INTO refresh_sessions(user_id,token_hash,expires_at,revoked_at) VALUES($1,$2,now(),now())",[userId,tokenHash]);
+  await client.query("COMMIT");
+  clearCookie(res);
+  res.json({success:true,message:"CEO password reset. Sign in with your new password."});
+ }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+}
 export async function claimCeo(req,res){
  const supplied=req.body?.setupToken;
  if(!config.CEO_EMAIL||!config.CEO_SETUP_TOKEN||typeof supplied!=="string")return res.status(503).json({error:"CEO setup is not configured on the server."});
