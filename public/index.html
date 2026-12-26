@@ -47,6 +47,17 @@
     </section>
     <section id="workspace-view" class="workspace hidden">
       <div class="workspace-head"><div><p class="eyebrow">YOUR PERSONAL AI SPACE</p><h1>Good to have you here.</h1><p class="muted">Your AI workspace is ready.</p></div><div class="account-chip"><span class="avatar" id="avatar">A</span><span><small>Signed in as</small><strong id="account-email"></strong></span></div></div>
+      <section id="ceo-panel" class="panel hidden" aria-labelledby="ceo-title">
+        <p class="eyebrow">RESTRICTED OWNER ACCESS</p><h2 id="ceo-title">AETHER CEO Control Center</h2>
+        <p class="muted">Exclusive owner account. Administrative tools will appear here as they are enabled.</p>
+        <p id="ceo-active" class="hidden">CEO access is active for this account. Protect this device and sign out when it is not in your control.</p>
+      </section>
+      <form id="ceo-claim-form" class="panel hidden">
+        <p class="eyebrow">OWNER ACCOUNT SETUP</p><h2>Claim CEO access</h2>
+        <p class="muted">Only the configured owner email can claim this one-time role. Enter the temporary setup token configured by the deployment owner.</p>
+        <label for="ceo-setup-token">One-time setup token</label><input id="ceo-setup-token" name="setupToken" type="password" minlength="32" maxlength="256" autocomplete="off" required>
+        <button class="button button-primary" type="submit">Secure this CEO account</button><p id="ceo-claim-status" class="chat-status" role="status"></p>
+      </form>
       <section class="chat-layout">
         <aside class="panel chat-sidebar"><p class="eyebrow">YOUR HISTORY</p><h3>Conversations <button id="new-chat" class="button button-quiet" type="button">+ New</button></h3><div id="conversation-list"></div><p id="usage-label" class="muted">Unlimited daily messages</p></aside>
         <section class="panel chat-panel"><p class="eyebrow">AETHER INTELLIGENCE</p><h2>Chat with AI</h2>
