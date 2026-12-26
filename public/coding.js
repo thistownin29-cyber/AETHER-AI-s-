@@ -12,7 +12,7 @@ function paintHighlight(){
   out=out.replace(/&lt;!--[\s\S]*?--&gt;/g,m=>'<span class="tok-comment">'+m+'</span>');
   out=out.replace(/&lt;\/?[A-Za-z][^&]*?&gt;/g,m=>'<span class="tok-tag">'+m.replace(/("[^"]*"|'[^']*')/g,s=>'<span class="tok-string">'+s+'</span>')+'</span>');
  }else{
-  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|function|return|if|else|for|while|class|new|async|await|import|export|from|default|true|false|null|undefined|this|try|catch|throw|switch|case|break|continue|typeof|instanceof|extends|super|of|in)\b|\b\d+(?:\.\d+)?\b/g;
+  const token=/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|function|return|if|else|for|while|class|new|async|await|import|export|from|default|true|false|null|undefined|this|try|catch|throw|switch|case|break|continue|typeof|instanceof|extends|super|of|in|def|lambda|pass|raise|with|yield|None|True|False|self|global|nonlocal|assert|del|elif|except|finally|is|not|and|or|as|pub|mut|impl|struct|enum|trait|match|loop|mod|crate|Self|fn|use|select|insert|update|delete|where|join|left|right|inner|outer|group|order|by|having|limit|offset|create|alter|drop|table|index|primary|foreign|key|references|begin|commit|rollback|transaction|echo|source|export|fi|then|done|esac|readonly|local)\b|\b\d+(?:\.\d+)?\b/g;
   out=out.replace(token,m=>{
    let cls='tok-keyword';
    if(m.startsWith('//')||m.startsWith('/*'))cls='tok-comment';
