@@ -66,6 +66,7 @@
             <label>Personality<select name="personality"><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="concise">Concise</option><option value="humorous">Humorous</option><option value="futuristic">Futuristic</option><option value="custom">Custom</option></select></label>
             <label class="wide">Custom personality instructions<textarea name="customPersonality" maxlength="1000" rows="2" placeholder="Describe how your assistant should behave…"></textarea></label>
             <label>Voice style<select name="tone"><option value="warm">Warm</option><option value="neutral">Neutral</option><option value="energetic">Energetic</option><option value="calm">Calm</option><option value="formal">Formal</option></select></label>
+            <label>Voice ID / preset<input name="voiceId" maxlength="100" placeholder="Optional provider voice ID"></label>
             <label>Voice provider<select name="voiceProvider"><option value="none">Not selected</option><option value="elevenlabs">ElevenLabs (future)</option><option value="openai">OpenAI (future)</option><option value="google">Google (future)</option><option value="twilio">Telephony voice (future)</option></select></label>
             <label>Language<input name="language" maxlength="20" value="en"></label>
             <label>Locale / accent<input name="locale" maxlength="20" value="en-US"></label>
@@ -73,6 +74,7 @@
             <label>Timezone<input name="timezone" maxlength="80" value="UTC" placeholder="e.g. America/Mexico_City"></label>
             <label class="check-setting"><input name="briefingEnabled" type="checkbox"> Enable daily briefing</label>
             <label>Briefing time<input name="briefingTime" type="time" value="08:00"></label>
+            <fieldset class="wide category-settings"><legend>Briefing days</legend><label><input type="checkbox" name="briefingDays" value="1" checked> Mon</label><label><input type="checkbox" name="briefingDays" value="2" checked> Tue</label><label><input type="checkbox" name="briefingDays" value="3" checked> Wed</label><label><input type="checkbox" name="briefingDays" value="4" checked> Thu</label><label><input type="checkbox" name="briefingDays" value="5" checked> Fri</label><label><input type="checkbox" name="briefingDays" value="6"> Sat</label><label><input type="checkbox" name="briefingDays" value="0"> Sun</label></fieldset>
             <label>Quiet hours start<input name="quietStart" type="time" value="21:00"></label>
             <label>Quiet hours end<input name="quietEnd" type="time" value="08:00"></label>
             <label class="check-setting"><input name="quietHoursEnabled" type="checkbox" checked> Respect quiet hours</label>
