@@ -50,7 +50,7 @@ export async function getPreferences(req,res){
 export async function updatePreferences(req,res){
  const parsed=schema.safeParse(req.body);
  if(!parsed.success)return res.status(400).json({error:"One or more JARVIS settings are invalid."});
- try{new Intl.DateTimeFormat("en",{timeZone:parsed.data.timezone});}catch{return res.status(400).json({error:"Choose a valid IANA timezone."});}
+ try{new Intl.DateTimeFormat("en",{timeZone:parsed.data.timezone});Intl.getCanonicalLocales(parsed.data.locale);}catch{return res.status(400).json({error:"Choose a valid IANA timezone and language locale."});}
  const p=parsed.data;
  const q=await pool.query(`INSERT INTO assistant_preferences
  (user_id,assistant_name,personality,custom_personality,voice_provider,voice_id,language,locale,speaking_rate,tone,timezone,briefing_enabled,briefing_time,briefing_days,quiet_hours_enabled,quiet_start,quiet_end,max_calls_per_day,max_calls_per_week,categories)
@@ -141,7 +141,7 @@ export async function previewCall(req,res){
  if(row.quiet_hours_enabled&&inQuietHours(clock,toMinutes(row.quiet_start||"21:00"),toMinutes(row.quiet_end||"08:00")))return res.status(403).json({error:"Quiet hours are active in your timezone. Change your schedule before requesting a test call."});
  const counts=await pool.query("SELECT count(*) FILTER (WHERE created_at>now()-interval '24 hours')::int AS day,count(*) FILTER (WHERE created_at>now()-interval '7 days')::int AS week FROM notification_jobs WHERE user_id=$1 AND channel='voice' AND status IN ('pending','sent')",[req.user.id]);
  if(counts.rows[0].day>=(row.max_calls_per_day??1)||counts.rows[0].week>=(row.max_calls_per_week??3))return res.status(429).json({error:"Your configured call-frequency limit has been reached."});
- const id=randomUUID(),message="Hello. This is AETHER, your AI assistant. This is the test call you requested. You can turn off phone calls at any time in your AETHER settings. Goodbye.";
+ const id=randomUUID(),message="Hello. This is "+(row.assistant_name||"AETHER")+", your AI assistant. This is the test call you requested. You can turn off phone calls at any time in your AETHER settings. Goodbye.";
  await pool.query("INSERT INTO notification_jobs(id,user_id,channel,category,title,body,scheduled_at,status,idempotency_key) VALUES($1,$2,'voice','test','AETHER test call',$3,now(),'pending',$4)",[id,req.user.id,message,id]);
  try{
   const xml='<Response><Say language="'+String(row.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+message+'</Say><Hangup/></Response>';
