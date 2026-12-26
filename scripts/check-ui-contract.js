@@ -3,11 +3,12 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,server,styles,premium,chat,providers,aetherCore,orchestrator,trading]=await Promise.all([
+const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
  readFile(join(root,"public/coding.js"),"utf8"),
+ readFile(join(root,"public/code-security.js"),"utf8"),
  readFile(join(root,"src/server.js"),"utf8"),
  readFile(join(root,"public/styles.css"),"utf8"),
  readFile(join(root,"public/premium.css"),"utf8"),
@@ -34,6 +35,7 @@ const localAssets=[
  ...html.matchAll(/<script[^>]+src="([^"]+)"/g),
  ...html.matchAll(/<link[^>]+href="([^"]+\.css(?:\?[^"]*)?)"/g)
 ].map(match=>match[1]).filter(path=>path.startsWith("/"));
+localAssets.push("/code-security.js");
 const missingAssets=[];
 for(const asset of new Set(localAssets)){
  const file=asset.split("?")[0].replace(/^\/+/,"");
@@ -67,6 +69,7 @@ const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGIN
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
 const tradingMarkers=["position-risk-form","odds-form","odds-format","paper-trade-form","market-watch-form","finance-ai-review","position-risk-status","backtest-form","backtestMovingAverage","parseCloseCsv","bankroll","expectedValue","calculateOverround","overround-form","finance-export-json","finance-export-csv","finance-export-status","paper-trade-summary","summarizePaperTrades"];
 const missingTradingMarkers=tradingMarkers.filter(marker=>!trading.includes(marker));
+const missingCodingSecurityMarkers=["isSensitiveFile","redactSecrets","[REDACTED PRIVATE KEY]","[REDACTED TOKEN]"].filter(marker=>!(coding+"\\n"+codeSecurity).includes(marker));
 const tradingModuleLoaded=html.includes('src="/trading.js?v=20261226-risk-lab-1"')&&html.includes('id="finance-ai-result"');
 const unifiedModeEnabled=chat.includes('mode="unified"')&&chat.includes('"unified"')&&html.includes('value="unified" selected')&&chat.includes("orchestration.route")&&chat.includes('if(mode!=="standard")systemMessages.push');
 const navigationMarkers=["translate3d(-105%,0,0)","translate3d(0,0,0)","grid-template-columns:272px minmax(0,1fr)","backdrop-filter:none!important"];
@@ -75,9 +78,10 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!tradingModuleLoaded||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(duplicates.size)console.error("Duplicate HTML IDs:",[...duplicates].join(", "));
  if(missing.length)console.error("JavaScript references missing HTML IDs:",missing.join(", "));
+ if(missingCodingSecurityMarkers.length)console.error("Coding Studio secret-protection safeguards are missing:",missingCodingSecurityMarkers.join(", "));
  if(unmatchedRoutes.length)console.error("Frontend calls have no matching backend route:",unmatchedRoutes.join(", "));
  if(missingAssets.length)console.error("Missing local script or stylesheet assets:",missingAssets.join(", "));
  if(cssBraceDelta!==0)console.error("CSS brace balance is invalid:",cssBraceDelta);
@@ -95,4 +99,4 @@ if(duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length
  if(missingResponsiveMarkers.length)console.error("Responsive layout safeguards are missing:",missingResponsiveMarkers.join(", "));
  process.exit(1);
 }
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, and Trading & Betting paper-mode risk analysis checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, native AETHER Core hybrid routing, Unified Intelligence task orchestration, and Trading & Betting paper-mode risk analysis checks passed.");
