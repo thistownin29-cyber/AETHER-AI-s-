@@ -5,7 +5,11 @@ import {routeAetherTask,buildAetherOrchestrationMessage} from "../src/orchestrat
 test("routes code and scripting requests to engineering",()=>{
  assert.equal(routeAetherTask("Write a Python scripting tool").lane,"coding");
 });
-test("routes sports matchup requests to sports analytics",()=>{\n const route=routeAetherTask("Compare NBA team stats, injuries and matchup context for tonight");\n assert.equal(route.lane,"sports");\n});\ntest("routes trading and betting analysis to markets and probability",()=>{
+test("routes sports matchup requests to sports analytics",()=>{
+ const route=routeAetherTask("Compare NBA team stats, injuries and matchup context for tonight");
+ assert.equal(route.lane,"sports");
+});
+test("routes trading and betting analysis to markets and probability",()=>{
  assert.equal(routeAetherTask("Calculate expected value for betting odds").lane,"quant");
  assert.equal(routeAetherTask("Review my crypto trading risk").lane,"quant");
 });
@@ -16,6 +20,12 @@ test("routes mixed tasks into one primary lane with supporting lanes",()=>{
 });
 test("orchestration keeps one assistant identity and action safety",()=>{
  const result=buildAetherOrchestrationMessage("paper trading backtest");
- assert.match(result.message.content,/one coherent assistant/);\n});\ntest("sports lane applies data freshness and no-wager rules",()=>{\n const result=buildAetherOrchestrationMessage("Analyze tonight football game odds");\n assert.equal(result.route.lane,"sports");\n assert.match(result.message.content,/SPORTS ANALYTICS LANE/);
+ assert.match(result.message.content,/one coherent assistant/);
  assert.match(result.message.content,/per-action confirmation/);
+});
+test("sports lane applies data freshness and no-wager rules",()=>{
+ const result=buildAetherOrchestrationMessage("Analyze tonight football game odds");
+ assert.equal(result.route.lane,"sports");
+ assert.match(result.message.content,/SPORTS ANALYTICS LANE/);
+ assert.match(result.message.content,/No wagers or money movement may be executed/);
 });
