@@ -78,11 +78,15 @@ test("summarizes closed and open paper positions",()=>{
  const result=summarizePaperTrades([
   {side:"buy",entry:100,exit:110,quantity:2},
   {side:"sell",entry:100,exit:105,quantity:1},
-  {side:"buy",entry:50,exit:null,quantity:3}
+  {side:"buy",entry:50,exit:null,quantity:3,markPrice:55}
  ]);
  assert.equal(result.totalTrades,3);
  assert.equal(result.closedTrades,2);
  assert.equal(result.openPositions,1);
+ assert.equal(result.openNotional,150);
+ assert.equal(result.markedPositions,1);
+ assert.equal(result.unrealizedPnl,15);
+ assert.equal(result.totalPnl,30);
  assert.equal(result.wins,1);
  assert.equal(result.losses,1);
  assert.equal(result.realizedPnl,15);
@@ -105,4 +109,17 @@ test("calculates short position risk and American-odds market margin",()=>{
 test("rejects unreasonable trade-journal sizes and invalid exits",()=>{
  assert.throws(()=>summarizePaperTrades(Array.from({length:5001},()=>({side:"buy",entry:1,exit:null,quantity:1}))),RangeError);
  assert.throws(()=>summarizePaperTrades([{side:"buy",entry:1,exit:0,quantity:1}]),RangeError);
+});
+
+test("marks short paper positions using inverse price movement",()=>{
+ const result=summarizePaperTrades([{side:"sell",entry:200,exit:null,quantity:2,markPrice:180}]);
+ assert.equal(result.openNotional,400);
+ assert.equal(result.unrealizedPnl,40);
+ assert.equal(result.markedPositions,1);
+});
+test("leaves unmarked positions out of unrealized P/L",()=>{
+ const result=summarizePaperTrades([{side:"buy",entry:25,exit:null,quantity:4}]);
+ assert.equal(result.openNotional,100);
+ assert.equal(result.markedPositions,0);
+ assert.equal(result.unrealizedPnl,0);
 });
