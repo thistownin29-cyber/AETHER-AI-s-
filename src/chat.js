@@ -81,7 +81,8 @@ export async function chat(req,res){
   const modelMessages=[...systemMessages,...messages];
   const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages):await generateReply(req.user.id,provider,model,modelMessages);
 
-  const citationCheck=research?.results?.length?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};\n  const citedText=research?.results?.length?citationCheck.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
+  const citationCheck=research?.results?.length?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};
+  const citedText=research?.results?.length?citationCheck.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
   try{
    await client.query("BEGIN");
    const owned=await client.query("SELECT id FROM conversations WHERE id=$1 AND user_id=$2 FOR UPDATE",[id,req.user.id]);
