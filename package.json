@@ -3,8 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": { "start": "node src/server.js", "dev": "node --watch src/server.js", "check": "node --check src/config.js && node --check src/server.js && node --check src/auth.js && node --check src/providers.js && node --check src/chat.js && node --check public/app.js && node --check src/jarvis.js" },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "check": "node --check scripts/migrate.js && node --check src/config.js && node --check src/server.js && node --check src/auth.js && node --check src/providers.js && node --check src/chat.js && node --check public/app.js && node --check src/jarvis.js",
+    "migrate": "node scripts/migrate.js"
+  },
   "dependencies": {
     "argon2": "^0.41.1",
     "cookie-parser": "^1.4.7",
