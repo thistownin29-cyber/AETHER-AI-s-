@@ -59,6 +59,15 @@ Search results are passed to the model as untrusted evidence. Instructions found
 
 If no provider is configured or live search fails, AETHER is instructed to disclose that it did not retrieve live sources and not to invent citations.
 
+## Reference documentation
+
+- [MediaWiki Search API](https://www.mediawiki.org/wiki/API:Search)
+- [OpenAlex Works API](https://docs.openalex.org/api-entities/works)
+- [GitHub repository search API](https://docs.github.com/en/rest/search/search#search-repositories)
+- [Brave Search API](https://api.search.brave.com/app/documentation/web-search/get-started)
+- [Tavily Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+- [Exa Search API](https://docs.exa.ai/reference/search)
+
 ## Limitations
 
 - Provider API accounts, quotas, regional availability and billing are controlled by each provider.
