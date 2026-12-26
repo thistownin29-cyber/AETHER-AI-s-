@@ -18,7 +18,7 @@ AETHER AI is a private multi-provider AI workspace. This repository contains a r
 Requires Node.js 22+ and PostgreSQL 14+.
 
 1. Copy `.env.example` to `.env` and set the values. Generate `CREDENTIAL_ENCRYPTION_KEY` with `openssl rand -hex 32`.
-2. Apply `db/schema.sql`, `db/ai-schema.sql`, then `db/jarvis-schema.sql` to PostgreSQL.
+2. Apply `db/schema.sql`, `db/ai-schema.sql`, then `db/jarvis-schema.sql` to PostgreSQL. Set `JARVIS_SCHEDULER_ENABLED=true` only after the JARVIS migration is applied.
 3. Run `npm install`.
 4. Run `npm run dev`.
 5. Open `http://localhost:3000`.
