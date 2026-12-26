@@ -87,6 +87,10 @@ test("summarizes closed and open paper positions",()=>{
  assert.equal(result.markedPositions,1);
  assert.equal(result.unrealizedPnl,15);
  assert.equal(result.totalPnl,30);
+ assert.equal(result.expectancy,7.5);
+ assert.equal(result.averageWin,20);
+ assert.equal(result.averageLoss,5);
+ assert.equal(result.maxDrawdown,0);
  assert.equal(result.wins,1);
  assert.equal(result.losses,1);
  assert.equal(result.realizedPnl,15);
@@ -128,4 +132,15 @@ test("rejects numeric overflow instead of returning Infinity",()=>{
  assert.throws(()=>calculateOdds({odds:1e308,stake:1e308}),RangeError);
  assert.throws(()=>calculatePositionRisk({equity:1000,riskPercent:1,entry:1e-308,stop:5e-309}),RangeError);
  assert.throws(()=>calculatePnl({entry:1,exit:1e308,quantity:1e308}),RangeError);
+});
+
+test("calculates realized drawdown in chronological close order",()=>{
+ const result=summarizePaperTrades([
+  {side:"buy",entry:100,exit:10,quantity:1,closedAt:"2025-01-03T00:00:00Z"},
+  {side:"buy",entry:100,exit:60,quantity:1,closedAt:"2025-01-02T00:00:00Z"},
+  {side:"buy",entry:100,exit:200,quantity:1,closedAt:"2025-01-01T00:00:00Z"}
+ ]);
+ assert.equal(result.realizedPnl,-30);
+ assert.equal(result.maxDrawdown,130);
+ assert.equal(result.expectancy,-10);
 });
