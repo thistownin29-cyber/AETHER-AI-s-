@@ -1,4 +1,4 @@
-import {randomBytes,createHash} from "node:crypto";
+import {randomBytes,createHash,timingSafeEqual} from "node:crypto";
 import argon2 from "argon2";
 import {SignJWT,jwtVerify} from "jose";
 import {config} from "./config.js";
@@ -56,14 +56,28 @@ export async function logout(req,res){
  const token=req.cookies?.[COOKIE];if(token)await pool.query("UPDATE refresh_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE token_hash=$1",[hash(token)]);
  clearCookie(res);res.status(204).end();
 }
+export async function claimCeo(req,res){
+ const supplied=req.body?.setupToken;
+ if(!config.CEO_EMAIL||!config.CEO_SETUP_TOKEN||typeof supplied!=="string")return res.status(503).json({error:"CEO setup is not configured on the server."});
+ if(req.user.email.trim().toLowerCase()!==config.CEO_EMAIL)return res.status(403).json({error:"This account is not the configured CEO email."});
+ const expected=createHash("sha256").update(config.CEO_SETUP_TOKEN).digest();
+ const actual=createHash("sha256").update(supplied).digest();
+ if(!timingSafeEqual(expected,actual))return res.status(403).json({error:"Invalid CEO setup token."});
+ const result=await pool.query("INSERT INTO ceo_ownership(singleton,user_id) VALUES(true,$1) ON CONFLICT(singleton) DO NOTHING RETURNING user_id",[req.user.id]);
+ if(!result.rowCount){
+  const owner=await pool.query("SELECT user_id FROM ceo_ownership WHERE singleton=true");
+  if(owner.rows[0]?.user_id!==req.user.id)return res.status(409).json({error:"A CEO account has already been claimed."});
+ }
+ res.json({success:true,role:"ceo"});
+}
 export async function authenticate(req,res,next){
  const h=req.get("authorization");if(!h?.startsWith("Bearer "))return res.status(401).json({error:"Authentication required."});
  try{
   const {payload}=await jwtVerify(h.slice(7),config.jwtSecret,{issuer:config.JWT_ISSUER,audience:config.JWT_AUDIENCE,algorithms:["HS256"]});
   if(!payload.sub)throw new Error("Missing subject");
-  const q=await pool.query("SELECT id,email,created_at FROM users WHERE id=$1 AND disabled_at IS NULL",[payload.sub]);
+  const q=await pool.query("SELECT u.id,u.email,u.created_at,(c.user_id IS NOT NULL) AS is_ceo FROM users u LEFT JOIN ceo_ownership c ON c.user_id=u.id AND c.singleton=true WHERE u.id=$1 AND u.disabled_at IS NULL",[payload.sub]);
   if(!q.rows[0])return res.status(401).json({error:"Account is unavailable."});
-  req.user=q.rows[0];next();
+  req.user={...q.rows[0],role:q.rows[0].is_ceo?"ceo":"user"};next();
  }catch{return res.status(401).json({error:"Invalid or expired access token."});}
 }
-export async function me(req,res){res.json({user:{id:req.user.id,email:req.user.email,createdAt:req.user.created_at}});}
+export async function me(req,res){res.json({user:{id:req.user.id,email:req.user.email,createdAt:req.user.created_at,role:req.user.role}});}
