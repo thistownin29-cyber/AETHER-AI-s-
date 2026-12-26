@@ -745,3 +745,11 @@ input,select,textarea{font-family:inherit}
  .ai-module{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translate(-50%,0);max-height:78dvh;border-radius:22px}
 }
 @media(prefers-reduced-motion:reduce){.aether-sidebar.chat-sidebar{transition:none}}
+
+@media(min-width:681px){
+ .aether-sidebar.chat-sidebar{top:58px;bottom:0;left:0;width:252px;height:calc(100dvh - 58px);transform:none;border-radius:0;border-right:1px solid var(--line);box-shadow:none}
+ .workspace-main{margin-left:252px;width:calc(100% - 252px)}
+ .workspace-head{top:58px}
+ #sidebar-toggle{display:none}
+}
+@media(max-width:680px){.workspace-main{margin-left:0;width:100%}}
