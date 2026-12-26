@@ -4,7 +4,7 @@ const TIMEOUT_MS=12000;
 const PROVIDERS=["brave","tavily","exa"];
 
 function cleanText(value,max=1200){
- return typeof value==="string"?value.replace(/[\\u0000-\\u001f\\u007f]/g," ").replace(/\\s+/g," ").trim().slice(0,max):"";
+ return typeof value==="string"?value.replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
 }
 function safeUrl(value){
  try{
@@ -29,7 +29,7 @@ export function normalizeResearchResults(items=[],provider="unknown"){
 export function deduplicateResearchResults(items=[],limit=MAX_RESULTS){
  const seen=new Set(),out=[];
  for(const item of items){
-  const key=item.url.toLowerCase().replace(/\\/$/,"");
+  const key=item.url.toLowerCase().replace(/\/$/,"");
   if(seen.has(key))continue;
   seen.add(key);out.push(item);
   if(out.length>=limit)break;
