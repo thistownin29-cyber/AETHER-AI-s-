@@ -4,7 +4,7 @@
 
 The first production-oriented research gateway is implemented in AETHER. It is available from the AETHER Intelligence workspace and is automatically invoked for explicit source-oriented/current-information requests in chat when at least one provider key is configured.
 
-## Providers
+## Direct financial data source\n\nA separate authenticated endpoint exposes recent SEC EDGAR filings by US ticker in the Trading & Betting workspace:\n\n- `GET /api/finance/sec/status` reports whether the SEC contact User-Agent is configured.\n- `GET /api/finance/sec/:symbol` resolves the ticker using the SEC company directory and returns recent filing metadata with links to the original SEC filing documents.\n- Set `SEC_USER_AGENT` on the server to an AETHER identifier and a monitored contact email. No SEC API key is required for these public submissions endpoints.\n- The connector caches the ticker directory and company filing history, rejects redirects and unsafe filing paths, limits response size, and rate-limits authenticated lookups. It is not a quote or intraday market-data feed.\n\n## Providers
 
 Set one or more server-side environment variables on the Render web service:
 
@@ -79,7 +79,7 @@ If no provider is configured or live search fails, AETHER is instructed to discl
 
 ## Next stages
 
-1. Add official direct-source adapters (SEC EDGAR, OpenAlex, GitHub, government and economic datasets).
+1. Extend SEC EDGAR with XBRL company facts and add more government/economic datasets; OpenAlex and GitHub adapters are already active.
 2. Add source extraction with SSRF protection, domain policy, robots/terms awareness, size limits and malware scanning.
 3. Add source quality, publication-date parsing, claim-level evidence mapping and conflict detection.
 4. Add evaluation datasets for retrieval relevance, citation correctness, freshness and prompt-injection resistance.
