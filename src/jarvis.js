@@ -76,7 +76,7 @@ export async function setConsent(req,res){
 export async function revokeConsent(req,res){
  const {channel}=req.params;
  if(!["in_app","push","email","sms","voice"].includes(channel))return res.status(400).json({error:"Unsupported notification channel."});
- await pool.query("UPDATE notification_channel_consents SET enabled=false,revoked_at=now(),updated_at=now() WHERE user_id=$1 AND channel=$2",[req.user.id,channel]);
+ await pool.query("UPDATE notification_channel_consents SET enabled=false,revoked_at=now(),destination_encrypted=CASE WHEN channel='voice' THEN NULL ELSE destination_encrypted END,verified_at=CASE WHEN channel='voice' THEN NULL ELSE verified_at END,updated_at=now() WHERE user_id=$1 AND channel=$2",[req.user.id,channel]);
  await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE user_id=$1 AND channel=$2 AND status IN ('pending','processing')",[req.user.id,channel]);
  res.status(204).end();
 }
