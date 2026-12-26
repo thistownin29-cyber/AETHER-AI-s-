@@ -74,7 +74,7 @@ async function requestProvider(provider,apiKey,model,messages){
 export async function generateReply(userId,requestedProvider,requestedModel,messages){
  const automatic=requestedProvider==="auto";
  const order=automatic?["openrouter","openai","anthropic","gemini"]:[requestedProvider];
- if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
+ if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
  let lastError=null,foundCredential=false;
  for(const provider of order){
   if(!providers[provider])continue;
