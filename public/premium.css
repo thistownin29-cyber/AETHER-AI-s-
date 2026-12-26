@@ -2250,3 +2250,8 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 .tools-directory-meta .mac-only{color:#ffc88a;border-color:rgba(255,190,110,.35)}
 .tools-directory-note{margin-top:18px;font-size:12px;line-height:1.6}
 @media(max-width:760px){.tools-directory-controls{grid-template-columns:1fr}.tools-directory-table{grid-template-columns:1fr}.tools-directory-item{padding:14px}}
+
+.market-chart{width:100%;min-height:190px;margin-top:12px;padding:12px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:14px;overflow:hidden;color:var(--accent,#8de4c0)}
+.market-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.market-chart text{fill:currentColor;font-size:10px;opacity:.8}
+.market-chart polyline{vector-effect:non-scaling-stroke}
