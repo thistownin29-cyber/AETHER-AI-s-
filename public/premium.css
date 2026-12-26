@@ -761,3 +761,10 @@ body.workspace-active #workspace-view{min-height:100dvh}
  body.workspace-active .workspace-head{top:0}
 }
 @media(max-width:680px){body.workspace-active .workspace-head{top:0}}
+
+#model-sheet-close{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#f5f5f7;font-size:22px;line-height:1}
+.ai-module .module-heading{display:grid;grid-template-columns:1fr 36px;align-items:center;gap:10px}
+.ai-module #module-live-state{grid-column:1/-1;justify-self:start}
+body.sidebar-is-open{overflow:hidden}
+#sidebar-more-menu .app-nav-item.active{background:rgba(10,132,255,.18);color:#fff}
+#sidebar-more-menu .app-nav-item.active>span{color:#0a84ff}
