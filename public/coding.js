@@ -16,6 +16,7 @@ function addFile(){const name=prompt('File name');if(!name)return;if(currentProj
 q('#code-new-file').onclick=addFile;q('#code-add-file').onclick=addFile;
 q('#code-new-project').onclick=()=>{const name=prompt('Project name');if(!name||!name.trim())return;sync();currentProject=newProject(name.trim());projects.unshift(currentProject);currentFile=currentProject.files[0];render();save();runPreview();};
 q('#code-project-select').onchange=e=>{sync();currentProject=projects.find(p=>p.id===e.target.value)||projects[0];currentFile=currentProject.files[0];render();runPreview();};
+q('#code-delete-file').onclick=()=>{if(currentProject.files.length<=1){alert('A project must keep at least one file.');return;}if(!confirm('Delete '+currentFile.name+'? This cannot be undone.'))return;currentProject.files=currentProject.files.filter(f=>f!==currentFile);currentFile=currentProject.files[0];render();save();runPreview();};
 q('#code-copy').onclick=async()=>{try{await navigator.clipboard.writeText(q('#code-editor').value);q('#code-save-state').textContent='Copied';}catch(e){q('#code-save-state').textContent='Clipboard unavailable';}};
 q('#code-download').onclick=()=>{sync();const blob=new Blob([JSON.stringify(currentProject,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='aether-project.json';a.click();URL.revokeObjectURL(url);};
 document.querySelectorAll('[data-code-prompt]').forEach(b=>b.onclick=()=>q('#code-ai-prompt').value=b.dataset.codePrompt);
