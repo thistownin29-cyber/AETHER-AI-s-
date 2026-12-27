@@ -36,6 +36,7 @@ function compactScores(result){
 export async function retrieveLiveChatData(message=""){
  const intent=detectLiveDataIntent(message);
  const context=[],sources=[],failures=[];
+ if(intent.marketIntent&&!intent.marketSymbol)context.push("LIVE MARKET DATA REQUEST NEEDS A TICKER: The user asked for a current market price or quote but did not provide an unambiguous ticker. Ask which ticker they mean; do not guess a symbol or invent a live quote.");
  if(intent.marketRequested){
   if(!marketDataStatus().configured){
    failures.push({type:"market_quote",message:"Live market quotes are not configured on this AETHER server."});
@@ -51,6 +52,7 @@ export async function retrieveLiveChatData(message=""){
    }
   }
  }
+ if(intent.sportsDataRequested&&!intent.sportsKey)context.push("LIVE SPORTS DATA REQUEST NEEDS A LEAGUE: The user asked for odds or scores but did not identify a supported league. Ask which sport or league they mean; do not guess live results.");
  if(intent.sportsKey&&(intent.oddsRequested||intent.scoresRequested)){
   if(!sportsDataStatus().configured){
    failures.push({type:"sports_data",sport:intent.sportsKey,message:"Sports data is not configured on this AETHER server."});
