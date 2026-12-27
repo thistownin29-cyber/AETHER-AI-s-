@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
  aetherModelCatalogUrl,
  aetherChatCompletionsUrl,
- extractAetherChatText
+ extractAetherChatText,
+ extractAetherModels
 } from "../src/aether-core-utils.js";
 
 test("normalizes an OpenAI-compatible model catalog endpoint",()=>{
@@ -35,4 +36,21 @@ test("supports compatible Responses API output text payloads",()=>{
 test("returns an empty string for malformed or textless provider payloads",()=>{
  assert.equal(extractAetherChatText(null),"");
  assert.equal(extractAetherChatText({choices:[{message:{content:[{type:"image"}]}}]}),"");
+});
+
+test("normalizes and deduplicates models returned by an OpenAI-compatible host",()=>{
+ const models=extractAetherModels({data:[
+  {id:"gemma4:e2b",context_length:8192},
+  {id:"llama3.2:3b"},
+  {id:"gemma4:e2b"},
+  {id:"models/qwen2.5-coder:7b"},
+  {id:"bad model id"}
+ ]});
+ assert.deepEqual(models.map(model=>model.id),["gemma4:e2b","llama3.2:3b","qwen2.5-coder:7b"]);
+ assert.equal(models.find(model=>model.id==="gemma4:e2b").contextLength,8192);
+});
+
+test("accepts a native models array and rejects malformed model identifiers",()=>{
+ assert.deepEqual(extractAetherModels({models:[{name:"models/phi4-mini"}]}).map(model=>model.id),["phi4-mini"]);
+ assert.deepEqual(extractAetherModels({data:[{id:""}]}),[]);
 });
