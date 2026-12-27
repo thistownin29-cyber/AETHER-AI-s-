@@ -39,7 +39,7 @@ export function extractAetherModels(data){
  for(const row of rows){
   const raw=typeof row?.id==="string"?row.id:typeof row?.model_id==="string"?row.model_id:typeof row?.name==="string"?row.name:"";
   const id=raw.replace(/^models\//,"").trim();
-  if(!/^[a-zA-Z0-9._:/-]{1,180}$/.test(id)||unique.has(id))continue;
+  if(!/^@?[a-zA-Z0-9._:/-]{1,180}$/.test(id)||unique.has(id))continue;
   unique.set(id,{id,name:raw||id,contextLength:Number.isFinite(row?.context_length)?row.context_length:null});
   if(unique.size>=500)break;
  }
