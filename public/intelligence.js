@@ -104,7 +104,7 @@ async function loadAetherCoreStatus(){
  try{
   const data=await window.aetherApi("/api/aether/status");
   const profiles=Object.entries(data.profiles||{}).filter(([,model])=>Boolean(model)).map(([lane,model])=>lane+": "+model);
-  if(data.reachable){el.textContent="ONLINE · "+data.model+" · native inference reachable"+(profiles.length?" · specialists: "+profiles.join(", "):" · specialist profiles use the default model");el.classList.remove("error");}
+  if(data.reachable){el.textContent="MODEL CATALOG REACHABLE · "+data.model+" · chat generation still needs a live smoke test"+(profiles.length?" · specialists: "+profiles.join(", "):" · specialist profiles use the default model");el.classList.remove("error");}
   else if(data.configured){el.textContent="CONFIGURED · inference host is not reachable"+(data.reason? " · "+data.reason:"")+" · check endpoint/network";el.classList.add("error");}
   else{el.textContent="NOT CONFIGURED · Add AETHER_MODEL_BASE_URL to the AETHER server environment to activate the native model";el.classList.add("error");}
  }catch(error){el.textContent="Could not check AETHER Core status: "+error.message;el.classList.add("error");}
