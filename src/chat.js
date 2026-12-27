@@ -3,6 +3,7 @@ import {generateReply} from "./providers.js";
 import {buildAetherOrchestrationMessage} from "./orchestrator.js";
 import {searchResearch,researchProviderStatus,shouldSearchResearch,validateResearchCitations} from "./research.js";
 import {buildVaultContext,validateVaultCitations} from "./knowledge-utils.js";
+import {retrieveLiveChatData} from "./live-data.js";
 
 const MAX_HISTORY=20;
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -79,6 +80,14 @@ export async function chat(req,res){
     systemMessages.push({role:"system",content:"The user requested current/source-based research, but no web search provider is configured. State that live web verification is unavailable. Do not claim to have browsed or invent citations."});
    }
   }
+  let liveData={context:null,sources:[],failures:[]};
+  try{
+   liveData=await retrieveLiveChatData(message.trim());
+   if(liveData.context)systemMessages.push({role:"system",content:liveData.context});
+  }catch(error){
+   liveData={context:null,sources:[],failures:[{type:"live_data",message:"Live data retrieval failed safely: "+String(error.message||"unavailable").slice(0,180)}]};
+   systemMessages.push({role:"system",content:"The user requested current market or sports data, but the live-data adapter failed. State that live verification did not complete; do not invent prices, odds or scores."});
+  }
   const modelMessages=[...systemMessages,...messages];
   const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages,orchestration.route.lane):await generateReply(req.user.id,provider,model,modelMessages,orchestration.route.lane);
 
@@ -101,7 +110,7 @@ export async function chat(req,res){
   }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
   finally{client.release();}
 
-  res.json({conversationId:id,reply:citedText,research:research?{providersUsed:research.providersUsed,results:research.results.map(({title,url,provider,publishedAt,retrievedAt})=>({title,url,provider,publishedAt,retrievedAt})),retrievedAt:research.retrievedAt,error:research.error||null,invalidCitationCount:citationCheck.invalid.length}:null,knowledge:vaultSources.length?{references:vaultSources.map(({id,title,updatedAt})=>({id,title,updatedAt}))}:null,provider:answer.provider,model:answer.model,capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
+  res.json({conversationId:id,reply:citedText,research:research?{providersUsed:research.providersUsed,results:research.results.map(({title,url,provider,publishedAt,retrievedAt})=>({title,url,provider,publishedAt,retrievedAt})),retrievedAt:research.retrievedAt,error:research.error||null,invalidCitationCount:citationCheck.invalid.length}:null,knowledge:vaultSources.length?{references:vaultSources.map(({id,title,updatedAt})=>({id,title,updatedAt}))}:null,liveData:liveData.sources.length||liveData.failures.length?{sources:liveData.sources,failures:liveData.failures}:null,provider:answer.provider,model:answer.model,capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,qualityPass:mode==="deep"?Boolean(answer.qualityPass):null,usage:{dailyLimit:null,unlimited:true}});
  }catch(error){
   if(createdConversation&&id){
    await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2 AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id=$1)",[id,req.user.id]).catch(()=>{});
