@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup,core,client,providers,config]=await Promise.all([
+const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup,core,client,providers,config,utils]=await Promise.all([
  readFile(join(root,"inference/compose.yaml"),"utf8"),
  readFile(join(root,"inference/remote-tunnel.compose.yaml"),"utf8"),
  readFile(join(root,"inference/Caddyfile"),"utf8"),
@@ -14,7 +14,8 @@ const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup,core,clien
  readFile(join(root,"src/aether-core.js"),"utf8"),
  readFile(join(root,"src/aether-core-client.js"),"utf8"),
  readFile(join(root,"src/providers.js"),"utf8"),
- readFile(join(root,"src/config.js"),"utf8")
+ readFile(join(root,"src/config.js"),"utf8"),
+ readFile(join(root,"src/aether-core-utils.js"),"utf8")
 ]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
@@ -31,7 +32,7 @@ const checks=[
  [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
  [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."],
  [client.includes('redirect:"error"')&&providers.includes('redirect:"error"')&&providers.includes('fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"})'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
- [config.includes('u.protocol==="https:"')&&config.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
+ [config.includes("isSecureAetherModelUrl")&&utils.includes('url.protocol==="https:"')&&utils.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
 if(failures.length){
