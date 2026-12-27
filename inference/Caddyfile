@@ -1,5 +1,5 @@
 :8080 {
   @unauthorized not header Authorization "Bearer {$AETHER_TUNNEL_TOKEN}"
-  respond @unauthorized 401
+  respond @unauthorized "Unauthorized" 401
   reverse_proxy ollama:11434
 }
