@@ -18,7 +18,7 @@ const schema=z.object({
  SEC_USER_AGENT:z.preprocess(v=>v===""?undefined:v,z.string().min(10).max(200).optional()),
  FINNHUB_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(8).max(500).optional()),
  ODDS_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(8).max(500).optional()),
- AETHER_MODEL_BASE_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(v=>{const u=new URL(v);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash;},"Use an HTTP(S) inference endpoint without embedded credentials or query parameters.").optional()),
+ AETHER_MODEL_BASE_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(v=>{const u=new URL(v);const localHost=["localhost","127.0.0.1","[::1]"].includes(u.hostname);return (u.protocol==="https:"||(u.protocol==="http:"&&localHost))&&!u.username&&!u.password&&!u.search&&!u.hash;},"Use HTTPS for remote inference hosts; HTTP is allowed only for localhost. Do not embed credentials or query parameters.").optional()),
  AETHER_MODEL_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(500).optional()),
  AETHER_MODEL_NAME:z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).default("qwen3.5:4b"),
  AETHER_MODEL_CODING:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).optional()),
