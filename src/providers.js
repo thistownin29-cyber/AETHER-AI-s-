@@ -2,6 +2,7 @@ import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pool} from "./db.js";
 import {config} from "./config.js";
 import {aetherCoreStatus,probeAetherCore,requestAetherCore,listAetherModels} from "./aether-core.js";
+import {selectAetherModel} from "./aether-core-utils.js";
 
 const providers={
  aether:{label:"AETHER Core",defaultModel:config.AETHER_MODEL_NAME,endpoint:null},
@@ -113,9 +114,13 @@ export async function generateReply(userId,requestedProvider,requestedModel,mess
   const apiKey=await credential(userId,provider);
   if(!apiKey)continue;
   foundCredential=true;
-  const profile=String(capability||"general").toUpperCase().replace(/[^A-Z]/g,"");
-  const specialistModel=provider==="aether"&&profile!=="GENERAL"?config["AETHER_MODEL_"+profile]:undefined;
-  const model=requestedModel||specialistModel||providers[provider].defaultModel;
+  const model=provider==="aether"
+   ?selectAetherModel(capability,requestedModel,providers[provider].defaultModel,{
+    coding:config.AETHER_MODEL_CODING,research:config.AETHER_MODEL_RESEARCH,quant:config.AETHER_MODEL_QUANT,
+    sports:config.AETHER_MODEL_SPORTS,creative:config.AETHER_MODEL_CREATIVE,planning:config.AETHER_MODEL_PLANNING,
+    analysis:config.AETHER_MODEL_ANALYSIS
+   })
+   :requestedModel||providers[provider].defaultModel;
   try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
