@@ -12,6 +12,8 @@ export function aetherChatCompletionsUrl(baseUrl){
  return /\/chat\/completions$/i.test(base)?base:base+"/chat/completions";
 }
 function textFromContent(content){
+ if(content===undefined)return undefined;
+ if(content===null)return null;
  if(typeof content==="string")return content;
  if(!Array.isArray(content))return "";
  return content.map(part=>{
