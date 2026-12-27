@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createAetherCoreClient} from "../src/aether-core-client.js";
+
+const settings={
+ AETHER_MODEL_BASE_URL:"https://api.cloudflare.com/client/v4/accounts/account123/ai/v1",
+ AETHER_MODEL_CATALOG_URL:"https://api.cloudflare.com/client/v4/accounts/account123/ai/models/search?task=Text%20Generation",
+ AETHER_MODEL_API_KEY:"test-cloudflare-token",
+ AETHER_MODEL_NAME:"@cf/qwen/qwen3-30b-a3b-fp8",
+ AETHER_MODEL_TIMEOUT_MS:60000
+};
+const catalog={success:true,result:[
+ {model_id:"@cf/qwen/qwen3-30b-a3b-fp8",name:"Qwen3 30B A3B"},
+ {model_id:"@cf/meta/llama-3.2-3b-instruct",name:"Llama 3.2 3B"}
+]};
+
+test("probes the separate Cloudflare model catalog with bearer authentication",async()=>{
+ let observed;
+ const client=createAetherCoreClient(settings,async(url,options)=>{
+  observed={url,authorization:options.headers.Authorization};
+  return new Response(JSON.stringify(catalog),{status:200,headers:{"Content-Type":"application/json"}});
+ });
+ const status=await client.probe();
+ assert.equal(status.reachable,true);
+ assert.equal(observed.url,settings.AETHER_MODEL_CATALOG_URL);
+ assert.equal(observed.authorization,"Bearer test-cloudflare-token");
+});
+
+test("lists Cloudflare model IDs from the result catalog format",async()=>{
+ const client=createAetherCoreClient(settings,async()=>new Response(JSON.stringify(catalog),{status:200}));
+ const models=await client.listModels();
+ assert.deepEqual(models.map(model=>model.id),[
+  "@cf/meta/llama-3.2-3b-instruct",
+  "@cf/qwen/qwen3-30b-a3b-fp8"
+ ]);
+});
+
+test("sends AETHER chat completions to Cloudflare's compatible endpoint",async()=>{
+ let observed;
+ const client=createAetherCoreClient(settings,async(url,options)=>{
+  observed={url,options,body:JSON.parse(options.body)};
+  return new Response(JSON.stringify({choices:[{message:{content:"AETHER is online."}}]}),{status:200,headers:{"Content-Type":"application/json"}});
+ });
+ const answer=await client.request([{role:"user",content:"Hello"}]);
+ assert.equal(answer,"AETHER is online.");
+ assert.equal(observed.url,"https://api.cloudflare.com/client/v4/accounts/account123/ai/v1/chat/completions");
+ assert.equal(observed.options.headers.Authorization,"Bearer test-cloudflare-token");
+ assert.equal(observed.body.model,settings.AETHER_MODEL_NAME);
+ assert.equal(observed.body.stream,false);
+ assert.equal(observed.body.messages.at(-1).content,"Hello");
+});
