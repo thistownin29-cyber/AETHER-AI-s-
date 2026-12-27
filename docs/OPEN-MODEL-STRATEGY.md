@@ -61,7 +61,7 @@ Run the automated repository checks on every change:
 
 `npm run check`
 
-Before declaring a model production-ready, also run a repeatable model evaluation set on the actual deployed model and hardware. Track task success, exact-match/code-test pass rate, citation precision, factual error rate, latency (p50/p95), memory use, and failure rate. Compare results against a fixed baseline and retain the prompts, model revision, runtime version, and evaluation date.
+After configuring the inference endpoint and model, run the live smoke suite with `npm run evaluate:model`. It checks arithmetic, basic code generation, and honest handling of unavailable live data. It reports per-task latency and pass/fail results. These are smoke checks only, not a comprehensive benchmark or safety certification.\n\nBefore declaring a model production-ready, also run a repeatable model evaluation set on the actual deployed model and hardware. Track task success, exact-match/code-test pass rate, citation precision, factual error rate, latency (p50/p95), memory use, and failure rate. Compare results against a fixed baseline and retain the prompts, model revision, runtime version, and evaluation date.
 
 A passing JavaScript CI run proves neither model quality nor inference availability. AETHER Core is operational only after the real inference host is reachable and an end-to-end authenticated chat request succeeds.
 
