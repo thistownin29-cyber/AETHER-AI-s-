@@ -40,7 +40,7 @@ This is a staged architecture, not a claim that separate autonomous agents or ev
 
 3. Pull a model only after checking its current model card and license. Example from the current setup guide:
 
-   `docker exec -it aether-ollama ollama pull gemma4:e2b`
+   `docker exec -it aether-ollama ollama pull qwen3.5:4b`
 
 4. Check that Ollama exposes the model catalog locally:
 
@@ -48,7 +48,7 @@ This is a staged architecture, not a claim that separate autonomous agents or ev
 
 5. Configure the AETHER API server with:
    - `AETHER_MODEL_BASE_URL=http://127.0.0.1:11434/v1` when the API and Ollama run on the same host.
-   - `AETHER_MODEL_NAME=gemma4:e2b`
+   - `AETHER_MODEL_NAME=qwen3.5:4b`
    - `AETHER_MODEL_TIMEOUT_MS=60000`
 
 6. Optionally assign task-specialist model IDs on the AETHER API server. Each profile falls back to `AETHER_MODEL_NAME` when unset:
@@ -64,7 +64,7 @@ An explicit model selected by the user takes precedence over the task profile. T
 
 7. If AETHER runs on Render or another remote host, localhost is not the inference machine. Use a separate secured inference host reachable by the API server, with HTTPS/private networking and authentication. Never expose Ollama's unauthenticated port directly to the public internet.
 
-The model catalog for AETHER Core is read from the configured inference host. The configured default model is retained in the picker even if the host's catalog omits it.
+The model catalog for AETHER Core is read from the configured inference host. The configured default model is retained in the picker even if the host's catalog omits it. The starter default is Qwen3.5 4B (`qwen3.5:4b`), an approximately 4 GB Ollama package whose model card lists Apache 2.0. A larger optional upgrade is Qwen3.8 27B (`qwen3.8`), approximately 19 GB with Apache 2.0; use it only on hardware with sufficient memory. Check the exact model card and runtime compatibility before deployment.
 
 ## Evaluation gate
 
