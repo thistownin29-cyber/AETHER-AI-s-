@@ -49,7 +49,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
     creative:settings.AETHER_MODEL_CREATIVE||null,planning:settings.AETHER_MODEL_PLANNING||null,
     analysis:settings.AETHER_MODEL_ANALYSIS||null
    },
-   mode:"self-hosted OpenAI-compatible inference",
+   mode:settings.AETHER_MODEL_CATALOG_URL?"hosted open-weight inference":"self-hosted OpenAI-compatible inference",
    description:modelBaseUrl
     ?"AETHER has a model endpoint configured. Reachability is checked separately."
     :"AETHER Core is built in, but its model endpoint has not been configured on the server."
