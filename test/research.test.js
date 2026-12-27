@@ -144,3 +144,14 @@ test("removes citation labels that do not exist in the retrieved source set",()=
  const empty=validateResearchCitations("No source [S1] was retrieved.",0);
  assert.equal(empty.text,"No source [unverified citation] was retrieved.");
 });
+
+test("does not send pure current quote and sports odds requests to generic research providers",()=>{
+ assert.equal(shouldSearchResearch("What is the latest stock price of $TSLA?"),false);
+ assert.equal(shouldSearchResearch("Show NBA odds and latest scores"),false);
+ assert.equal(shouldSearchResearch("What is the current stock price?"),false);
+});
+
+test("still researches live market or sports questions when research is explicitly requested",()=>{
+ assert.equal(shouldSearchResearch("Research the latest stock price of $TSLA and cite sources"),true);
+ assert.equal(shouldSearchResearch("Search the web for current NBA odds and compare sources"),true);
+});
