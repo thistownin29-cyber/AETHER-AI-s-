@@ -77,7 +77,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   let response;
   try{response=await fetchImpl(aetherModelCatalogUrl(modelBaseUrl),{headers:authHeaders(),signal:AbortSignal.timeout(8000),redirect:"error"});}
   catch{throw Object.assign(new Error("AETHER Core could not reach its model catalog. Check the inference host and network."),{status:503});}
-  const data=await readJsonLimited(response,1_000_000).catch(()=>null);
+  const data=await readJsonLimited(response,1_000_000);
   if(!response.ok)throw Object.assign(new Error("AETHER Core model host rejected model discovery (HTTP "+response.status+")."),{status:503});
   const models=extractAetherModels(data);
   if(!models.length)throw Object.assign(new Error("AETHER Core model host returned no usable model identifiers."),{status:502});
