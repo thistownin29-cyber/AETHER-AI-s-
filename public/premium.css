@@ -2266,3 +2266,184 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 .sports-outcomes{display:flex;flex-wrap:wrap;gap:7px}
 .sports-outcome{font-size:11px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:999px;padding:6px 8px}
 @media(max-width:760px){.sports-results-grid{grid-template-columns:1fr}}
+
+
+/* AETHER Intelligence mobile layout repair — keep the heading, privacy notice,
+   cards, and navigation in normal document flow at every viewport width. */
+#intelligence-section{
+  width:100%!important;
+  max-width:1440px!important;
+  min-width:0!important;
+  margin:0 auto!important;
+  padding:clamp(14px,2.4vw,30px) clamp(12px,2.2vw,28px) 34px!important;
+  box-sizing:border-box!important;
+}
+#intelligence-section *,
+#intelligence-section *::before,
+#intelligence-section *::after{box-sizing:border-box}
+#intelligence-section .page-heading{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  flex-wrap:wrap!important;
+  gap:14px!important;
+  min-width:0!important;
+}
+#intelligence-section .page-heading>div{flex:1 1 260px!important;min-width:0!important}
+#intelligence-section .page-heading .muted{max-width:72ch!important;overflow-wrap:anywhere!important}
+#intelligence-section .count-chip{flex:0 1 auto!important;max-width:100%!important;white-space:normal!important;text-align:center!important}
+#intelligence-section .intelligence-hero,
+#intelligence-section .intelligence-grid,
+#intelligence-section .intelligence-card{min-width:0!important;max-width:100%!important}
+#intelligence-section .intelligence-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;
+}
+#intelligence-section .intelligence-card{
+  overflow:hidden!important;
+  overflow-wrap:anywhere!important;
+}
+#intelligence-section .intelligence-card p,
+#intelligence-section .intelligence-card small,
+#intelligence-section .intelligence-card label,
+#intelligence-section .intelligence-card a{min-width:0;overflow-wrap:anywhere}
+#intelligence-section .intelligence-card input,
+#intelligence-section .intelligence-card textarea,
+#intelligence-section .intelligence-card select{width:100%;max-width:100%;min-width:0}
+#intelligence-section .intelligence-actions,
+#intelligence-section .model-hub-links,
+#intelligence-section .vault-tools{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+#intelligence-section .intelligence-actions>*,
+#intelligence-section .model-hub-links>*{max-width:100%;min-width:0}
+#intelligence-section .privacy-note.intelligence-privacy-note{
+  position:static!important;
+  inset:auto!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:12px!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:16px 0 0!important;
+  padding:14px 16px!important;
+  white-space:normal!important;
+  overflow:visible!important;
+}
+#intelligence-section .intelligence-privacy-note p{
+  min-width:0!important;
+  margin:0!important;
+  line-height:1.65!important;
+  overflow-wrap:anywhere!important;
+}
+#workspace-view .app-nav-item{min-width:0}
+@media(max-width:767px){
+  #intelligence-section{padding:14px 12px calc(92px + env(safe-area-inset-bottom))!important}
+  #intelligence-section .intelligence-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  #intelligence-section .intelligence-hero{padding:18px!important}
+  #intelligence-section .intelligence-card{padding:17px!important}
+  #intelligence-section .page-heading{gap:10px!important;margin-bottom:14px!important}
+  #intelligence-section .page-heading h1{font-size:clamp(29px,8vw,42px)!important;line-height:1.08!important;overflow-wrap:break-word}
+  #intelligence-section .page-heading .muted{font-size:13px!important;line-height:1.6!important}
+  #intelligence-section .count-chip{font-size:9px!important;padding:7px 9px!important}
+  #intelligence-section .intelligence-privacy-note{margin-top:12px!important}
+  #workspace-view .app-nav{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:4px!important;
+    width:100%!important;
+    min-width:0!important;
+    padding:5px 10px calc(5px + env(safe-area-inset-bottom))!important;
+  }
+  #workspace-view .app-nav>.app-nav-item{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:48px!important;
+    padding:4px 2px!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    align-items:center!important;
+    gap:2px!important;
+    overflow:visible!important;
+    white-space:normal!important;
+  }
+  #workspace-view .app-nav>.app-nav-item span{
+    display:block!important;
+    flex:0 0 auto!important;
+    font-size:17px!important;
+    line-height:1.15!important;
+  }
+  #workspace-view .app-nav>.app-nav-item b{
+    display:block!important;
+    max-width:100%!important;
+    min-width:0!important;
+    font-size:9px!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+}
+@media(max-width:520px){
+  #trends-section .trends-topbar{align-items:flex-start!important;gap:10px!important}
+  #trends-section .trends-topbar>div{min-width:0!important}
+  #trends-section .back-to-aether{flex:0 1 auto!important;max-width:48%!important;white-space:normal!important}
+  #trends-section .trends-layout{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;
+    align-content:start!important;
+    align-items:start!important;
+    gap:14px!important;
+    min-width:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    padding:8px 14px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+  #trends-section .trends-copy{width:100%!important;min-width:0!important}
+  #trends-section .trends-tabs{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    justify-content:stretch!important;
+    align-items:stretch!important;
+    gap:6px!important;
+    width:100%!important;
+  }
+  #trends-section .trends-tab{
+    min-width:0!important;
+    width:100%!important;
+    min-height:48px!important;
+    padding:7px 3px!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    white-space:normal!important;
+  }
+  #trends-section .trends-tab span{
+    display:block!important;
+    max-width:100%!important;
+    font-size:10px!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    white-space:normal!important;
+    writing-mode:horizontal-tb!important;
+    overflow-wrap:anywhere!important;
+  }
+  #trends-section .trends-content{max-height:none!important;min-height:0!important;overflow:visible!important;padding:15px 2px 10px!important}
+  #trends-section .trends-art{width:100%!important;height:250px!important;min-height:230px!important}
+  #trends-section .trends-art-caption{font-size:8px!important;letter-spacing:.12em!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #trends-section .trends-device,
+  #trends-section .trends-orb{animation:none!important}
+}
