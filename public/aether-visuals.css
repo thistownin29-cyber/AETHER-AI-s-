@@ -153,3 +153,9 @@ body:before{opacity:.28!important;background-size:48px 48px!important;mask-image
 .vault-tag{color:#a9d8ce;background:rgba(93,130,190,.10)}
 .vault-note{min-width:0}.vault-note>p{overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:600px){.vault-link-inspector{padding:10px}.vault-note-relations{gap:5px}.vault-link-chip,.vault-tag{font-size:10px}}
+
+
+.vault-note-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.vault-inline-link{display:inline;border:0;border-bottom:1px dotted rgba(133,240,199,.72);padding:0 2px;background:transparent;color:#9be9ca;font:inherit;cursor:pointer}
+.vault-inline-link:hover,.vault-inline-link:focus-visible{color:#fff;border-bottom-style:solid;outline:none}
+.vault-inline-link.is-unresolved{color:#d8b77f;border-bottom-color:rgba(216,183,127,.65)}
