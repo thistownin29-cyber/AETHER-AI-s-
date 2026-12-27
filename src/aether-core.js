@@ -1,5 +1,5 @@
 import {config} from "./config.js";
-import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText} from "./aether-core-utils.js";
+import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText,extractAetherModels} from "./aether-core-utils.js";
 
 export function aetherCoreStatus(){
  return {
@@ -27,6 +27,19 @@ export async function probeAetherCore(){
  }catch{
   return {...aetherCoreStatus(),reachable:false,reason:"host_unreachable"};
  }
+}
+
+export async function listAetherModels(){
+ if(!config.AETHER_MODEL_BASE_URL)throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet."),{status:409});
+ const headers={};if(config.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+config.AETHER_MODEL_API_KEY;
+ let response;
+ try{response=await fetch(aetherModelCatalogUrl(config.AETHER_MODEL_BASE_URL),{headers,signal:AbortSignal.timeout(8000)});}
+ catch{throw Object.assign(new Error("AETHER Core could not reach its model catalog. Check the inference host and network."),{status:503});}
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw Object.assign(new Error("AETHER Core model host rejected model discovery (HTTP "+response.status+")."),{status:503});
+ const models=extractAetherModels(data);
+ if(!models.length)throw Object.assign(new Error("AETHER Core model host returned no usable model identifiers."),{status:502});
+ return models;
 }
 
 export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME){
