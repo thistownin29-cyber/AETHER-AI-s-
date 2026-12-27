@@ -60,6 +60,31 @@ After the deploy finishes, sign in to AETHER and open its AETHER Core status. Co
 - Never expose Ollama's port 11434 directly to the public internet. The provided Compose setup binds it to loopback and exposes only the authenticated tunnel proxy.
 - Do not enable third-party AI providers unless you explicitly choose to connect and use them.
 
+
+## No-GPU alternative: Cloudflare Workers AI
+
+If you do not have a computer to run Ollama, you can use Cloudflare's hosted open-weight inference instead. This is not a self-owned physical server, but it avoids deploying or maintaining a GPU machine and keeps AETHER Core as the provider in the app.
+
+1. Create or sign in to a Cloudflare account and open Workers AI.
+2. Find your Cloudflare Account ID in the dashboard.
+3. Create an API token with the minimum Workers AI permissions needed to run models and search the AI model catalog. Store it as a secret; do not commit it or send it in chat.
+4. Check the account's text-generation catalog at `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/models/search?task=Text%20Generation`. Choose a currently available model. A reasonable starting candidate is `@cf/openai/gpt-oss-20b`, but verify availability and eligibility in your account before configuring it.
+5. In the Render AETHER web service, add these server environment variables without replacing existing variables:
+
+| Variable | Value |
+|---|---|
+| `AETHER_MODEL_BASE_URL` | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1` |
+| `AETHER_MODEL_CATALOG_URL` | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/models/search?task=Text%20Generation` |
+| `AETHER_MODEL_API_KEY` | Your Cloudflare API token |
+| `AETHER_MODEL_NAME` | The exact model ID returned by the catalog, e.g. `@cf/openai/gpt-oss-20b` |
+| `AETHER_MODEL_TIMEOUT_MS` | `60000` |
+
+6. Save and deploy. In AETHER, check AETHER Core reachability and run its model test. If it fails, verify the token permissions, model ID, account ID, and current model access.
+
+Cloudflare Workers AI currently includes 10,000 Neurons per day at no charge on the Free plan. Usage beyond that requires a paid Workers plan and is billed; exceeding the free limit on Free causes inference requests to fail. Some model IDs require a paid billing method even before the general allowance is exhausted. This is a limited free tier, not unlimited free compute. Review [current pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [the OpenAI-compatible endpoint guide](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/) before enabling it.
+
+Cloudflare's OpenAI-compatible endpoint does not expose a conventional `/v1/models` listing route; the separate account AI catalog URL above is why AETHER supports `AETHER_MODEL_CATALOG_URL`. Chat requests use Cloudflare's documented `/v1/chat/completions` route.
+
 ## Stop / restart
 
 Stop the containers from the repository root:
