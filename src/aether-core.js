@@ -78,3 +78,15 @@ export async function requestAetherCore(messages,model=config.AETHER_MODEL_NAME)
  if(typeof answer!=="string"||!answer.trim())throw Object.assign(new Error("AETHER Core's model host returned an empty response. Check the selected model and its chat-completions compatibility."),{status:502});
  return answer.trim();
 }
+
+export async function testAetherCore(){
+ const started=Date.now();
+ const reply=await requestAetherCore([{role:"user",content:"Reply with exactly AETHER_READY."}],config.AETHER_MODEL_NAME);
+ const normalized=reply.trim().replace(/\s+/g," ");
+ return {
+  ok:/^AETHER_READY[.!]?$/i.test(normalized),
+  model:config.AETHER_MODEL_NAME,
+  latencyMs:Date.now()-started,
+  response:normalized.slice(0,160)
+ };
+}
