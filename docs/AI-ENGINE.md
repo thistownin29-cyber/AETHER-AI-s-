@@ -15,6 +15,7 @@ Set these variables in the AETHER server environment (Render service environment
 - `AETHER_MODEL_API_KEY`: optional server-only bearer token if the model host requires authentication.
 - `AETHER_MODEL_NAME`: model identifier accepted by the inference host; defaults to `aether-core`.
 - `AETHER_MODEL_TIMEOUT_MS`: request timeout from 5,000 to 180,000 ms; defaults to 60,000.
+- Optional task-specialist IDs: `AETHER_MODEL_CODING`, `AETHER_MODEL_RESEARCH`, `AETHER_MODEL_QUANT`, `AETHER_MODEL_SPORTS`, `AETHER_MODEL_CREATIVE`, `AETHER_MODEL_PLANNING`, and `AETHER_MODEL_ANALYSIS`. Each falls back to the default model; an explicit model selected in the UI takes precedence.
 
 Do not expose an unauthenticated model endpoint to the public internet. Prefer private networking or HTTPS plus authentication. A `localhost` URL on a user's browser/device is not reachable from the hosted Render server. The Intelligence page's LM Studio local test is a device-local connectivity check; it does not configure server-side inference.
 
@@ -23,6 +24,7 @@ Do not expose an unauthenticated model endpoint to the public internet. Prefer p
 - Manual provider selection can target `aether` (AETHER Core), `openai`, `anthropic`, `gemini`, or `openrouter`.
 - Auto select uses AETHER Core only. It never falls back to OpenAI, Anthropic, Gemini, or OpenRouter.
 - External providers are optional integrations used only when the user explicitly selects one. This prevents unexpected third-party data sharing and provider charges.
+- Unified Intelligence passes its primary task lane into native model selection. If the matching specialist model ID is configured, AETHER Core uses it; otherwise it falls back to the default. This is task-aware single-model routing, not a claim of parallel autonomous agents. The authenticated AETHER status endpoint reports configured specialist profile IDs.
 - The provider connection screen reports whether the native endpoint is configured and whether its model catalog can actually be reached. The AETHER Core model picker now reads and validates the live model list from the configured inference host, deduplicates model IDs, rejects malformed identifiers, and retains the configured default if the host omits it.
 - AETHER Core uses the same account-scoped conversation history and opt-in Knowledge Vault context as the other providers.
 - `GET /api/aether/status` (authenticated) checks the configured model host's OpenAI-compatible `/models` endpoint and reports configured/reachable state, without returning the URL, key, or other secrets. `GET /api/providers` also reports native model reachability.
@@ -34,9 +36,10 @@ This adapter makes AETHER's inference layer independent of a commercial AI API, 
 2. Set `CREDENTIAL_ENCRYPTION_KEY` in the server environment to 64 random hexadecimal characters. Generate one with `openssl rand -hex 32`. Keep it private and back it up securely; losing it makes stored provider credentials unreadable.
 3. On a separate machine with sufficient compute, install Docker and run `docker compose -f inference/compose.yaml up -d`. This starts Ollama with its API bound to loopback only.
 4. Pull an open-weight model compatible with your hardware, for example `docker exec -it aether-ollama ollama pull gemma4:e2b`, then verify with `docker exec -it aether-ollama ollama run gemma4:e2b`. Model sizes and memory requirements vary; do not assume the Render web service can run it.
-5. For a local AETHER API on the same machine, set `AETHER_MODEL_BASE_URL=http://127.0.0.1:11434/v1` and `AETHER_MODEL_NAME=gemma4:e2b`. For hosted Render, do NOT use localhost: deploy inference on a separate secured server with sufficient compute, expose only a private/authenticated HTTPS endpoint, and set that reachable `/v1` endpoint plus model name and optional key in Render environment variables.
-6. Keep Ollama's unauthenticated API private; never expose port 11434 directly to the public internet.
-7. Deploy AETHER over HTTPS, keep `APP_ORIGIN` exact, and configure trusted proxy hops correctly. Use Auto select for AETHER Core; external providers require explicit manual selection.
+5. After configuring the endpoint and model, run `npm run evaluate:model` from the repository to smoke-test arithmetic, code generation, and honest handling of unavailable live data. This is not a full model quality or safety certification.
+6. For a local AETHER API on the same machine, set `AETHER_MODEL_BASE_URL=http://127.0.0.1:11434/v1` and `AETHER_MODEL_NAME=gemma4:e2b`. For hosted Render, do NOT use localhost: deploy inference on a separate secured server with sufficient compute, expose only a private/authenticated HTTPS endpoint, and set that reachable `/v1` endpoint plus model name and optional key in Render environment variables.
+7. Keep Ollama's unauthenticated API private; never expose port 11434 directly to the public internet.
+8. Deploy AETHER over HTTPS, keep `APP_ORIGIN` exact, and configure trusted proxy hops correctly. Use Auto select for AETHER Core; external providers require explicit manual selection.
 ## Endpoints
 - `GET /api/providers` — list supported providers and connection state.\n- `GET /api/providers/models?provider=openrouter` — retrieve the connected account’s current model catalog.
 - `POST /api/providers` — connect one provider: `{"provider":"openai","apiKey":"..."}`.
