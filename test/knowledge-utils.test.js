@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildVaultContext,validateVaultCitations} from "../src/knowledge-utils.js";
+import {buildVaultContext,validateVaultCitations,extractVaultCitationIndices} from "../src/knowledge-utils.js";
 
 test("builds labeled context with note metadata",()=>{
  const vault=buildVaultContext([{id:"note-1",title:"AETHER plan",content:"Build the native model.",updated_at:"2026-12-26T12:00:00.000Z"}]);
@@ -39,4 +39,13 @@ test("does not accept fabricated citations when no vault notes were supplied",()
  const result=validateVaultCitations("This came from [V1].",0);
  assert.equal(result.text,"This came from [unverified vault citation].");
  assert.equal(result.invalid.length,1);
+});
+
+test("extracts only unique, positive Knowledge Vault citation indices",()=>{
+ assert.deepEqual(extractVaultCitationIndices("Uses [V2], then [V1], repeats [V2], and ignores [V0] [V-1] [S1]."),[2,1]);
+});
+
+test("extracts valid vault citations after invalid citations have been replaced",()=>{
+ const checked=validateVaultCitations("Valid [V1], invalid [V9], valid again [V2].",2);
+ assert.deepEqual(extractVaultCitationIndices(checked.text),[1,2]);
 });
