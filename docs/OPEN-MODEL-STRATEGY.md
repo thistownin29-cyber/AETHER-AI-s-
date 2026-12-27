@@ -64,7 +64,7 @@ An explicit model selected by the user takes precedence over the task profile. T
 
 7. If AETHER runs on Render or another remote host, localhost is not the inference machine. Use a separate secured inference host reachable by the API server, with HTTPS/private networking and authentication. Never expose Ollama's unauthenticated port directly to the public internet.
 
-The model catalog for AETHER Core is read from the configured inference host. The configured default model is retained in the picker even if the host's catalog omits it. The starter default is Qwen3.5 4B (`qwen3.5:4b`), an approximately 4 GB Ollama package whose model card lists Apache 2.0. A larger optional upgrade is Qwen3.8 27B (`qwen3.8`), approximately 19 GB with Apache 2.0; use it only on hardware with sufficient memory. Check the exact model card and runtime compatibility before deployment.
+The model catalog for AETHER Core is read from the configured inference host. The configured default model is retained in the picker even if the host's catalog omits it. The starter default is [Qwen3.5 4B](https://ollama.com/library/qwen3.5:4b) (`qwen3.5:4b`), an approximately 4 GB Ollama package whose model card lists Apache 2.0. A larger optional upgrade is [Qwen3.8 27B](https://ollama.com/library/qwen3.8) (`qwen3.8`), approximately 19 GB with Apache 2.0; use it only on hardware with sufficient memory. Check the exact model card and runtime compatibility before deployment.
 
 ## Evaluation gate
 
