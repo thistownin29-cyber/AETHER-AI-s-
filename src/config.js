@@ -9,7 +9,7 @@ const schema=z.object({
  JWT_SECRET:z.string().min(32),
  JWT_ISSUER:z.string().url(),
  JWT_AUDIENCE:z.string().min(1),
- APP_ORIGIN:z.string().url(),
+ APP_ORIGIN:z.string().url().transform(value=>new URL(value).origin),
  CEO_EMAIL:z.preprocess(v=>typeof v==="string"?v.trim().toLowerCase():v,z.string().email().optional()),
  CEO_SETUP_TOKEN:z.preprocess(v=>v===""?undefined:v,z.string().min(32).optional()),
  CREDENTIAL_ENCRYPTION_KEY:z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
