@@ -27,3 +27,16 @@ export function extractAetherChatText(data){
  const output=Array.isArray(data?.output)?data.output:[];
  return output.flatMap(item=>item?.type==="message"?(item.content||[]).filter(part=>part?.type==="output_text").map(part=>part.text||[]):[]).flat().join("\n");
 }
+
+export function extractAetherModels(data){
+ const rows=Array.isArray(data?.data)?data.data:Array.isArray(data?.models)?data.models:[];
+ const unique=new Map();
+ for(const row of rows){
+  const raw=typeof row?.id==="string"?row.id:typeof row?.name==="string"?row.name:"";
+  const id=raw.replace(/^models\//,"").trim();
+  if(!/^[a-zA-Z0-9._:/-]{1,180}$/.test(id)||unique.has(id))continue;
+  unique.set(id,{id,name:raw||id,contextLength:Number.isFinite(row?.context_length)?row.context_length:null});
+  if(unique.size>=500)break;
+ }
+ return [...unique.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
