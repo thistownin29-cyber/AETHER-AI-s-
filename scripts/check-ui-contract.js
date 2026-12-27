@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory]=await Promise.all([
+const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -22,7 +22,9 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/market-data.js"),"utf8"),
  readFile(join(root,"src/sports-data.js"),"utf8"),
  readFile(join(root,"public/sports.js"),"utf8"),
- readFile(join(root,"public/tools-directory.js"),"utf8")
+ readFile(join(root,"public/tools-directory.js"),"utf8"),
+ readFile(join(root,"src/live-data.js"),"utf8"),
+ readFile(join(root,"src/chat-intelligence.js"),"utf8")
 ]);
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
@@ -72,6 +74,7 @@ const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_T
 const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.");
 const taskModelRoutingUi=app.includes('input.placeholder=provider==="aether"?"Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
+const liveDataChatEnabled=chat.includes("retrieveLiveChatData")&&chat.includes("liveData:liveData.sources")&&liveData.includes("getMarketQuote")&&liveData.includes("getSportsOdds")&&liveData.includes("getSportsScores")&&chatIntelligence.includes("detectLiveDataIntent")&&app.includes("data.liveData?.sources?.length");
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","SPORTS ANALYTICS LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
 const researchMarkers=["searchResearch","normalizeResearchResults","deduplicateResearchResults","requestWikipedia","requestOpenAlex","requestGitHub","validateResearchCitations",'redirect:"error"',"AbortSignal.timeout","BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
@@ -93,7 +96,7 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||!taskModelRoutingUi||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||!secConnectorEnabled||!marketDataEnabled||!sportsDataEnabled||!toolsDirectoryEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
+if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||!taskModelRoutingUi||!liveDataChatEnabled||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||!secConnectorEnabled||!marketDataEnabled||!sportsDataEnabled||!toolsDirectoryEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(missingResearchMarkers.length)console.error("Research gateway safeguards are missing:",missingResearchMarkers.join(", "));
  if(!researchRouteEnabled)console.error("Research gateway routes are missing.");
  if(!secConnectorEnabled)console.error("SEC EDGAR company filing connector is missing.");
@@ -121,4 +124,4 @@ if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missin
  process.exit(1);
 }
 if(!decisionEngineLoaded)console.error("Decision engine UI integration is incomplete.");
-console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, AETHER-only automatic inference with explicit external-provider opt-in, task-aware specialist model selection, Unified Intelligence task orchestration, authenticated multi-provider research gateway with chat citations, and Trading & Betting paper-mode risk analysis with official SEC EDGAR filing lookup, three-strategy historical backtesting, Finnhub on-demand market data, separate sports schedules/scores/odds integration, and searchable 30-tool workflow directory checks passed.");
+console.log("UI contract passed: "+ids.length+" unique IDs; "+referenced.length+" selectors resolve; "+new Set(apiCalls).size+" API paths match; "+new Set(localAssets).size+" local assets exist; responsive, full-viewport Chat shell, in-flow full-width composer, single menu control and glyph, Trends Lab, Coding Studio secret redaction, Deep Work, AETHER-only automatic inference with explicit external-provider opt-in, task-aware specialist model selection, user-triggered live market and sports data retrieval, Unified Intelligence task orchestration, authenticated multi-provider research gateway with chat citations, and Trading & Betting paper-mode risk analysis with official SEC EDGAR filing lookup, three-strategy historical backtesting, Finnhub on-demand market data, separate sports schedules/scores/odds integration, and searchable 30-tool workflow directory checks passed.");
