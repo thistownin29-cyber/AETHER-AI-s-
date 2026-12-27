@@ -6,8 +6,8 @@ import {searchResearch,researchProviderStatus,shouldSearchResearch,validateResea
 const MAX_HISTORY=20;
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function generateDeepReply(userId,provider,model,messages){
- const draft=await generateReply(userId,provider,model,messages);
+async function generateDeepReply(userId,provider,model,messages,capability){
+ const draft=await generateReply(userId,provider,model,messages,capability);
  try{
   const reviewed=await generateReply(userId,draft.provider,draft.model,[
    ...messages,
@@ -79,7 +79,7 @@ export async function chat(req,res){
    }
   }
   const modelMessages=[...systemMessages,...messages];
-  const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages):await generateReply(req.user.id,provider,model,modelMessages);
+  const answer=mode==="deep"?await generateDeepReply(req.user.id,provider,model,modelMessages,orchestration.route.lane):await generateReply(req.user.id,provider,model,modelMessages,orchestration.route.lane);
 
   const citationCheck=research?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};
   const citedText=research?.results?.length?citationCheck.text+"\n\nSources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"):answer.text;const client=await pool.connect();
