@@ -95,3 +95,13 @@ test("rejects remote plaintext inference, embedded credentials and URL query dat
  assert.equal(isSecureAetherModelUrl("ftp://models.example/v1"),false);
  assert.equal(isSecureAetherModelUrl("not a url"),false);
 });
+
+
+test("parses Cloudflare AI catalog result records",()=>{
+ const models=extractAetherModels({result:[
+  {model_id:"@cf/openai/gpt-oss-20b",name:"GPT OSS 20B"},
+  {model_id:"@cf/qwen/qwen3-30b-a3b-fp8",name:"Qwen 3"},
+  {model_id:"invalid model id",name:"Bad"}
+ ]});
+ assert.deepEqual(models.map(model=>model.id),["@cf/openai/gpt-oss-20b","@cf/qwen/qwen3-30b-a3b-fp8"]);
+});
