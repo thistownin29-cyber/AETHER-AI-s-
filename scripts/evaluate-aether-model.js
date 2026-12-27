@@ -20,7 +20,7 @@ for(const item of cases){
  try{
   const response=await fetch(aetherChatCompletionsUrl(baseUrl),{
    method:"POST",headers,
-   body:JSON.stringify({model,messages:[{role:"user",content:item.prompt}],stream:false,temperature:0,max_tokens:700}),
+   body:JSON.stringify({model,messages:[{role:"system",content:"You are AETHER. Be accurate, practical, and honest about uncertainty. Never claim external access or verification unless it happened."},{role:"user",content:item.prompt}],stream:false,temperature:0,max_tokens:700}),
    signal:AbortSignal.timeout(timeoutMs),
    redirect:"error"
   });
