@@ -24,9 +24,12 @@ function textFromContent(content){
  }).filter(Boolean).join("\n");
 }
 export function extractAetherChatText(data){
- const message=data?.choices?.[0]?.message;
- if(message)return textFromContent(message.content);
+ if(Array.isArray(data?.choices)){
+  const message=data.choices[0]?.message;
+  return message?textFromContent(message.content):undefined;
+ }
  const output=Array.isArray(data?.output)?data.output:[];
+ if(!output.length)return undefined;
  return output.flatMap(item=>item?.type==="message"?(item.content||[]).filter(part=>part?.type==="output_text").map(part=>part.text||[]):[]).flat().join("\n");
 }
 
