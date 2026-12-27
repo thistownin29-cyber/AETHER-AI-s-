@@ -1,0 +1,28 @@
+export function buildVaultContext(notes=[],maxChars=14000){
+ const references=[],parts=[];
+ let remaining=Math.max(0,Math.min(50000,Number(maxChars)||0));
+ for(const note of Array.isArray(notes)?notes:[]){
+  if(remaining<=0)break;
+  const body=String(note?.content||"").slice(0,remaining);
+  if(!body.trim())continue;
+  const index=references.length+1;
+  const updatedAt=note.updated_at||note.updatedAt||null;
+  references.push({id:note.id,title:String(note.title||"Untitled note"),updatedAt});
+  const date=updatedAt?new Date(updatedAt):null;
+  const dateLabel=date&&!Number.isNaN(date.getTime())?date.toISOString():"date unavailable";
+  parts.push("[V"+index+"] "+String(note.title||"Untitled note")+" (updated "+dateLabel+")\n"+body);
+  remaining-=body.length;
+ }
+ return {context:parts.join("\n\n"),references};
+}
+
+export function validateVaultCitations(text="",sourceCount=0){
+ const invalid=[];
+ const safeText=String(text).replace(/\[V(\d+)\]/g,(match,rawIndex)=>{
+  const index=Number(rawIndex);
+  if(Number.isInteger(index)&&index>=1&&index<=sourceCount)return match;
+  invalid.push(match);
+  return "[unverified vault citation]";
+ });
+ return {text:safeText,invalid};
+}
