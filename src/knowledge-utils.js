@@ -10,7 +10,7 @@ export function buildVaultContext(notes=[],maxChars=14000){
   const updatedAt=note.updated_at||note.updatedAt||null;
   const date=updatedAt?new Date(updatedAt):null;
   const dateLabel=date&&!Number.isNaN(date.getTime())?date.toISOString():"date unavailable";
-  const prefix="[V"+index+"] "+title+" (updated "+dateLabel+")\n";
+  const prefix=(parts.length?"\n\n":"")+"[V"+index+"] "+title+" (updated "+dateLabel+")\n";
   if(prefix.length>=remaining)break;
   const excerpt=body.slice(0,remaining-prefix.length);
   if(!excerpt.trim())break;
@@ -18,7 +18,7 @@ export function buildVaultContext(notes=[],maxChars=14000){
   parts.push(prefix+excerpt);
   remaining-=prefix.length+excerpt.length;
  }
- return {context:parts.join("\n\n"),references};
+ return {context:parts.join(""),references};
 }
 
 export function validateVaultCitations(text="",sourceCount=0){
