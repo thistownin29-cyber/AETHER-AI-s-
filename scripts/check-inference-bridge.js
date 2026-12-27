@@ -20,7 +20,9 @@ const checks=[
  [caddy.includes('respond @unauthorized "Unauthorized" 401'),"Unauthorized requests must receive HTTP 401."],
  [caddy.includes("reverse_proxy ollama:11434"),"Caddy must proxy to Ollama over the internal Docker network."],
  [envExample.includes("AETHER_TUNNEL_TOKEN=replace-with-a-random-64-character-hex-token"),"The secret template must not contain a real credential."],
- [gitignore.split(/\r?\n/).includes(".env"),"Local .env secrets must be ignored by Git."]
+ [gitignore.split(/\r?\n/).includes(".env"),"Local .env secrets must be ignored by Git."],
+ [windowsSetup.includes("RandomNumberGenerator")&&windowsSetup.includes("New-Object byte[] 32")&&windowsSetup.includes("ollama pull qwen3.5:4b"),"Windows setup must generate a cryptographic token and install the starter model."],
+ [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
 if(failures.length){
