@@ -3,13 +3,14 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [base,remote,caddy,envExample,gitignore,windowsSetup]=await Promise.all([
+const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup]=await Promise.all([
  readFile(join(root,"inference/compose.yaml"),"utf8"),
  readFile(join(root,"inference/remote-tunnel.compose.yaml"),"utf8"),
  readFile(join(root,"inference/Caddyfile"),"utf8"),
  readFile(join(root,"inference/.env.example"),"utf8"),
  readFile(join(root,".gitignore"),"utf8"),
- readFile(join(root,"inference/start-aether-inference.ps1"),"utf8")
+ readFile(join(root,"inference/start-aether-inference.ps1"),"utf8"),
+ readFile(join(root,"inference/start-aether-inference.sh"),"utf8")
 ]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
@@ -22,7 +23,9 @@ const checks=[
  [envExample.includes("AETHER_TUNNEL_TOKEN=replace-with-a-random-64-character-hex-token"),"The secret template must not contain a real credential."],
  [gitignore.split(/\r?\n/).includes(".env"),"Local .env secrets must be ignored by Git."],
  [windowsSetup.includes("RandomNumberGenerator")&&windowsSetup.includes("New-Object byte[] 32")&&windowsSetup.includes("ollama pull qwen3.5:4b"),"Windows setup must generate a cryptographic token and install the starter model."],
- [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."]
+ [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."],
+ [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
+ [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
 if(failures.length){
