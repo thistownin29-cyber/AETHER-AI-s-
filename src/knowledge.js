@@ -24,6 +24,19 @@ export async function createKnowledge(req,res){
  );
  res.status(201).json({note:result.rows[0]});
 }
+export async function updateKnowledge(req,res){
+ if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid note ID."});
+ const parsed=noteSchema.safeParse(req.body);
+ if(!parsed.success)return res.status(400).json({error:"Enter a title (up to 100 characters) and note content (up to 8,000 characters)."});
+ const {title,content}=parsed.data;
+ const result=await pool.query(
+  "UPDATE knowledge_notes SET title=$1,content=$2,updated_at=now() WHERE id=$3 AND user_id=$4 RETURNING id,title,content,created_at,updated_at",
+  [title,content,req.params.id,req.user.id]
+ );
+ if(!result.rowCount)return res.status(404).json({error:"Knowledge note not found."});
+ res.json({note:result.rows[0]});
+}
+
 export async function deleteKnowledge(req,res){
  if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid note ID."});
  const result=await pool.query("DELETE FROM knowledge_notes WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);
