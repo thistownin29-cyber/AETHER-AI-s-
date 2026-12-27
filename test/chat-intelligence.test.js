@@ -45,3 +45,16 @@ test("does not request sports data without an explicit supported sport and data 
 test("does not infer market symbols from lowercase prose",()=>{
  assert.equal(detectLiveDataIntent("current price of tesla").marketRequested,false);
 });
+
+test("requests a ticker clarification instead of guessing a stock symbol",()=>{
+ const result=detectLiveDataIntent("What is the current stock price?");
+ assert.equal(result.marketIntent,true);
+ assert.equal(result.marketRequested,false);
+ assert.equal(result.marketSymbol,null);
+});
+
+test("requests a league clarification when sports data intent has no supported league",()=>{
+ const result=detectLiveDataIntent("Show the latest scores");
+ assert.equal(result.sportsDataRequested,true);
+ assert.equal(result.sportsKey,null);
+});
