@@ -103,7 +103,7 @@ async function requestProvider(provider,apiKey,model,messages){
  if(!text)throw Object.assign(new Error("The provider returned an empty response."),{status:502});
  return text;
 }
-export async function generateReply(userId,requestedProvider,requestedModel,messages){
+export async function generateReply(userId,requestedProvider,requestedModel,messages,capability="general"){
  const automatic=requestedProvider==="auto";
  const order=automatic?["aether"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
@@ -113,7 +113,9 @@ export async function generateReply(userId,requestedProvider,requestedModel,mess
   const apiKey=await credential(userId,provider);
   if(!apiKey)continue;
   foundCredential=true;
-  const model=requestedModel||providers[provider].defaultModel;
+  const profile=String(capability||"general").toUpperCase().replace(/[^A-Z]/g,"");
+  const specialistModel=provider==="aether"&&profile!=="GENERAL"?config["AETHER_MODEL_"+profile]:undefined;
+  const model=requestedModel||specialistModel||providers[provider].defaultModel;
   try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
