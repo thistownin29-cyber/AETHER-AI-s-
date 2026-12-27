@@ -71,7 +71,7 @@ const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+provider
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
 const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.");
-const taskModelRoutingUi=app.includes('input.placeholder="Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
+const taskModelRoutingUi=app.includes('input.placeholder=provider==="aether"?"Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
 const unifiedMarkers=["buildAetherOrchestrationMessage","routeAetherTask","ENGINEERING LANE","RESEARCH LANE","SPORTS ANALYTICS LANE","MARKETS & PROBABILITY LANE","CREATIVE LANE","EXECUTION LANE","ANALYSIS LANE"];
 const missingUnifiedMarkers=unifiedMarkers.filter(marker=>!orchestrator.includes(marker));
 const researchMarkers=["searchResearch","normalizeResearchResults","deduplicateResearchResults","requestWikipedia","requestOpenAlex","requestGitHub","validateResearchCitations",'redirect:"error"',"AbortSignal.timeout","BRAVE_SEARCH_API_KEY","TAVILY_API_KEY","EXA_API_KEY"];
