@@ -96,9 +96,10 @@ export async function chat(req,res){
   const vaultCited=[...vaultCitationCheck.text.matchAll(/\\[V(\\d+)\\]/g)].map(match=>Number(match[1])).filter((value,index,all)=>all.indexOf(value)===index);
   const vaultSources=vaultCited.map(index=>vaultReferences[index-1]).filter(Boolean);
   const sourceBlocks=[];
-  if(research?.results?.length)sourceBlocks.push("Sources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"));
-  if(vaultSources.length)sourceBlocks.push("Knowledge Vault references\n"+vaultSources.map((note,index)=>"[V"+vaultCited[index]+"] "+note.title+" · updated "+new Date(note.updatedAt).toISOString()).join("\\n"));
-  const citedText=[vaultCitationCheck.text,...sourceBlocks].join("\n\n");const client=await pool.connect();
+  if(research?.results?.length)sourceBlocks.push("Sources\\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\\n"));
+  if(vaultSources.length)sourceBlocks.push("Knowledge Vault references\\n"+vaultSources.map((note,index)=>"[V"+vaultCited[index]+"] "+note.title+" · updated "+new Date(note.updatedAt).toISOString()).join("\\n"));
+  if(liveData.sources.length)sourceBlocks.push("Live data used\\n"+liveData.sources.map(source=>source.provider+" · "+source.type+(source.symbol?" · "+source.symbol:"")+(source.sport?" · "+source.sport:"")+" · retrieved "+source.retrievedAt).join("\\n"));
+  const citedText=[vaultCitationCheck.text,...sourceBlocks].join("\\n\\n");const client=await pool.connect();
   try{
    await client.query("BEGIN");
    const owned=await client.query("SELECT id FROM conversations WHERE id=$1 AND user_id=$2 FOR UPDATE",[id,req.user.id]);
