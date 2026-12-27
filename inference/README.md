@@ -67,8 +67,8 @@ If you do not have a computer to run Ollama, you can use Cloudflare's hosted ope
 
 1. Create or sign in to a Cloudflare account and open Workers AI.
 2. Find your Cloudflare Account ID in the dashboard.
-3. Create an API token with the minimum Workers AI permissions needed to run models and search the AI model catalog. Store it as a secret; do not commit it or send it in chat.
-4. Check the account's text-generation catalog at `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/models/search?task=Text%20Generation`. Choose a currently available model. A reasonable starting candidate is `@cf/openai/gpt-oss-20b`, but verify availability and eligibility in your account before configuring it.
+3. Create an API token with the `Workers AI Read` permission for this account. Cloudflare documents this permission for the model catalog and inference endpoints. Store it as a secret; do not commit it or send it in chat.
+4. Check the account's text-generation catalog at `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/models/search?task=Text%20Generation`. Choose a currently available model. A reasonable starting candidate is `@cf/qwen/qwen3-30b-a3b-fp8`, but verify availability and eligibility in your account before configuring it.
 5. In the Render AETHER web service, add these server environment variables without replacing existing variables:
 
 | Variable | Value |
@@ -76,7 +76,7 @@ If you do not have a computer to run Ollama, you can use Cloudflare's hosted ope
 | `AETHER_MODEL_BASE_URL` | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1` |
 | `AETHER_MODEL_CATALOG_URL` | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/models/search?task=Text%20Generation` |
 | `AETHER_MODEL_API_KEY` | Your Cloudflare API token |
-| `AETHER_MODEL_NAME` | The exact model ID returned by the catalog, e.g. `@cf/openai/gpt-oss-20b` |
+| `AETHER_MODEL_NAME` | The exact model ID returned by the catalog, e.g. `@cf/qwen/qwen3-30b-a3b-fp8` |
 | `AETHER_MODEL_TIMEOUT_MS` | `60000` |
 
 6. Save and deploy. In AETHER, check AETHER Core reachability and run its model test. If it fails, verify the token permissions, model ID, account ID, and current model access.
