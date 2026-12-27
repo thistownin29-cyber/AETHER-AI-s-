@@ -17,9 +17,11 @@ export function detectLiveDataIntent(message=""){
  const oddsIntent=/\b(?:odds|moneyline|spread|spreads|over.under|bookmaker)\b/i.test(text);
  const scoreIntent=/\b(?:score|scores|result|results|live game|game status)\b/i.test(text);
  return {
+  marketIntent,
   marketSymbol,
   marketRequested:marketIntent&&Boolean(marketSymbol),
   sportsKey:sport?.key||null,
+  sportsDataRequested:oddsIntent||scoreIntent,
   oddsRequested:Boolean(sport&&oddsIntent),
   scoresRequested:Boolean(sport&&scoreIntent)
  };
