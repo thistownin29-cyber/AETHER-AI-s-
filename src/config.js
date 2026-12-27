@@ -22,7 +22,7 @@ const schema=z.object({
  AETHER_MODEL_BASE_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(isSecureAetherModelUrl,"Use HTTPS for remote inference hosts; HTTP is allowed only for localhost. Do not embed credentials or query parameters.").optional()),
  AETHER_MODEL_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(500).optional()),
  AETHER_MODEL_CATALOG_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(isSecureAetherCatalogUrl,"Use HTTPS for remote model catalog URLs without embedded credentials or fragments.").optional()),
- AETHER_MODEL_NAME:z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).default("qwen3.5:4b"),
+ AETHER_MODEL_NAME:z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/g).default("qwen3.5:4b"),
  AETHER_MODEL_CODING:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).optional()),
  AETHER_MODEL_RESEARCH:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).optional()),
  AETHER_MODEL_QUANT:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^[a-zA-Z0-9._:/-]+$/).optional()),
