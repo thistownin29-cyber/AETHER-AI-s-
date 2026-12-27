@@ -64,7 +64,7 @@ app.get("/api/finance/sec/:symbol",authenticate,financeDataLimit,wrap(async(req,
 app.get("/api/finance/sec/:symbol/facts",authenticate,financeDataLimit,wrap(async(req,res)=>{const symbol=z.string().regex(/^[A-Za-z0-9.-]{1,16}$/).safeParse(req.params.symbol);if(!symbol.success)return res.status(400).json({error:"Enter a valid US-listed ticker symbol."});const result=await getSecCompanyFundamentals(symbol.data);res.json(result);}));
 app.post("/api/research/search",authenticate,trusted,researchLimit,wrap(async(req,res)=>{const body=z.object({query:z.string().trim().min(2).max(500),count:z.number().int().min(1).max(8).optional(),providers:z.array(z.enum(["brave","tavily","exa","wikipedia","openalex","github"])).max(6).optional()}).strict().safeParse(req.body);if(!body.success)return res.status(400).json({error:"Provide a query (2–500 characters), an optional result count (1–8), and supported providers."});const result=await searchResearch(body.data);res.json(result);}));
 app.get("/api/providers",authenticate,wrap(listProviders));
-app.get("/api/providers/models",authenticate,wrap(listModels));
+app.get("/api/providers/models",authenticate,providerLimit,wrap(listModels));
 app.post("/api/providers",authenticate,trusted,providerLimit,wrap(saveProvider));
 app.delete("/api/providers/:provider",authenticate,trusted,providerLimit,wrap(removeProvider));
 app.post("/api/chat",authenticate,trusted,chatLimit,wrap(chat));
