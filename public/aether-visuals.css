@@ -141,3 +141,15 @@ body:before{opacity:.28!important;background-size:48px 48px!important;mask-image
 #vault-graph .vault-graph-meta{padding:8px 4px 2px;color:var(--av-muted);font-size:12px}
 @keyframes aether-link-flow{to{stroke-dashoffset:-120}}
 @media(prefers-reduced-motion:reduce){#vault-graph .vault-graph-link{animation:none}}
+
+
+/* AETHER vault backlinks, tags and unresolved-link inspector */
+.vault-link-inspector{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid var(--av-line);border-radius:14px;background:rgba(12,22,31,.56);color:var(--av-muted);font-size:12px}
+.vault-link-inspector details{width:100%}.vault-link-inspector summary{cursor:pointer;color:var(--av-accent,#9be9ca)}
+.vault-unresolved-list,.vault-note-relations,.vault-tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.vault-unresolved-list span{padding:5px 8px;border-radius:999px;background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.22);color:#e9c58b}
+.vault-note-relations{margin:10px 0}.vault-link-chip,.vault-tag{border:1px solid var(--av-line);border-radius:999px;padding:5px 9px;background:rgba(89,170,148,.09);color:var(--av-text);font:inherit;font-size:11px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.vault-link-chip:hover,.vault-link-chip:focus-visible,.vault-tag:hover,.vault-tag:focus-visible{border-color:rgba(133,240,199,.55);background:rgba(89,170,148,.18);outline:none}
+.vault-tag{color:#a9d8ce;background:rgba(93,130,190,.10)}
+.vault-note{min-width:0}.vault-note>p{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:600px){.vault-link-inspector{padding:10px}.vault-note-relations{gap:5px}.vault-link-chip,.vault-tag{font-size:10px}}
