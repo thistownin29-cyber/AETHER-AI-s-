@@ -59,3 +59,10 @@ test("reports unavailable providers instead of inventing quotes or odds",async t
  assert.match(result.context,/Do not invent or estimate a live price/);
  assert.match(result.context,/Do not invent odds/);
 });
+
+test("asks for missing ticker and league instead of making up live data",async()=>{
+ const result=await retrieveLiveChatData("What is the current stock price and latest scores?");
+ assert.match(result.context,/Ask which ticker they mean/);
+ assert.match(result.context,/Ask which sport or league they mean/);
+ assert.equal(result.sources.length,0);
+});
