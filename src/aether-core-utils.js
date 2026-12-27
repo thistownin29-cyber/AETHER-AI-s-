@@ -61,3 +61,10 @@ export function isSecureAetherModelUrl(value){
    &&!url.username&&!url.password&&!url.search&&!url.hash;
  }catch{return false;}
 }
+
+export function isSecureAetherCatalogUrl(value){
+ try{
+  const url=new URL(value);
+  return url.protocol==="https:"&&!url.username&&!url.password&&!url.hash;
+ }catch{return false;}
+}
