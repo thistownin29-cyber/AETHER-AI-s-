@@ -2447,3 +2447,5 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
   #trends-section .trends-device,
   #trends-section .trends-orb{animation:none!important}
 }
+
+#aether-core-test{margin-top:12px;max-width:100%;}
