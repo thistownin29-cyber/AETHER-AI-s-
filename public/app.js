@@ -74,10 +74,19 @@ async function loadResearchProviderStatus(){const el=document.querySelector("#ga
 
 async function loadModelCatalog(provider){
  const input=document.querySelector("#model-id"),list=document.querySelector("#model-options"),label=document.querySelector(".module-model strong");
- list.replaceChildren();input.value="";if(provider==="auto"){if(label)label.textContent="Automatic provider";return;}
+ list.replaceChildren();input.value="";
+ if(provider==="auto"){input.placeholder="Task-based model routing · AETHER Core";if(label)label.textContent="Automatic provider";return;}
+ input.placeholder=provider==="aether"?"Automatic task model · optional override":"Choose a live model";
  if(label)label.textContent="Loading "+provider+" models…";
- try{const data=await api("/api/providers/models?provider="+encodeURIComponent(provider));for(const model of data.models){const option=document.createElement("option");option.value=model.id;option.label=model.name+(model.contextLength?" · "+Number(model.contextLength).toLocaleString()+" context":"");list.append(option);}input.value=data.models.some(model=>model.id===providerDefaults[provider])?providerDefaults[provider]:(data.models[0]?.id||"");if(label)label.textContent=({openai:"OpenAI models",anthropic:"Claude models",gemini:"Gemini models",openrouter:"OpenRouter model library",aether:"AETHER Core · native model"}[provider]||provider);}
- catch(error){if(label)label.textContent="Model catalog unavailable";const option=document.createElement("option");option.value=providerDefaults[provider]||"";option.label="Provider default (catalog unavailable)";list.append(option);}
+ try{
+  const data=await api("/api/providers/models?provider="+encodeURIComponent(provider));
+  for(const model of data.models){const option=document.createElement("option");option.value=model.id;option.label=model.name+(model.contextLength?" · "+Number(model.contextLength).toLocaleString()+" context":"");list.append(option);}
+  if(provider!=="aether")input.value=data.models.some(model=>model.id===providerDefaults[provider])?providerDefaults[provider]:(data.models[0]?.id||"");
+  if(label)label.textContent=({openai:"OpenAI models",anthropic:"Claude models",gemini:"Gemini models",openrouter:"OpenRouter model library",aether:"AETHER Core · task-aware native models"}[provider]||provider);
+ }catch(error){
+  if(label)label.textContent="Model catalog unavailable";
+  if(provider!=="aether"){const option=document.createElement("option");option.value=providerDefaults[provider]||"";option.label="Provider default (catalog unavailable)";list.append(option);}
+ }
 }
 document.querySelector("#provider-select").addEventListener("change",event=>{loadModelCatalog(event.target.value);});
 document.querySelector("#topTrendsBtn")?.addEventListener("click",()=>activateSection("trends-section"));
