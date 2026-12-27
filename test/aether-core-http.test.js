@@ -37,30 +37,25 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const {port}=server.address();
-process.env.NODE_ENV="test";
-process.env.DATABASE_URL="postgres://aether:test@127.0.0.1:5432/aether_test";
-process.env.JWT_SECRET="aether-test-secret-with-more-than-32-characters";
-process.env.JWT_ISSUER="https://aether.test";
-process.env.JWT_AUDIENCE="aether-test";
-process.env.APP_ORIGIN="https://aether.test";
-process.env.AETHER_MODEL_BASE_URL="http://127.0.0.1:"+port+"/v1";
-process.env.AETHER_MODEL_API_KEY="test-only-inference-token";
-process.env.AETHER_MODEL_NAME="test-model";
-process.env.AETHER_MODEL_TIMEOUT_MS="5000";
-const {probeAetherCore,listAetherModels,requestAetherCore,testAetherCore}=await import("../src/aether-core.js");
+const client=(await import("../src/aether-core-client.js")).createAetherCoreClient({
+ AETHER_MODEL_BASE_URL:"http://127.0.0.1:"+port+"/v1",
+ AETHER_MODEL_API_KEY:"test-only-inference-token",
+ AETHER_MODEL_NAME:"test-model",
+ AETHER_MODEL_TIMEOUT_MS:5000
+});
 after(()=>new Promise(resolve=>server.close(resolve)));
 
 test("probes the configured local inference host and discovers its model catalog",async()=>{
- const status=await probeAetherCore();
+ const status=await client.probe();
  assert.equal(status.configured,true);
  assert.equal(status.reachable,true);
  assert.equal(status.reason,null);
- const models=await listAetherModels();
+ const models=await client.listModels();
  assert.deepEqual(models.map(item=>item.id),["coding-model","test-model"]);
 });
 
 test("sends the server-managed bearer token and the requested model to inference",async()=>{
- const answer=await requestAetherCore([{role:"user",content:"Say hello."}],"test-model");
+ const answer=await client.request([{role:"user",content:"Say hello."}],"test-model");
  assert.equal(answer,"AETHER_READY");
  assert.equal(lastChatRequest.authorization,"Bearer test-only-inference-token");
  assert.equal(lastChatRequest.body.model,"test-model");
@@ -69,7 +64,7 @@ test("sends the server-managed bearer token and the requested model to inference
 });
 
 test("runs the real generation smoke check against the local mock inference host",async()=>{
- const result=await testAetherCore();
+ const result=await client.test();
  assert.equal(result.ok,true);
  assert.equal(result.model,"test-model");
  assert.ok(result.latencyMs>=0);
