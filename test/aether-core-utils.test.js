@@ -34,8 +34,9 @@ test("supports compatible Responses API output text payloads",()=>{
 });
 
 test("returns an empty string for malformed or textless provider payloads",()=>{
- assert.equal(extractAetherChatText(null),"");
+ assert.equal(extractAetherChatText(null),undefined);
  assert.equal(extractAetherChatText({choices:[{message:{content:[{type:"image"}]}}]}),"");
+ assert.equal(extractAetherChatText({choices:[]}),undefined);
 });
 
 test("normalizes and deduplicates models returned by an OpenAI-compatible host",()=>{
