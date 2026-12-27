@@ -23,11 +23,11 @@ Do not expose an unauthenticated model endpoint to the public internet. Prefer p
 - Manual provider selection can target `aether` (AETHER Core), `openai`, `anthropic`, `gemini`, or `openrouter`.
 - Auto select uses AETHER Core only. It never falls back to OpenAI, Anthropic, Gemini, or OpenRouter.
 - External providers are optional integrations used only when the user explicitly selects one. This prevents unexpected third-party data sharing and provider charges.
-- The provider connection screen reports whether the native endpoint is configured and whether its model catalog can actually be reached.
+- The provider connection screen reports whether the native endpoint is configured and whether its model catalog can actually be reached. The AETHER Core model picker now reads and validates the live model list from the configured inference host, deduplicates model IDs, rejects malformed identifiers, and retains the configured default if the host omits it.
 - AETHER Core uses the same account-scoped conversation history and opt-in Knowledge Vault context as the other providers.
 - `GET /api/aether/status` (authenticated) checks the configured model host's OpenAI-compatible `/models` endpoint and reports configured/reachable state, without returning the URL, key, or other secrets. `GET /api/providers` also reports native model reachability.
 
-This adapter makes AETHER's inference layer independent of a commercial AI API, but it does not mean the model weights are owned or trained by AETHER yet. Hosting, model licensing, compute, evaluation, and fine-tuning remain separate responsibilities. The next stage is selecting a suitable open-weight base model, deploying secure inference, building evaluation datasets, and fine-tuning AETHER-specific behavior. The current chat memory is retrieval from user-approved notes, not automatic model training.
+This adapter makes AETHER's inference layer independent of a commercial AI API, but it does not mean the model weights are owned or trained by AETHER yet. Review [the open-model strategy](OPEN-MODEL-STRATEGY.md) for model-license admission, capability separation, local setup, and evaluation requirements. Hosting, model licensing, compute, evaluation, and fine-tuning remain separate responsibilities. The next stage is selecting a suitable open-weight base model, deploying secure inference, building evaluation datasets, and fine-tuning AETHER-specific behavior. The current chat memory is retrieval from user-approved notes, not automatic model training.
 
 ## Setup
 1. Apply `db/schema.sql`, then `db/ai-schema.sql` to PostgreSQL.
