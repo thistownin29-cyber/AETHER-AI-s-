@@ -6,14 +6,20 @@ The tunnel is public-facing, so **never skip the bearer-token check and never ex
 
 ## 1. Prepare the local inference machine
 
-Install Docker Desktop (or Docker Engine with Compose). On Windows, the repository includes a setup script that generates a cryptographically random token, downloads the default model, starts the protected tunnel, and follows its logs. From PowerShell at the repository root, run:
+Install Docker Desktop (or Docker Engine with Compose). On Windows, macOS, and Linux, the repository includes setup scripts that generate a cryptographically random token, download the default model, start the protected tunnel, and follow its logs. From PowerShell at the repository root, run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\\inference\\start-aether-inference.ps1
 ```
 
-The script does not print the token; open `inference/.env` locally when you need to copy it into Render. For manual setup on macOS/Linux, continue below. From the repository root, copy the template:
+The script does not print the token; open `inference/.env` locally when you need to copy it into Render. On macOS/Linux, run this from the repository root instead:
+
+```sh
+bash inference/start-aether-inference.sh
+```
+
+For manual setup, continue below. From the repository root, copy the template:
 
 ```sh
 cp inference/.env.example inference/.env
