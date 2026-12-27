@@ -7,6 +7,12 @@ export function aetherCoreStatus(){
   label:"AETHER Core",
   configured:Boolean(config.AETHER_MODEL_BASE_URL),
   model:config.AETHER_MODEL_NAME,
+  profiles:{
+   coding:config.AETHER_MODEL_CODING||null,research:config.AETHER_MODEL_RESEARCH||null,
+   quant:config.AETHER_MODEL_QUANT||null,sports:config.AETHER_MODEL_SPORTS||null,
+   creative:config.AETHER_MODEL_CREATIVE||null,planning:config.AETHER_MODEL_PLANNING||null,
+   analysis:config.AETHER_MODEL_ANALYSIS||null
+  },
   mode:"self-hosted OpenAI-compatible inference",
   description:config.AETHER_MODEL_BASE_URL
    ?"AETHER has a model endpoint configured. Reachability is checked separately."
