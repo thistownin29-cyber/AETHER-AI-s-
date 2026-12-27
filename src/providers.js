@@ -45,7 +45,7 @@ export async function listModels(req,res){
   openrouter:{url:"https://openrouter.ai/api/v1/models",headers:{Authorization:"Bearer "+apiKey}}
  };
  try{
-  const response=await fetch(requests[provider].url,{headers:requests[provider].headers,signal:AbortSignal.timeout(15000)});
+  const response=await fetch(requests[provider].url,{headers:requests[provider].headers,signal:AbortSignal.timeout(15000),redirect:"error"});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw Object.assign(new Error(data.error?.message||"Could not load this provider's model catalog."),{status:502});
   const rows=data.data||data.models||[];
@@ -85,7 +85,7 @@ async function requestProvider(provider,apiKey,model,messages){
  else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:4096,messages:messages.filter(m=>m.role!=="system"),system};}
  else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
  else if(provider==="openrouter"){headers.Authorization="Bearer "+apiKey;body={model,messages};}
- const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000)});
+ const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000),redirect:"error"});
  const data=await response.json().catch(()=>({}));
  if(!response.ok){
   const details=data.error||{},raw=String(details.message||data.message||"The AI provider rejected the request."),code=String(details.code||details.type||data.code||"").toLowerCase(),diagnostic=(code+" "+raw).toLowerCase();
