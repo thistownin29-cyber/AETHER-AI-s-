@@ -3,14 +3,17 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup]=await Promise.all([
+const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup,core,providers,config]=await Promise.all([
  readFile(join(root,"inference/compose.yaml"),"utf8"),
  readFile(join(root,"inference/remote-tunnel.compose.yaml"),"utf8"),
  readFile(join(root,"inference/Caddyfile"),"utf8"),
  readFile(join(root,"inference/.env.example"),"utf8"),
  readFile(join(root,".gitignore"),"utf8"),
  readFile(join(root,"inference/start-aether-inference.ps1"),"utf8"),
- readFile(join(root,"inference/start-aether-inference.sh"),"utf8")
+ readFile(join(root,"inference/start-aether-inference.sh"),"utf8"),
+ readFile(join(root,"src/aether-core.js"),"utf8"),
+ readFile(join(root,"src/providers.js"),"utf8"),
+ readFile(join(root,"src/config.js"),"utf8")
 ]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
@@ -25,11 +28,13 @@ const checks=[
  [windowsSetup.includes("RandomNumberGenerator")&&windowsSetup.includes("New-Object byte[] 32")&&windowsSetup.includes("ollama pull qwen3.5:4b"),"Windows setup must generate a cryptographic token and install the starter model."],
  [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."],
  [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
- [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."]
+ [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."],
+ [core.includes('redirect:"error"')&&providers.includes('redirect:"error"'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
+ [config.includes('u.protocol==="https:"')&&config.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
 if(failures.length){
  for(const failure of failures)console.error("Inference bridge security check failed: "+failure);
  process.exit(1);
 }
-console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, ignored local secrets, and token-safe Windows setup.");
+console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, ignored local secrets, token-safe setup, redirect-resistant provider credentials, and HTTPS-only remote inference.");
