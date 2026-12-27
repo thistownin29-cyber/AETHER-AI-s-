@@ -16,8 +16,8 @@ test("caps total vault context size without exceeding the budget",()=>{
   {id:"2",title:"Second",content:"B".repeat(100)}
  ],120);
  assert.ok(vault.context.length<=120);
- assert.equal(vault.references.length,2);
- assert.ok(vault.references[1].id==="2");
+ assert.equal(vault.references.length,1);
+ assert.equal(vault.references[0].id,"1");
 });
 
 test("skips empty notes and safely handles unavailable timestamps",()=>{
