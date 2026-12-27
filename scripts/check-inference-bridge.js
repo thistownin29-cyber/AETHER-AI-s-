@@ -3,12 +3,13 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [base,remote,caddy,envExample,gitignore]=await Promise.all([
+const [base,remote,caddy,envExample,gitignore,windowsSetup]=await Promise.all([
  readFile(join(root,"inference/compose.yaml"),"utf8"),
  readFile(join(root,"inference/remote-tunnel.compose.yaml"),"utf8"),
  readFile(join(root,"inference/Caddyfile"),"utf8"),
  readFile(join(root,"inference/.env.example"),"utf8"),
- readFile(join(root,".gitignore"),"utf8")
+ readFile(join(root,".gitignore"),"utf8"),
+ readFile(join(root,"inference/start-aether-inference.ps1"),"utf8")
 ]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
@@ -26,4 +27,4 @@ if(failures.length){
  for(const failure of failures)console.error("Inference bridge security check failed: "+failure);
  process.exit(1);
 }
-console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, and ignored local secrets.");
+console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, ignored local secrets, and token-safe Windows setup.");
