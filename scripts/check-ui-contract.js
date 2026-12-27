@@ -104,6 +104,7 @@ if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missin
  if(missingResearchMarkers.length)console.error("Research gateway safeguards are missing:",missingResearchMarkers.join(", "));
  if(!researchRouteEnabled)console.error("Research gateway routes are missing.");
  if(!secConnectorEnabled)console.error("SEC EDGAR company filing connector is missing.");
+ if(missingAetherMarkers.length)console.error("Native AETHER inference adapter markers are missing:",missingAetherMarkers.join(", "));
  if(!localModelScopeClear)console.error("Local LM Studio browser test must not be described as connecting hosted AETHER.");
  if(!toolsDirectoryEnabled)console.error("AI Tool Directory section or searchable catalog is missing.");
  if(!marketDataEnabled)console.error("Finnhub market quote or candle integration is missing.");
