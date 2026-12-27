@@ -1,7 +1,7 @@
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pool} from "./db.js";
 import {config} from "./config.js";
-import {aetherCoreStatus,probeAetherCore,requestAetherCore} from "./aether-core.js";
+import {aetherCoreStatus,probeAetherCore,requestAetherCore,listAetherModels} from "./aether-core.js";
 
 const providers={
  aether:{label:"AETHER Core",defaultModel:config.AETHER_MODEL_NAME,endpoint:null},
@@ -29,7 +29,11 @@ export async function listModels(req,res){
  if(provider==="aether"){
   const core=await probeAetherCore();
   if(!core.reachable)return res.status(409).json({error:core.description+(core.reason==="not_configured"?"":" The configured model host is not reachable.")});
-  return res.json({provider,models:[{id:config.AETHER_MODEL_NAME,name:"AETHER Core · "+config.AETHER_MODEL_NAME,contextLength:null}],source:"AETHER server model configuration"});
+  try{
+   const models=await listAetherModels();
+   if(!models.some(item=>item.id===config.AETHER_MODEL_NAME))models.unshift({id:config.AETHER_MODEL_NAME,name:"Configured default · "+config.AETHER_MODEL_NAME,contextLength:null});
+   return res.json({provider,models:models.slice(0,500),source:"live AETHER inference-host catalog"});
+  }catch(error){return res.status(error.status||502).json({error:error.message||"Could not load AETHER Core models."});}
  }
  const apiKey=await credential(req.user.id,provider);
  if(!apiKey)return res.status(409).json({error:"Connect this provider before loading its model catalog."});
