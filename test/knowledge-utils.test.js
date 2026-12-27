@@ -15,7 +15,7 @@ test("caps total vault context size without exceeding the budget",()=>{
   {id:"1",title:"First",content:"A".repeat(100)},
   {id:"2",title:"Second",content:"B".repeat(100)}
  ],120);
- assert.ok(vault.context.length<=160);
+ assert.ok(vault.context.length<=120);
  assert.equal(vault.references.length,2);
  assert.ok(vault.references[1].id==="2");
 });
