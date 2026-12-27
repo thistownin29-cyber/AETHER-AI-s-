@@ -109,5 +109,27 @@ async function loadAetherCoreStatus(){
   else{el.textContent="NOT CONFIGURED · Add AETHER_MODEL_BASE_URL to the AETHER server environment to activate the native model";el.classList.add("error");}
  }catch(error){el.textContent="Could not check AETHER Core status: "+error.message;el.classList.add("error");}
 }
+const aetherTestButton=$("#aether-core-test");
+aetherTestButton?.addEventListener("click",async()=>{
+ const statusEl=$("#aether-core-status");
+ if(!window.aetherApi||!statusEl)return;
+ aetherTestButton.disabled=true;
+ aetherTestButton.textContent="Testing model…";
+ statusEl.textContent="Sending a live generation test to AETHER Core…";
+ statusEl.classList.remove("error");
+ try{
+  const result=await window.aetherApi("/api/aether/test",{method:"POST"});
+  statusEl.textContent=result.ok
+   ?"GENERATION VERIFIED · "+result.model+" · "+result.latencyMs+" ms"
+   :"MODEL RESPONDED · expected test token not returned · "+result.model+" · "+result.latencyMs+" ms · "+result.response;
+  statusEl.classList.toggle("error",!result.ok);
+ }catch(error){
+  statusEl.textContent="GENERATION TEST FAILED · "+error.message;
+  statusEl.classList.add("error");
+ }finally{
+  aetherTestButton.disabled=false;
+  aetherTestButton.textContent="Test model generation";
+ }
+});
 window.addEventListener("aether:workspace-ready",()=>{renderVault();renderVaultGraph();renderResearch();void syncVault();void loadVaultMemoryPreference();void loadAetherCoreStatus();});
 document.addEventListener("DOMContentLoaded",()=>{renderVault();renderVaultGraph();renderResearch();void loadVaultMemoryPreference();});
