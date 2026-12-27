@@ -34,6 +34,7 @@ async function readJsonLimited(response,maxBytes){
 export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
  const modelBaseUrl=settings.AETHER_MODEL_BASE_URL;
  const modelApiKey=settings.AETHER_MODEL_API_KEY;
+ const catalogUrl=settings.AETHER_MODEL_CATALOG_URL||aetherModelCatalogUrl(modelBaseUrl);
  const modelName=settings.AETHER_MODEL_NAME||"";
  const timeoutMs=Number(settings.AETHER_MODEL_TIMEOUT_MS)||60000;
  function status(){
@@ -63,10 +64,10 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
  async function probe(){
   if(!modelBaseUrl)return {...status(),reachable:false,reason:"not_configured"};
   try{
-   const response=await fetchImpl(aetherModelCatalogUrl(modelBaseUrl),{headers:authHeaders(),signal:AbortSignal.timeout(5000),redirect:"error"});
+   const response=await fetchImpl(catalogUrl,{headers:authHeaders(),signal:AbortSignal.timeout(5000),redirect:"error"});
    if(!response.ok)return {...status(),reachable:false,reason:"host_rejected",httpStatus:response.status};
    const data=await readJsonLimited(response,1_000_000).catch(()=>null);
-   if(!Array.isArray(data?.data)&&!Array.isArray(data?.models))return {...status(),reachable:false,reason:"invalid_model_catalog"};
+   if(!Array.isArray(data?.data)&&!Array.isArray(data?.models)&&!Array.isArray(data?.result))return {...status(),reachable:false,reason:"invalid_model_catalog"};
    return {...status(),reachable:true,reason:null};
   }catch{
    return {...status(),reachable:false,reason:"host_unreachable"};
