@@ -34,7 +34,7 @@ Requires Node.js 22+ and PostgreSQL 14+.
 
 Production requires HTTPS, a managed PostgreSQL database, strong secrets, backups, monitoring, and deployment-specific trusted proxy settings.
 
-See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), [Open-model strategy and evaluation](docs/OPEN-MODEL-STRATEGY.md), and [Deployment](docs/DEPLOYMENT.md). Configure AETHER Core with the server-only `AETHER_MODEL_BASE_URL` and related variables described in the AI engine guide.
+See [Authentication](docs/AUTHENTICATION.md), [AI engine](docs/AI-ENGINE.md), [Open-model strategy and evaluation](docs/OPEN-MODEL-STRATEGY.md), [self-hosted inference setup](inference/README.md), and [Deployment](docs/DEPLOYMENT.md). Configure AETHER Core with the server-only `AETHER_MODEL_BASE_URL` and related variables described in the AI engine guide.
 
 ## Important
 AETHER Core and its private Ollama runtime configuration are implemented, but model weights are not bundled into the repository. The production Render web service currently runs on the Free plan and is not a GPU inference host. A separate secured inference machine must be deployed and connected before the live website can answer using AETHER's own model. Auto select does not silently fall back to a commercial AI API.
