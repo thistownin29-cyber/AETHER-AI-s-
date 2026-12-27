@@ -2,7 +2,7 @@ import {pool} from "./db.js";
 import {generateReply} from "./providers.js";
 import {buildAetherOrchestrationMessage} from "./orchestrator.js";
 import {searchResearch,researchProviderStatus,shouldSearchResearch,validateResearchCitations} from "./research.js";
-import {buildVaultContext,validateVaultCitations} from "./knowledge-utils.js";
+import {buildVaultContext,validateVaultCitations,extractVaultCitationIndices} from "./knowledge-utils.js";
 import {retrieveLiveChatData} from "./live-data.js";
 
 const MAX_HISTORY=20;
@@ -93,7 +93,7 @@ export async function chat(req,res){
 
   const citationCheck=research?validateResearchCitations(answer.text,research.results.length):{text:answer.text,invalid:[]};
   const vaultCitationCheck=validateVaultCitations(citationCheck.text,vaultReferences.length);
-  const vaultCited=[...vaultCitationCheck.text.matchAll(/\\[V(\\d+)\\]/g)].map(match=>Number(match[1])).filter((value,index,all)=>all.indexOf(value)===index);
+  const vaultCited=extractVaultCitationIndices(vaultCitationCheck.text);
   const vaultSources=vaultCited.map(index=>vaultReferences[index-1]).filter(Boolean);
   const sourceBlocks=[];
   if(research?.results?.length)sourceBlocks.push("Sources\n"+research.results.map((item,index)=>"[S"+(index+1)+"] "+item.title+" — "+item.url).join("\n"));
