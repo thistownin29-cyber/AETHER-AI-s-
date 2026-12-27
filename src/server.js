@@ -17,7 +17,7 @@ import {getMarketQuote,getMarketCandles,marketDataStatus} from "./market-data.js
 import {listSports,getSportsOdds,getSportsScores,sportsDataStatus} from "./sports-data.js";
 import {chat,listConversations,getConversation,deleteConversation,usage} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
-import {listKnowledge,createKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
+import {listKnowledge,createKnowledge,updateKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -73,6 +73,7 @@ app.delete("/api/conversations/:id",authenticate,trusted,wrap(deleteConversation
 app.get("/api/usage",authenticate,wrap(usage));
 app.get("/api/knowledge",authenticate,wrap(listKnowledge));
 app.post("/api/knowledge",authenticate,trusted,knowledgeWriteLimit,wrap(createKnowledge));
+app.put("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledge));
 app.delete("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(deleteKnowledge));
 app.get("/api/knowledge/preferences",authenticate,wrap(getKnowledgePreferences));
 app.put("/api/knowledge/preferences",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledgePreferences));
