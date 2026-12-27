@@ -73,7 +73,7 @@ test("runs the real generation smoke check against the local mock inference host
 test("does not follow model-catalog redirects",async()=>{
  redirectCatalog=true;
  redirectHits=0;
- const status=await probeAetherCore();
+ const status=await client.probe();
  assert.equal(status.reachable,false);
  assert.equal(status.reason,"host_unreachable");
  assert.equal(redirectHits,0);
@@ -84,7 +84,7 @@ test("maps model-host rate limits to HTTP 429",async()=>{
  chatStatus=429;
  chatPayload={error:{message:"slow down"}};
  await assert.rejects(
-  requestAetherCore([{role:"user",content:"Try again."}],"test-model"),
+  client.request([{role:"user",content:"Try again."}],"test-model"),
   error=>error.status===429
  );
  chatStatus=200;
@@ -94,7 +94,7 @@ test("maps model-host rate limits to HTTP 429",async()=>{
 test("rejects empty model responses instead of reporting success",async()=>{
  chatPayload={choices:[{message:{content:"   "}}]};
  await assert.rejects(
-  requestAetherCore([{role:"user",content:"Reply."}],"test-model"),
+  client.request([{role:"user",content:"Reply."}],"test-model"),
   error=>error.status===502
  );
  chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
