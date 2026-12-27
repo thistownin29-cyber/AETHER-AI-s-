@@ -29,7 +29,7 @@ const checks=[
  [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."],
  [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
  [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."],
- [core.includes('redirect:"error"')&&providers.includes('redirect:"error"'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
+ [core.includes('redirect:"error"')&&providers.includes('redirect:"error"')&&providers.includes('fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"})'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
  [config.includes('u.protocol==="https:"')&&config.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
