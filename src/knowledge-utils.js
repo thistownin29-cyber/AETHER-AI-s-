@@ -31,3 +31,12 @@ export function validateVaultCitations(text="",sourceCount=0){
  });
  return {text:safeText,invalid};
 }
+
+export function extractVaultCitationIndices(text=""){
+ const indices=[];
+ for(const match of String(text).matchAll(/\[V(\d+)\]/g)){
+  const index=Number(match[1]);
+  if(Number.isSafeInteger(index)&&index>0&&!indices.includes(index))indices.push(index);
+ }
+ return indices;
+}
