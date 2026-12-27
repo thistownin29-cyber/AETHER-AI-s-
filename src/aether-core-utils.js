@@ -45,3 +45,10 @@ export function extractAetherModels(data){
  }
  return [...unique.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
+
+export function selectAetherModel(capability,requestedModel,defaultModel,profiles={}){
+ if(typeof requestedModel==="string"&&requestedModel.trim())return requestedModel.trim();
+ const key=String(capability||"general").toLowerCase().replace(/[^a-z]/g,"");
+ const specialist=key==="general"?undefined:profiles?.[key];
+ return typeof specialist==="string"&&specialist.trim()?specialist.trim():defaultModel;
+}
