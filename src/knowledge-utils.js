@@ -3,15 +3,20 @@ export function buildVaultContext(notes=[],maxChars=14000){
  let remaining=Math.max(0,Math.min(50000,Number(maxChars)||0));
  for(const note of Array.isArray(notes)?notes:[]){
   if(remaining<=0)break;
-  const body=String(note?.content||"").slice(0,remaining);
+  const body=String(note?.content||"");
   if(!body.trim())continue;
   const index=references.length+1;
+  const title=String(note.title||"Untitled note");
   const updatedAt=note.updated_at||note.updatedAt||null;
-  references.push({id:note.id,title:String(note.title||"Untitled note"),updatedAt});
   const date=updatedAt?new Date(updatedAt):null;
   const dateLabel=date&&!Number.isNaN(date.getTime())?date.toISOString():"date unavailable";
-  parts.push("[V"+index+"] "+String(note.title||"Untitled note")+" (updated "+dateLabel+")\n"+body);
-  remaining-=body.length;
+  const prefix="[V"+index+"] "+title+" (updated "+dateLabel+")\n";
+  if(prefix.length>=remaining)break;
+  const excerpt=body.slice(0,remaining-prefix.length);
+  if(!excerpt.trim())break;
+  references.push({id:note.id,title,updatedAt});
+  parts.push(prefix+excerpt);
+  remaining-=prefix.length+excerpt.length;
  }
  return {context:parts.join("\n\n"),references};
 }
