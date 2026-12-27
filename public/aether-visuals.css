@@ -125,3 +125,19 @@ body:before{opacity:.28!important;background-size:48px 48px!important;mask-image
  #workspace-view .trends-orb-one,#workspace-view .trends-orb-two{animation:none!important}
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Knowledge graph: responsive, keyboard-accessible node field */
+#vault-graph{position:relative;overflow:hidden;min-height:220px;border:1px solid var(--av-line);border-radius:18px;background:radial-gradient(ellipse at 50% 45%,rgba(65,148,140,.10),transparent 62%),rgba(5,10,18,.52);padding:clamp(8px,2vw,18px)}
+#vault-graph svg{display:block;width:100%;height:auto;min-height:220px;max-height:560px;overflow:visible}
+#vault-graph .vault-graph-link{stroke:rgba(133,240,199,.28);stroke-width:1.4;stroke-dasharray:5 7;animation:aether-link-flow 18s linear infinite}
+#vault-graph .vault-graph-glow{fill:url(#vault-node-glow);opacity:.5;filter:blur(3px);transition:opacity .25s ease,r .25s ease}
+#vault-graph .vault-graph-dot{fill:#a4ffe0;stroke:rgba(139,223,255,.8);stroke-width:1.2;filter:drop-shadow(0 0 7px rgba(133,240,199,.65));transition:r .2s ease,fill .2s ease}
+#vault-graph .vault-graph-label{fill:rgba(230,241,247,.78);font:11px system-ui,sans-serif;pointer-events:none}
+#vault-graph .vault-graph-node{cursor:pointer;outline:none}
+#vault-graph .vault-graph-node:hover .vault-graph-dot,#vault-graph .vault-graph-node:focus .vault-graph-dot{fill:#fff;stroke:#85f0c7;stroke-width:2.5}
+#vault-graph .vault-graph-node:hover .vault-graph-glow,#vault-graph .vault-graph-node:focus .vault-graph-glow{opacity:1}
+#vault-graph .vault-graph-node:focus .vault-graph-label{fill:#fff;font-weight:700}
+#vault-graph .vault-graph-meta{padding:8px 4px 2px;color:var(--av-muted);font-size:12px}
+@keyframes aether-link-flow{to{stroke-dashoffset:-120}}
+@media(prefers-reduced-motion:reduce){#vault-graph .vault-graph-link{animation:none}}
