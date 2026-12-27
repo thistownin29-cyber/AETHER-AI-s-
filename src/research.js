@@ -1,3 +1,5 @@
+import {detectLiveDataIntent} from "./chat-intelligence.js";
+
 const MAX_QUERY=500;
 const MAX_RESULTS=8;
 const TIMEOUT_MS=12000;
@@ -102,6 +104,9 @@ export async function searchResearch({query,count=6,providers:requestedProviders
 
 export function shouldSearchResearch(message=""){
  const text=cleanText(message,12000);
+ const liveIntent=detectLiveDataIntent(text);
+ const explicitResearch=/\b(search (the )?web|web search|research|find sources|cite sources|citations?|fact.check|investigate)\b/i.test(text);
+ if((liveIntent.marketIntent||liveIntent.sportsDataRequested)&&!explicitResearch)return false;
  return /\b(search (the )?web|web search|research (this|the|current|latest|topic|question|market|company|product|papers?)|academic papers?|scholarly|scientific literature|papers? (on|about)|github repositories|open.source repositories|look up|find sources|cite sources|citations?|verify (this|these|the)|fact.check|latest (news|data|price|version|research)|current (news|data|price|policy|law|version)|today'?s (news|price|market)|recent developments|investigate)\b/i.test(text);
 }
 
