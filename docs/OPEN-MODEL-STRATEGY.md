@@ -51,7 +51,7 @@ This is a staged architecture, not a claim that separate autonomous agents or ev
    - `AETHER_MODEL_NAME=gemma4:e2b`
    - `AETHER_MODEL_TIMEOUT_MS=60000`
 
-7. Optionally assign task-specialist model IDs on the AETHER API server. Each profile falls back to `AETHER_MODEL_NAME` when unset:
+6. Optionally assign task-specialist model IDs on the AETHER API server. Each profile falls back to `AETHER_MODEL_NAME` when unset:
    - `AETHER_MODEL_CODING`
    - `AETHER_MODEL_RESEARCH`
    - `AETHER_MODEL_QUANT`
@@ -62,7 +62,7 @@ This is a staged architecture, not a claim that separate autonomous agents or ev
 
 An explicit model selected by the user takes precedence over the task profile. The server reports configured profiles in its authenticated AETHER status response. Profiles are model IDs on the same configured inference host; they are not independent agents and do not create additional models automatically.
 
-6. If AETHER runs on Render or another remote host, localhost is not the inference machine. Use a separate secured inference host reachable by the API server, with HTTPS/private networking and authentication. Never expose Ollama's unauthenticated port directly to the public internet.
+7. If AETHER runs on Render or another remote host, localhost is not the inference machine. Use a separate secured inference host reachable by the API server, with HTTPS/private networking and authentication. Never expose Ollama's unauthenticated port directly to the public internet.
 
 The model catalog for AETHER Core is read from the configured inference host. The configured default model is retained in the picker even if the host's catalog omits it.
 
