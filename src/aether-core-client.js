@@ -1,5 +1,36 @@
 import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText,extractAetherModels} from "./aether-core-utils.js";
 
+async function readJsonLimited(response,maxBytes){
+ const declared=Number(response.headers.get("content-length")||0);
+ if(Number.isFinite(declared)&&declared>maxBytes)throw Object.assign(new Error("AETHER inference host returned a response larger than the allowed limit."),{status:502});
+ let text="";
+ if(response.body?.getReader){
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  let total=0;
+  try{
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    total+=value.byteLength;
+    if(total>maxBytes){
+     await reader.cancel().catch(()=>{});
+     throw Object.assign(new Error("AETHER inference host returned a response larger than the allowed limit."),{status:502});
+    }
+    text+=decoder.decode(value,{stream:true});
+   }
+   text+=decoder.decode();
+  }finally{
+   reader.releaseLock();
+  }
+ }else{
+  text=await response.text();
+  if(new TextEncoder().encode(text).byteLength>maxBytes)throw Object.assign(new Error("AETHER inference host returned a response larger than the allowed limit."),{status:502});
+ }
+ try{return JSON.parse(text);}catch{
+  throw Object.assign(new Error("AETHER inference host returned invalid JSON."),{status:502});
+ }
+}
+
 export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
  const modelBaseUrl=settings.AETHER_MODEL_BASE_URL;
  const modelApiKey=settings.AETHER_MODEL_API_KEY;
@@ -34,7 +65,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   try{
    const response=await fetchImpl(aetherModelCatalogUrl(modelBaseUrl),{headers:authHeaders(),signal:AbortSignal.timeout(5000),redirect:"error"});
    if(!response.ok)return {...status(),reachable:false,reason:"host_rejected",httpStatus:response.status};
-   const data=await response.json().catch(()=>null);
+   const data=await readJsonLimited(response,1_000_000).catch(()=>null);
    if(!Array.isArray(data?.data)&&!Array.isArray(data?.models))return {...status(),reachable:false,reason:"invalid_model_catalog"};
    return {...status(),reachable:true,reason:null};
   }catch{
@@ -46,7 +77,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   let response;
   try{response=await fetchImpl(aetherModelCatalogUrl(modelBaseUrl),{headers:authHeaders(),signal:AbortSignal.timeout(8000),redirect:"error"});}
   catch{throw Object.assign(new Error("AETHER Core could not reach its model catalog. Check the inference host and network."),{status:503});}
-  const data=await response.json().catch(()=>null);
+  const data=await readJsonLimited(response,1_000_000).catch(()=>null);
   if(!response.ok)throw Object.assign(new Error("AETHER Core model host rejected model discovery (HTTP "+response.status+")."),{status:503});
   const models=extractAetherModels(data);
   if(!models.length)throw Object.assign(new Error("AETHER Core model host returned no usable model identifiers."),{status:502});
@@ -68,7 +99,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   }catch{
    throw Object.assign(new Error("AETHER Core could not reach its configured model host. Check the server endpoint, model host health, and network access."),{status:503});
   }
-  const data=await response.json().catch(()=>({}));
+  const data=await readJsonLimited(response,4_000_000);
   if(!response.ok){
    const detail=String(data.error?.message||data.message||"The model host rejected the request.");
    if(response.status===429)throw Object.assign(new Error("AETHER Core model host is rate-limiting requests. Wait and retry."),{status:429});
