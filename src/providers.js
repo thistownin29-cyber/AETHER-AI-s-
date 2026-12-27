@@ -64,7 +64,7 @@ async function verifyProviderKey(provider,apiKey){
  };
  const target=endpoints[provider];
  try{
-  const response=await fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000)});
+  const response=await fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"});
   if(!response.ok)throw Object.assign(new Error("The provider rejected this API key (HTTP "+response.status+"). Check the key and its account access."),{status:400});
   const data=await response.json().catch(()=>null);
   const available=provider==="gemini"?data?.models:data?.data;
