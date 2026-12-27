@@ -12,6 +12,10 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: tunnel --no-autoupdate --url http://caddy:8080
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --url
+      - http://caddy:8080
     depends_on:
       - caddy
