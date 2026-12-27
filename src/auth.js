@@ -1,4 +1,4 @@
-import {randomBytes,createHash} from "node:crypto";
+import {randomBytes,createHash,timingSafeEqual} from "node:crypto";
 import argon2 from "argon2";
 import {SignJWT,jwtVerify} from "jose";
 import {config} from "./config.js";
