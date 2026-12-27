@@ -74,7 +74,7 @@ const deepWorkMarkers=["generateDeepReply","qualityPass","AETHER DEEP WORK MODE"
 const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
 const missingAetherMarkers=aetherMarkers.filter(marker=>!(aetherCore+"\\n"+aetherCoreClient).includes(marker));
-const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.");
+const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.")&&server.includes('app.get("/api/providers/models",authenticate,providerLimit,wrap(listModels))');
 const taskModelRoutingUi=app.includes('input.placeholder=provider==="aether"?"Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
 const liveDataChatEnabled=chat.includes("retrieveLiveChatData")&&chat.includes("liveData:liveData.sources")&&liveData.includes("getMarketQuote")&&liveData.includes("getSportsOdds")&&liveData.includes("getSportsScores")&&chatIntelligence.includes("detectLiveDataIntent")&&app.includes("data.liveData?.sources?.length");
 const aetherGenerationTestEnabled=server.includes('"/api/aether/test"')&&aetherCore.includes("testAetherCore")&&html.includes('id="aether-core-test"')&&intelligence.includes("aetherTestButton")&&intelligence.includes('"/api/aether/test"');
