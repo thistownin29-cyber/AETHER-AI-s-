@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence,intelligence]=await Promise.all([
+const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,aetherCoreClient,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence,intelligence]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -15,6 +15,7 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/chat.js"),"utf8"),
  readFile(join(root,"src/providers.js"),"utf8"),
  readFile(join(root,"src/aether-core.js"),"utf8"),
+ readFile(join(root,"src/aether-core-client.js"),"utf8"),
  readFile(join(root,"src/orchestrator.js"),"utf8"),
  readFile(join(root,"public/trading.js"),"utf8"),
  readFile(join(root,"src/research.js"),"utf8"),
@@ -72,7 +73,7 @@ const missingChatLayoutMarkers=chatLayoutMarkers.filter(marker=>!premium.include
 const deepWorkMarkers=["generateDeepReply","qualityPass","AETHER DEEP WORK MODE","claude-opus-5-6","map(m=>m.content).filter(Boolean).join"]; 
 const missingDeepWorkMarkers=deepWorkMarkers.filter(marker=>!(chat+"\n"+providers).includes(marker));
 const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_TIMEOUT_MS","AETHER CORE OPERATING CHARTER"];
-const missingAetherMarkers=aetherMarkers.filter(marker=>!aetherCore.includes(marker));
+const missingAetherMarkers=aetherMarkers.filter(marker=>!(aetherCore+"\\n"+aetherCoreClient).includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.");
 const taskModelRoutingUi=app.includes('input.placeholder=provider==="aether"?"Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
 const liveDataChatEnabled=chat.includes("retrieveLiveChatData")&&chat.includes("liveData:liveData.sources")&&liveData.includes("getMarketQuote")&&liveData.includes("getSportsOdds")&&liveData.includes("getSportsScores")&&chatIntelligence.includes("detectLiveDataIntent")&&app.includes("data.liveData?.sources?.length");
