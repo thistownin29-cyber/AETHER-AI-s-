@@ -163,3 +163,7 @@ body:before{opacity:.28!important;background-size:48px 48px!important;mask-image
 
 .vault-form-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .vault-form-actions [hidden]{display:none!important}
+
+
+.vault-unresolved-link{display:inline-flex;max-width:100%;margin:3px;padding:5px 9px;border:1px solid rgba(245,158,11,.25);border-radius:999px;background:rgba(245,158,11,.08);color:#e9c58b;font:inherit;font-size:11px;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.vault-unresolved-link:hover,.vault-unresolved-link:focus-visible{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.55);outline:none}
