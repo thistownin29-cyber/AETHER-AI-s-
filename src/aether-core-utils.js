@@ -52,3 +52,12 @@ export function selectAetherModel(capability,requestedModel,defaultModel,profile
  const specialist=key==="general"?undefined:profiles?.[key];
  return typeof specialist==="string"&&specialist.trim()?specialist.trim():defaultModel;
 }
+
+export function isSecureAetherModelUrl(value){
+ try{
+  const url=new URL(value);
+  const localHost=["localhost","127.0.0.1","[::1]"].includes(url.hostname);
+  return (url.protocol==="https:"||(url.protocol==="http:"&&localHost))
+   &&!url.username&&!url.password&&!url.search&&!url.hash;
+ }catch{return false;}
+}
