@@ -1,0 +1,17 @@
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      AETHER_TUNNEL_TOKEN: ${AETHER_TUNNEL_TOKEN:?Set AETHER_TUNNEL_TOKEN in inference/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - ollama
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://caddy:8080
+    depends_on:
+      - caddy
