@@ -101,8 +101,13 @@ $("#research-form")?.addEventListener("submit",event=>{event.preventDefault();co
 $("#local-ai-test")?.addEventListener("click",async event=>{const button=event.currentTarget;let endpoint;try{endpoint=new URL($("#local-ai-endpoint").value.trim());}catch{status("#local-ai-status","Enter a valid LM Studio local API endpoint.",true);return;}if(endpoint.protocol!=="http:"||!["localhost","127.0.0.1","[::1]"].includes(endpoint.hostname)){status("#local-ai-status","For safety, this test only accepts an HTTP localhost endpoint.",true);return;}button.disabled=true;status("#local-ai-status","Checking the local model server…");try{const response=await fetch(endpoint.href,{method:"GET",headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Server responded with HTTP "+response.status);const data=await response.json();const models=Array.isArray(data.data)?data.data:[];status("#local-ai-status",models.length?"Local server responded. Models found: "+models.map(x=>x.id).slice(0,5).join(", "):"Local server responded, but no model list was returned. Check the LM Studio server.");}catch(error){status("#local-ai-status","Could not reach LM Studio. Start its local server, enable local network/CORS access if requested, and try from the same computer. "+error.message,true);}finally{button.disabled=false;}});
 async function loadAetherCoreStatus(){
  const el=$("#aether-core-status");if(!el||!window.aetherApi)return;
- try{const data=await window.aetherApi("/api/aether/status");el.textContent=data.configured?"ONLINE · "+data.model+" · self-hosted model endpoint configured":"NOT CONFIGURED · Add AETHER_MODEL_BASE_URL to the AETHER server environment to activate the native model";el.classList.toggle("error",!data.configured);}
- catch(error){el.textContent="Could not check AETHER Core status: "+error.message;el.classList.add("error");}
+ try{
+  const data=await window.aetherApi("/api/aether/status");
+  const profiles=Object.entries(data.profiles||{}).filter(([,model])=>Boolean(model)).map(([lane,model])=>lane+": "+model);
+  if(data.reachable){el.textContent="ONLINE · "+data.model+" · native inference reachable"+(profiles.length?" · specialists: "+profiles.join(", "):" · specialist profiles use the default model");el.classList.remove("error");}
+  else if(data.configured){el.textContent="CONFIGURED · inference host is not reachable"+(data.reason? " · "+data.reason:"")+" · check endpoint/network";el.classList.add("error");}
+  else{el.textContent="NOT CONFIGURED · Add AETHER_MODEL_BASE_URL to the AETHER server environment to activate the native model";el.classList.add("error");}
+ }catch(error){el.textContent="Could not check AETHER Core status: "+error.message;el.classList.add("error");}
 }
 window.addEventListener("aether:workspace-ready",()=>{renderVault();renderVaultGraph();renderResearch();void syncVault();void loadVaultMemoryPreference();void loadAetherCoreStatus();});
 document.addEventListener("DOMContentLoaded",()=>{renderVault();renderVaultGraph();renderResearch();void loadVaultMemoryPreference();});
