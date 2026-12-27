@@ -167,3 +167,8 @@ body:before{opacity:.28!important;background-size:48px 48px!important;mask-image
 
 .vault-unresolved-link{display:inline-flex;max-width:100%;margin:3px;padding:5px 9px;border:1px solid rgba(245,158,11,.25);border-radius:999px;background:rgba(245,158,11,.08);color:#e9c58b;font:inherit;font-size:11px;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .vault-unresolved-link:hover,.vault-unresolved-link:focus-visible{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.55);outline:none}
+
+
+.vault-sort-label{display:inline-flex;align-items:center;gap:7px;color:var(--av-muted);font-size:12px}
+.vault-sort-label select{max-width:190px;min-width:0;padding:8px 28px 8px 10px;border:1px solid var(--av-line);border-radius:10px;background:rgba(10,17,27,.88);color:var(--av-text);font:inherit}
+@media(max-width:560px){.vault-sort-label{width:100%;justify-content:space-between}.vault-sort-label select{flex:1;max-width:none}}
