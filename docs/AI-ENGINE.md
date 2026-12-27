@@ -13,6 +13,7 @@ Set these variables in the AETHER server environment (Render service environment
 
 - `AETHER_MODEL_BASE_URL`: private HTTPS base URL for the OpenAI-compatible inference API, normally ending in `/v1`. AETHER appends `/chat/completions`, unless that path is already present.
 - `AETHER_MODEL_API_KEY`: optional server-only bearer token if the model host requires authentication.
+- `AETHER_MODEL_CATALOG_URL`: optional HTTPS model-catalog URL when the inference endpoint does not expose OpenAI `/models`. The catalog parser accepts OpenAI `data`, Ollama `models`, and Cloudflare `result` model records.
 - `AETHER_MODEL_NAME`: model identifier accepted by the inference host; defaults to `qwen3.5:4b`.
 - `AETHER_MODEL_TIMEOUT_MS`: request timeout from 5,000 to 180,000 ms; defaults to 60,000.
 - Optional task-specialist IDs: `AETHER_MODEL_CODING`, `AETHER_MODEL_RESEARCH`, `AETHER_MODEL_QUANT`, `AETHER_MODEL_SPORTS`, `AETHER_MODEL_CREATIVE`, `AETHER_MODEL_PLANNING`, and `AETHER_MODEL_ANALYSIS`. Each falls back to the default model; an explicit model selected in the UI takes precedence.
