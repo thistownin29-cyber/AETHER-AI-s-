@@ -6,7 +6,8 @@ import {
  extractAetherChatText,
  extractAetherModels,
  selectAetherModel,
- isSecureAetherModelUrl
+ isSecureAetherModelUrl,
+ isSecureAetherCatalogUrl
 } from "../src/aether-core-utils.js";
 
 test("normalizes an OpenAI-compatible model catalog endpoint",()=>{
@@ -104,4 +105,12 @@ test("parses Cloudflare AI catalog result records",()=>{
   {model_id:"invalid model id",name:"Bad"}
  ]});
  assert.deepEqual(models.map(model=>model.id),["@cf/openai/gpt-oss-20b","@cf/qwen/qwen3-30b-a3b-fp8"]);
+});
+
+
+test("allows secure Cloudflare catalog URLs with query parameters",()=>{
+ assert.equal(isSecureAetherCatalogUrl("https://api.cloudflare.com/client/v4/accounts/abc/ai/models/search?task=Text%20Generation"),true);
+ assert.equal(isSecureAetherCatalogUrl("http://api.cloudflare.com/client/v4/accounts/abc/ai/models/search?task=Text%20Generation"),false);
+ assert.equal(isSecureAetherCatalogUrl("https://user:secret@models.example/catalog"),false);
+ assert.equal(isSecureAetherCatalogUrl("https://models.example/catalog#fragment"),false);
 });
