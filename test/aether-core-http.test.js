@@ -4,11 +4,17 @@ import {createServer} from "node:http";
 
 let redirectCatalog=false;
 let redirectHits=0;
+let largeCatalog=false;
 let chatStatus=200;
 let chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
 let lastChatRequest=null;
 const server=createServer(async(req,res)=>{
  if(req.url==="/v1/models"){
+  if(largeCatalog){
+   res.writeHead(200,{"Content-Type":"application/json"});
+   res.end(JSON.stringify({data:[{id:"test-model"}],padding:"x".repeat(1_050_000)}));
+   return;
+  }
   if(redirectCatalog){
    res.writeHead(302,{Location:"/capture-redirect"});
    res.end();
@@ -97,5 +103,17 @@ test("rejects empty model responses instead of reporting success",async()=>{
   client.request([{role:"user",content:"Reply."}],"test-model"),
   error=>error.status===502
  );
+ chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
+});
+
+test("rejects oversized model catalog responses before parsing them",async()=>{
+ largeCatalog=true;
+ await assert.rejects(client.listModels(),error=>error.status===502&&/larger than the allowed limit/i.test(error.message));
+ largeCatalog=false;
+});
+
+test("rejects oversized generated response bodies",async()=>{
+ chatPayload={choices:[{message:{content:"x".repeat(4_100_000)}}]};
+ await assert.rejects(client.request([{role:"user",content:"Reply."}],"test-model"),error=>error.status===502&&/larger than the allowed limit/i.test(error.message));
  chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
 });
