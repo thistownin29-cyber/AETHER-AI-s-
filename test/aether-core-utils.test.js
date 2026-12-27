@@ -4,7 +4,8 @@ import {
  aetherModelCatalogUrl,
  aetherChatCompletionsUrl,
  extractAetherChatText,
- extractAetherModels
+ extractAetherModels,
+ selectAetherModel
 } from "../src/aether-core-utils.js";
 
 test("normalizes an OpenAI-compatible model catalog endpoint",()=>{
@@ -54,4 +55,25 @@ test("normalizes and deduplicates models returned by an OpenAI-compatible host",
 test("accepts a native models array and rejects malformed model identifiers",()=>{
  assert.deepEqual(extractAetherModels({models:[{name:"models/phi4-mini"}]}).map(model=>model.id),["phi4-mini"]);
  assert.deepEqual(extractAetherModels({data:[{id:""}]}),[]);
+});
+
+test("selects a configured specialist model for the classified task",()=>{
+ const profiles={coding:"qwen-coder",research:"deepseek-r1",quant:"finance-model"};
+ assert.equal(selectAetherModel("coding",undefined,"general-model",profiles),"qwen-coder");
+ assert.equal(selectAetherModel("research",undefined,"general-model",profiles),"deepseek-r1");
+ assert.equal(selectAetherModel("quant",undefined,"general-model",profiles),"finance-model");
+});
+
+test("falls back to the default model when a specialist is not configured",()=>{
+ assert.equal(selectAetherModel("sports",undefined,"general-model",{}),"general-model");
+ assert.equal(selectAetherModel("general",undefined,"general-model",{general:"ignored"}),"general-model");
+});
+
+test("an explicit user-selected model always overrides specialist routing",()=>{
+ assert.equal(selectAetherModel("coding","manual-model","general-model",{coding:"specialist-model"}),"manual-model");
+});
+
+test("normalizes capability labels but never invents a model identifier",()=>{
+ assert.equal(selectAetherModel("Code Review",undefined,"default-model",{"codereview":"review-model"}),"review-model");
+ assert.equal(selectAetherModel("unknown",undefined,"default-model",{}),"default-model");
 });
