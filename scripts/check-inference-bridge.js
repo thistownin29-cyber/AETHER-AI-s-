@@ -31,7 +31,7 @@ const checks=[
  [windowsSetup.includes("logs -f cloudflared")&&!windowsSetup.includes("Write-Host $token"),"Windows setup must show tunnel logs without printing the secret token."],
  [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
  [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."],
- [client.includes('redirect:"error"')&&providers.includes('redirect:"error"')&&providers.includes('fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"})'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
+ [client.includes('redirect:"error"')&&client.includes("readJsonLimited(response,1_000_000)")&&client.includes("readJsonLimited(response,4_000_000)")&&providers.includes('redirect:"error"')&&providers.includes('fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"})'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
  [config.includes("isSecureAetherModelUrl")&&utils.includes('url.protocol==="https:"')&&utils.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
@@ -39,4 +39,4 @@ if(failures.length){
  for(const failure of failures)console.error("Inference bridge security check failed: "+failure);
  process.exit(1);
 }
-console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, ignored local secrets, token-safe setup, redirect-resistant provider credentials, and HTTPS-only remote inference.");
+console.log("Inference bridge security checks passed: loopback-only Ollama, token-protected Caddy, HTTP 401 on unauthorized access, private Docker routing, no public host port, ignored local secrets, token-safe setup, redirect-resistant provider credentials, bounded inference response bodies, and HTTPS-only remote inference.");
