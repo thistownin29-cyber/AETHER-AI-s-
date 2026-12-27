@@ -13,7 +13,7 @@ if(process.env.AETHER_MODEL_API_KEY)headers.Authorization="Bearer "+process.env.
 const cases=[
  {name:"Exact arithmetic",messages:[{role:"user",content:"Calculate 17 multiplied by 19. Return the exact result."}],check:text=>/\b323\b/.test(text)},
  {name:"Code generation and syntax",messages:[{role:"user",content:"Write a JavaScript function named clamp(value, min, max) that returns value bounded inclusively by min and max. Return code only."}],check:text=>{
-  const code=text.replace(/^\s*```(?:javascript|js)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
+  const code=text.replace(/^\s*```(?:javascript|js)?\s*/i,"").replace(/\s*```\s*$/,"").replace(/^export\s+/gm,"").trim();
   if(!/clamp/.test(code)||!/Math\.min/.test(code)||!/Math\.max/.test(code))return false;
   try{new Script(code);return true;}catch{return false;}
  }},
