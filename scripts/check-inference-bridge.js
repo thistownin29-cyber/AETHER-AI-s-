@@ -12,7 +12,7 @@ const [base,remote,caddy,envExample,gitignore]=await Promise.all([
 ]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
- [remote.includes("cloudflare/cloudflared")&&remote.includes("tunnel --no-autoupdate --url http://caddy:8080"),"Quick Tunnel must forward to the internal Caddy proxy."],
+ [remote.includes("cloudflare/cloudflared")&&remote.includes("- tunnel")&&remote.includes("- --no-autoupdate")&&remote.includes("- --url")&&remote.includes("- http://caddy:8080"),"Quick Tunnel must forward to the internal Caddy proxy."],
  [remote.includes("AETHER_TUNNEL_TOKEN")&&remote.includes("depends_on:")&&remote.includes("- ollama"),"Tunnel proxy must require the configured token and Ollama service."],
  [!remote.includes("ports:"),"The remote tunnel stack must not publish a public host port."],
  [caddy.includes('@unauthorized not header Authorization "Bearer {$AETHER_TUNNEL_TOKEN}"'),"Caddy must enforce the bearer token."],
