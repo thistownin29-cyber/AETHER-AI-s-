@@ -5,7 +5,8 @@ import {
  aetherChatCompletionsUrl,
  extractAetherChatText,
  extractAetherModels,
- selectAetherModel
+ selectAetherModel,
+ isSecureAetherModelUrl
 } from "../src/aether-core-utils.js";
 
 test("normalizes an OpenAI-compatible model catalog endpoint",()=>{
@@ -76,4 +77,21 @@ test("an explicit user-selected model always overrides specialist routing",()=>{
 test("normalizes capability labels but never invents a model identifier",()=>{
  assert.equal(selectAetherModel("Code Review",undefined,"default-model",{"codereview":"review-model"}),"review-model");
  assert.equal(selectAetherModel("unknown",undefined,"default-model",{}),"default-model");
+});
+
+test("allows HTTPS remote inference endpoints and loopback-only HTTP development",()=>{
+ assert.equal(isSecureAetherModelUrl("https://models.example/v1"),true);
+ assert.equal(isSecureAetherModelUrl("http://localhost:11434/v1"),true);
+ assert.equal(isSecureAetherModelUrl("http://127.0.0.1:11434/v1"),true);
+ assert.equal(isSecureAetherModelUrl("http://[::1]:11434/v1"),true);
+});
+
+test("rejects remote plaintext inference, embedded credentials and URL query data",()=>{
+ assert.equal(isSecureAetherModelUrl("http://192.168.1.20:11434/v1"),false);
+ assert.equal(isSecureAetherModelUrl("http://models.example/v1"),false);
+ assert.equal(isSecureAetherModelUrl("https://user:secret@models.example/v1"),false);
+ assert.equal(isSecureAetherModelUrl("https://models.example/v1?token=secret"),false);
+ assert.equal(isSecureAetherModelUrl("https://models.example/v1#fragment"),false);
+ assert.equal(isSecureAetherModelUrl("ftp://models.example/v1"),false);
+ assert.equal(isSecureAetherModelUrl("not a url"),false);
 });
