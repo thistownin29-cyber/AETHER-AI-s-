@@ -107,6 +107,53 @@ test("galaxy stays usable on a phone without overlapping the tactical layer", as
   await expectNoOverflow(page);
 });
 
+test("galaxy preserves its layout and keyboard/reduced-motion affordances", async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 1000});
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await mockAetherApi(page, {withConversation: false});
+  await page.goto("/");
+  await openGalaxy(page);
+  const canvas = page.locator("#galaxy-canvas");
+  const initialRevision = await canvas.getAttribute("data-layout-revision");
+  const initialSeed = await canvas.getAttribute("data-layout-seed");
+  expect(initialRevision).toBe("1");
+  expect(initialSeed).toBe("41e7e2");
+
+  const command = page.locator("#galaxy-command-input");
+  await command.focus();
+  await expect(command).toBeFocused();
+  expect(await command.evaluate(input => getComputedStyle(input).outlineStyle)).toBe("solid");
+  expect(await command.evaluate(input => getComputedStyle(input).outlineWidth)).toBe("2px");
+
+  await page.evaluate(() => document.documentElement.classList.add("reduce-motion"));
+  await page.waitForTimeout(100);
+  expect(await page.locator(".galaxy-pill-nav").evaluate(nav => getComputedStyle(nav).transitionProperty)).toBe("none");
+  await expect(canvas).toHaveAttribute("data-layout-revision", initialRevision);
+  await page.setViewportSize({width: 1441, height: 1000});
+  await page.waitForTimeout(150);
+  await expect(canvas).toHaveAttribute("data-layout-revision", initialRevision);
+
+  await page.emulateMedia({reducedMotion: "no-preference"});
+  await page.evaluate(() => document.documentElement.classList.add("reduce-motion"));
+  const tile = page.locator(".galaxy-tile").first();
+  await tile.hover();
+  expect(await tile.evaluate(element => getComputedStyle(element).transform)).toBe("none");
+
+  await page.setViewportSize({width: 390, height: 844});
+  await expect(canvas).toHaveAttribute("data-node-count", "520");
+  await expect(canvas).toHaveAttribute("data-layout-seed", initialSeed);
+  await page.setViewportSize({width: 1441, height: 1000});
+  await expect(canvas).toHaveAttribute("data-node-count", "900");
+  await expect(canvas).toHaveAttribute("data-layout-seed", initialSeed);
+
+  await page.locator('[data-galaxy-action="reform"]').first().click();
+  await expect(canvas).not.toHaveAttribute("data-layout-revision", initialRevision);
+  await expect(canvas).not.toHaveAttribute("data-layout-seed", initialSeed);
+  expect(errors).toEqual([]);
+  await expectNoOverflow(page);
+});
+
 test("galaxy layout has no horizontal overflow across workspace breakpoints", async ({page}) => {
   await mockAetherApi(page, {withConversation: false});
   await page.goto("/");

@@ -144,9 +144,9 @@
   const byId = id => document.getElementById(id);
   const state = {
     width: 0, height: 0, dpr: 1, raf: 0, last: 0, active: false,
-    points: [], links: [], rotationX: -0.12, rotationY: 0.35,
+    points: [], links: [], pointCount: 0, layoutRevision: 0, rotationX: -0.12, rotationY: 0.35,
     spread: 1, speed: 1, size: 1, linkOpacity: 0.24, burst: 0,
-    dragging: false, lastX: 0, lastY: 0, seed: 0x41e7e2
+    dragging: false, lastX: 0, lastY: 0, seed: 0x41e7e2, layoutSeed: 0x41e7e2
   };
   const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion"));
   const rgba = (color, alpha) => `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
@@ -157,9 +157,57 @@
     return state.seed / 4294967296;
   }
 
+  // A small k-d tree keeps nearest-neighbor link construction off the
+  // quadratic path when the viewport crosses the mobile/desktop node budget.
+  function makePointIndex(points) {
+    const axes = ["x", "y", "z"];
+    function build(indices, depth) {
+      if (!indices.length) return null;
+      const axis = axes[depth % axes.length];
+      indices.sort((a, b) => points[a][axis] - points[b][axis] || a - b);
+      const middle = Math.floor(indices.length / 2);
+      return {
+        index: indices[middle], axis,
+        left: build(indices.slice(0, middle), depth + 1),
+        right: build(indices.slice(middle + 1), depth + 1)
+      };
+    }
+    return build(points.map((_, index) => index), 0);
+  }
+
+  function nearestPoint(root, points, sourceIndex) {
+    const source = points[sourceIndex];
+    let nearest = -1;
+    let nearestDistance = Infinity;
+    function visit(node) {
+      if (!node) return;
+      const point = points[node.index];
+      const dx = source.x - point.x;
+      const dy = source.y - point.y;
+      const dz = source.z - point.z;
+      const distance = dx * dx + dy * dy + dz * dz;
+      if (node.index !== sourceIndex && distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = node.index;
+      }
+      const delta = source[node.axis] - point[node.axis];
+      const near = delta < 0 ? node.left : node.right;
+      const far = delta < 0 ? node.right : node.left;
+      visit(near);
+      if (delta * delta < nearestDistance) visit(far);
+    }
+    visit(root);
+    return nearest;
+  }
+
   function generateGalaxy() {
     const count = state.width < 600 ? 520 : 900;
+    state.seed = state.layoutSeed;
+    state.pointCount = count;
+    state.layoutRevision += 1;
     canvas.dataset.nodeCount = String(count);
+    canvas.dataset.layoutRevision = String(state.layoutRevision);
+    canvas.dataset.layoutSeed = state.layoutSeed.toString(16);
     state.points = Array.from({length: count}, (_, index) => {
       const cluster = index % 3;
       const theta = random() * Math.PI * 2;
@@ -178,21 +226,10 @@
     const linkCount = Math.min(280, Math.floor(count * 0.34));
     const links = [];
     const seen = new Set();
+    const pointIndex = makePointIndex(state.points);
     for (let attempt = 0; attempt < linkCount * 3 && links.length < linkCount; attempt++) {
       const a = Math.floor(random() * count);
-      let nearest = -1;
-      let nearestDistance = Infinity;
-      for (let candidate = 0; candidate < count; candidate++) {
-        if (candidate === a) continue;
-        const dx = state.points[a].x - state.points[candidate].x;
-        const dy = state.points[a].y - state.points[candidate].y;
-        const dz = state.points[a].z - state.points[candidate].z;
-        const distance = dx * dx + dy * dy + dz * dz;
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearest = candidate;
-        }
-      }
+      const nearest = nearestPoint(pointIndex, state.points, a);
       if (nearest < 0) continue;
       const key = a < nearest ? `${a}:${nearest}` : `${nearest}:${a}`;
       if (seen.has(key)) continue;
@@ -213,7 +250,10 @@
     canvas.style.width = `${state.width}px`;
     canvas.style.height = `${state.height}px`;
     ctx?.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-    generateGalaxy();
+    // Preserve the constellation during ordinary resizes and motion changes.
+    // Only a node-budget change rebuilds it, using the current layout seed.
+    const count = state.width < 600 ? 520 : 900;
+    if (!state.points.length || state.pointCount !== count) generateGalaxy();
     return true;
   }
 
@@ -437,7 +477,8 @@
   function handleAction(button) {
     const action = button.dataset.galaxyAction;
     if (action === "reform") {
-      state.seed = (state.seed + 0x9e3779b9) >>> 0;
+      state.layoutSeed = (state.layoutSeed + 0x9e3779b9) >>> 0;
+      state.seed = state.layoutSeed;
       state.burst = reduced() ? 0 : 0.35;
       generateGalaxy();
       requestDraw();
