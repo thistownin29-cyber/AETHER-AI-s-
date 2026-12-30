@@ -60,11 +60,14 @@ async function waitForWorkspace(){
 }
 async function captureInferenceStatus(){
  try{
-  const response=await context.request.get(base+'/api/aether/status',{timeout:15000});
-  const body=await response.json().catch(()=>null);
-  const source=body&&typeof body==='object'?body:{};
+  const result=await page.evaluate(async()=>{
+   const response=await fetch('/api/aether/status',{credentials:'same-origin'});
+   const body=await response.json().catch(()=>null);
+   return {httpStatus:response.status(),body};
+  });
+  const source=result.body&&typeof result.body==='object'?result.body:{};
   // Whitelist non-secret diagnostics; never record the model URL or bearer token.
-  report.inference={httpStatus:response.status(),configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired};
+  report.inference={httpStatus:result.httpStatus,configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired};
  }catch(error){report.inference={error:error.message};}
 }
 async function openDrawer(){
@@ -238,7 +241,10 @@ const accountNote=report.accountCreated?'A random temporary test account was cre
 // The inference object is whitelisted above and contains no model URL or bearer token.
 const inferenceNote=report.inference?JSON.stringify(report.inference):'Not captured.';
 const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
-for(const item of report.checks)lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}`);
+for(const item of report.checks){
+ const details=item.status==='blocked'&&item.details?` — ${JSON.stringify(item.details)}`:'';
+ lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}${details}`);
+}
 const providerNote=report.aiGenerationVerified
  ? 'AI generation passed in this run.'
  : report.summary.blocked
