@@ -10,7 +10,7 @@ AETHER AI is an independent-first AI workspace with a self-hosted open-weight mo
 - Live model discovery from connected provider accounts. OpenRouter exposes a large multi-vendor model catalog through one API connection.
 - Independent-first inference: Auto select routes only to AETHER Core; external OpenAI/Anthropic/Gemini/OpenRouter connections are optional and require explicit selection. A live model-host probe distinguishes configured from reachable.
 - Per-user API keys encrypted at rest with AES-256-GCM.
-- Private conversation history and deletion.
+- Private, owner-scoped conversation history with deletion, rename controls, and Markdown export. Retryable submitted drafts are kept only in the current browser until a response succeeds; they are not synced to the server. History loading ignores stale responses and malformed entries.
 - AETHER Coding Studio with account-scoped local projects, a multi-file editor, syntax colors, sandboxed HTML/CSS/JavaScript preview, Python/shell/Rust/SQL-aware editing and syntax colors, AI engineering assistance, security review and test-generation prompts, file deletion, project backup import/export, and client-side secret-file filtering/redaction before AI requests. Non-web languages are editable but do not yet have an execution runtime. Coding projects are stored in the current browser/device rather than synced to PostgreSQL.
 - AETHER Decision Engine: deterministic, approval-first stock-candidate ranking using user-entered entry/stop/target, subjective win probability, data age, thesis and catalyst scores; weak or stale setups fail hard gates, and approval only authorizes paper testing.
 - Official SEC EDGAR filings lookup: ticker-to-CIK resolution and recent company filing history with original filing links, authenticated and rate-limited. Configure `SEC_USER_AGENT` with an AETHER identifier and monitored contact email. SEC filings are primary-source disclosures, not live market prices or trade signals.
@@ -21,6 +21,13 @@ AETHER AI is an independent-first AI workspace with a self-hosted open-weight mo
 - Scheduled private in-app briefings based on recent AETHER conversations, plus optional Twilio Verify phone verification, consent-gated test calls, and scheduled voice briefings (requires a connected AI provider, explicit consent, and Twilio configuration for calls). Production end-to-end testing remains outstanding.
 - No fixed daily message cap for normal use; short-window rate limiting and provider-side limits still apply.
 - PostgreSQL-backed accounts, sessions, providers, conversations, messages, and legacy usage records.
+
+## Chat reliability and conversation controls
+
+- A submitted message and its conversation/provider/model/mode context are saved in browser `localStorage` before generation starts. If generation or the response fails, **Retry saved message** restores that context for a manual retry. A successful response clears the draft. If browser storage is blocked or full, the draft remains available only for the current tab and the UI says so.
+- Drafts are account-scoped in the browser and do not contain access tokens, session cookies, provider keys, server connection settings, or other credentials. Clearing browser storage removes them. Drafts are not encrypted, so use shared devices cautiously. Because a connection can fail after a server commit, check conversation history before retrying if the response was interrupted after submission.
+- Conversation rename uses the authenticated, owner-scoped `PUT /api/conversations/:id` route. Titles are trimmed to 1–80 Unicode characters and reject control characters. Export downloads the user's own conversation as Markdown; exported files can contain private content and should be stored securely.
+- This pass does not add streaming, stop-generation, paid integrations, or a database migration.
 
 ## Run locally
 Requires Node.js 22+ and PostgreSQL 14+.
