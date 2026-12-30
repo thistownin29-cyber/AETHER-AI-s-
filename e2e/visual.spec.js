@@ -17,7 +17,7 @@ async function expectNoOverflow(page) {
 
 async function screenshot(page, name) {
   await settle(page);
-  await expect(page).toHaveScreenshot(name, {fullPage: true, animations: "disabled", maxDiffPixels: 100});
+  await expect(page).toHaveScreenshot(name, {fullPage: true, animations: "disabled", maxDiffPixels: 100, threshold: 0.01});
 }
 
 for (const [name, viewport] of Object.entries(viewports)) {

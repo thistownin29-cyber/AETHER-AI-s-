@@ -120,7 +120,7 @@ body.workspace-active #workspace-view #chat-section.hidden{display:none!importan
 #workspace-view .text-button{color:#a5f3fc!important}
 
 /* Chat and model tools: a more luminous, focused conversation surface. */
-#chat-section .chat-panel,#chat-section .ai-module{border-color:rgba(196,181,253,.24)!important;background:linear-gradient(155deg,rgba(35,24,55,.97),rgba(17,12,30,.98))!important;box-shadow:0 28px 90px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.06)!important}
+#workspace-view #chat-section .chat-panel,#workspace-view #chat-section .ai-module{border-color:rgba(196,181,253,.24)!important;background:linear-gradient(155deg,rgba(35,24,55,.97),rgba(17,12,30,.98))!important;box-shadow:0 28px 90px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.06)!important}
 #chat-section .chat-titlebar h2{color:#f8f7ff!important}#chat-section .chat-subtitle{color:#b7a9c9!important}
 #chat-section .chat-messages{border-color:rgba(196,181,253,.16)!important;background:radial-gradient(ellipse at 50% 0%,rgba(124,58,237,.13),transparent 58%),rgba(8,5,18,.5)!important}
 #chat-section .empty-chat{border-color:rgba(196,181,253,.28)!important;background:rgba(196,181,253,.055)!important;color:#c4b8d4!important}
@@ -167,6 +167,9 @@ body.workspace-active #workspace-view #chat-section.hidden{display:none!importan
 }
 /* Cinematic light and motion — decorative layers stay behind the product UI. */
 body{isolation:isolate}
+body:before,body:after,.ambient{display:block!important}
+body:has(#auth-view:not(.hidden)){background:radial-gradient(ellipse at 12% -10%,rgba(124,58,237,.28),transparent 42%),radial-gradient(ellipse at 94% 4%,rgba(8,145,178,.18),transparent 38%),radial-gradient(ellipse at 58% 108%,rgba(192,38,211,.12),transparent 42%),linear-gradient(145deg,#100a1d 0%,#0b0814 48%,#080713 100%)!important}
+body:has(#workspace-view:not(.hidden)){background:radial-gradient(ellipse at 45% -20%,rgba(124,58,237,.2),transparent 44%),radial-gradient(ellipse at 100% 40%,rgba(8,145,178,.12),transparent 40%),#0b0814!important}
 #aether-field{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.52!important}
 body:before{
  opacity:.17!important;
@@ -185,7 +188,7 @@ body:after{
  mask-image:linear-gradient(90deg,transparent,black 35%,black 70%,transparent);
 }
 .intro h1 span{background-size:220% 100%}
-.auth-card{background:radial-gradient(ellipse at 100% 0%,rgba(103,232,249,.09),transparent 38%),radial-gradient(ellipse at 0% 100%,rgba(192,38,211,.08),transparent 42%),linear-gradient(150deg,rgba(35,24,55,.96),rgba(15,11,29,.97))!important}
+body:has(#auth-view:not(.hidden)) .auth-card{background:radial-gradient(ellipse at 100% 0%,rgba(103,232,249,.09),transparent 38%),radial-gradient(ellipse at 0% 100%,rgba(192,38,211,.08),transparent 42%),linear-gradient(150deg,rgba(35,24,55,.96),rgba(15,11,29,.97))!important}
 .feature-list>div{backdrop-filter:blur(12px);transition:transform .3s ease,border-color .3s ease,background .3s ease,box-shadow .3s ease}
 #workspace-view .workspace-head:after{
  display:block!important;content:"";position:absolute;right:7%;top:-100px;width:300px;height:190px;pointer-events:none;
@@ -227,28 +230,28 @@ body:after{
 @keyframes cinematic-fade{from{opacity:0}to{opacity:1}}
 
 @media(prefers-reduced-motion:no-preference){
- body:before{animation:cinematic-grid 28s linear infinite}
- body:after{animation:cinematic-aurora 18s ease-in-out infinite alternate}
- .ambient-one{animation:cinematic-orb-one 20s ease-in-out infinite alternate}
- .ambient-two{animation:cinematic-orb-two 24s ease-in-out infinite alternate}
- .auth-hero-art{animation:cinematic-hero-pan 16s ease-in-out infinite alternate}
- .intro{animation:cinematic-copy-in .9s cubic-bezier(.2,.8,.2,1) both}
- .auth-card{animation:cinematic-card-in 1s .12s cubic-bezier(.2,.8,.2,1) both}
- .feature-list>div:nth-child(1){animation:cinematic-feature-in .7s .25s both}
- .feature-list>div:nth-child(2){animation:cinematic-feature-in .7s .36s both}
- .feature-list>div:nth-child(3){animation:cinematic-feature-in .7s .47s both}
- .intro h1 span{animation:cinematic-gradient 8s linear infinite}
- #workspace-view .section-view:not(.hidden){animation:cinematic-section-in .5s ease both}
- #workspace-view .dashboard-main:after{animation:cinematic-sweep 12s ease-in-out infinite alternate}
- #chat-section .chat-panel:before{animation:cinematic-line 5s ease-in-out infinite}
+ body:before{animation:cinematic-grid 28s linear infinite!important}
+ body:after{animation:cinematic-aurora 18s ease-in-out infinite alternate!important}
+ .ambient-one{animation:cinematic-orb-one 20s ease-in-out infinite alternate!important}
+ .ambient-two{animation:cinematic-orb-two 24s ease-in-out infinite alternate!important}
+ .auth-hero-art{animation:cinematic-hero-pan 16s ease-in-out infinite alternate!important}
+ .intro{animation:cinematic-copy-in .9s cubic-bezier(.2,.8,.2,1) both!important}
+ .auth-card{animation:cinematic-card-in 1s .12s cubic-bezier(.2,.8,.2,1) both!important}
+ .feature-list>div:nth-child(1){animation:cinematic-feature-in .7s .25s both!important}
+ .feature-list>div:nth-child(2){animation:cinematic-feature-in .7s .36s both!important}
+ .feature-list>div:nth-child(3){animation:cinematic-feature-in .7s .47s both!important}
+ .intro h1 span{animation:cinematic-gradient 8s linear infinite!important}
+ #workspace-view .section-view:not(.hidden){animation:cinematic-section-in .5s ease both!important}
+ #workspace-view .dashboard-main:after{animation:cinematic-sweep 12s ease-in-out infinite alternate!important}
+ #chat-section .chat-panel:before{animation:cinematic-line 5s ease-in-out infinite!important}
  .button-primary:hover:not(:disabled){transform:translateY(-2px)}
- .showcase-hero-copy{animation:cinematic-copy-in .9s cubic-bezier(.2,.8,.2,1) both}
- .showcase-preview-card{animation:cinematic-preview-float 9s ease-in-out infinite}
- .showcase-floating-note{animation:cinematic-note-float 7s ease-in-out infinite}
- .showcase-orbit i{animation:cinematic-orbit-one 24s linear infinite}
- .showcase-orbit b{animation:cinematic-orbit-two 30s linear infinite}
- .showcase-orbit span{animation:cinematic-pulse 6s ease-in-out infinite}
- .showcase-section-heading,.showcase-principle-grid article,.showcase-palette-card,.showcase-type-card,.showcase-component-card,.showcase-closing{animation:cinematic-fade .7s ease both}
+ .showcase-hero-copy{animation:cinematic-copy-in .9s cubic-bezier(.2,.8,.2,1) both!important}
+ .showcase-preview-card{animation:cinematic-preview-float 9s ease-in-out infinite!important}
+ .showcase-floating-note{animation:cinematic-note-float 7s ease-in-out infinite!important}
+ .showcase-orbit i{animation:cinematic-orbit-one 24s linear infinite!important}
+ .showcase-orbit b{animation:cinematic-orbit-two 30s linear infinite!important}
+ .showcase-orbit span{animation:cinematic-pulse 6s ease-in-out infinite!important}
+ .showcase-section-heading,.showcase-principle-grid article,.showcase-palette-card,.showcase-type-card,.showcase-component-card,.showcase-closing{animation:cinematic-fade .7s ease both!important}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto!important}
