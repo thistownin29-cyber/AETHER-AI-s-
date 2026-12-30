@@ -119,7 +119,8 @@ export async function chat(req,res){
   }
   console.error("Chat request failed:",error.message);
   const code=typeof error.code==="string"&&(error.code.startsWith("AETHER_CORE_")||["PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED"].includes(error.code))?error.code:undefined;
-  res.status(error.status||500).json({error:error.status?error.message:"AETHER couldn't complete that request. Please try again.",...(code?{code}:{})});
+  const upstreamStatus=code&&Number.isInteger(error.upstreamStatus)?error.upstreamStatus:undefined;
+  res.status(error.status||500).json({error:error.status?error.message:"AETHER couldn't complete that request. Please try again.",...(code?{code}:{}),...(upstreamStatus?{upstreamStatus}:{})});
  }
 }
 export async function listConversations(req,res){const q=await pool.query("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 50",[req.user.id]);res.json({conversations:q.rows});}

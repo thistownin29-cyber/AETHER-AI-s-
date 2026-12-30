@@ -9,7 +9,7 @@ const viewports={desktop:{width:1440,height:1000},tablet:{width:834,height:1112}
 await mkdir(out,{recursive:true});
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
-const report={base,startedAt:new Date().toISOString(),accountCreated:false,health:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
+const report={base,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
 let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null;
 
 function assert(value,message){if(!value)throw new Error(message);}
@@ -20,13 +20,28 @@ async function check(viewport,name,fn){
   const details=await fn();
   report.checks.push({viewport:currentViewport,name,status:'passed',details});
  }catch(error){
-  report.checks.push({viewport:currentViewport,name,status:'failed',error:error.message});
-  try{await screenshot(`live-auth-${currentViewport}-failure.png`);}catch{}
+  const status=error.auditStatus==='blocked'?'blocked':'failed';
+  report.checks.push({viewport:currentViewport,name,status,error:error.message,...(error.details?{details:error.details}:{})});
+  try{await screenshot(`live-auth-${currentViewport}-${status==='blocked'?'blocked':'failure'}.png`);}catch{}
  }
 }
 async function responseError(response){
  const data=await response.json().catch(()=>null);
  return data?.error||`HTTP ${response.status()}`;
+}
+function blockedProviderError(response,data){
+ const code=String(data?.code||'');
+ const upstreamStatus=Number(data?.upstreamStatus);
+ if(['AETHER_CORE_MODEL_UNAVAILABLE','AETHER_CORE_UNREACHABLE','AETHER_CORE_NOT_CONFIGURED'].includes(code))return true;
+ if(code==='AETHER_CORE_UPSTREAM_ERROR'&&[401,402,403,408,409,410,429,500,502,503,504].includes(upstreamStatus))return true;
+ // The previous server version did not expose structured upstream metadata.
+ return response.status()===502&&/upstream HTTP 410|HTTP 410/.test(String(data?.error||''));
+}
+function blockedError(message,details){
+ const error=new Error(message);
+ error.auditStatus='blocked';
+ error.details=details;
+ return error;
 }
 async function layout(){
  return page.evaluate(()=>({
@@ -42,6 +57,15 @@ async function layout(){
 async function waitForWorkspace(){
  await page.locator('#workspace-view').waitFor({state:'visible',timeout:30000});
  await page.locator('#account-email').waitFor({state:'visible',timeout:30000});
+}
+async function captureInferenceStatus(){
+ try{
+  const response=await context.request.get(base+'/api/aether/status',{timeout:15000});
+  const body=await response.json().catch(()=>null);
+  const source=body&&typeof body==='object'?body:{};
+  // Whitelist non-secret diagnostics; never record the model URL or bearer token.
+  report.inference={httpStatus:response.status(),configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired};
+ }catch(error){report.inference={error:error.message};}
 }
 async function openDrawer(){
  if(!await page.evaluate(()=>matchMedia('(max-width: 850px)').matches))return;
@@ -91,6 +115,7 @@ try{
  });
 
  if(registered){
+  await captureInferenceStatus();
   await check('desktop','refresh cookie restores the authenticated session after reload',async()=>{
    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
    await waitForWorkspace();
@@ -138,7 +163,12 @@ try{
    const response=await responsePromise;
    const data=await response.json().catch(()=>null);
    conversationId=typeof data?.conversationId==='string'?data.conversationId:null;
-   assert(response.ok(),`AI request returned HTTP ${response.status()}: ${data?.error||'unreadable response'}`);
+   if(!response.ok()){
+    const details={httpStatus:response.status(),upstreamStatus:Number(data?.upstreamStatus)||null,code:data?.code||null};
+    const message=`AI request returned HTTP ${response.status()}: ${data?.error||'unreadable response'}`;
+    if(blockedProviderError(response,data))throw blockedError(message,details);
+    throw new Error(message);
+   }
    assert(typeof data?.reply==='string'&&data.reply.trim(),'AI response did not contain a non-empty reply');
    await page.locator('#chat-messages .chat-message.assistant').last().waitFor({state:'visible',timeout:30000});
    await screenshot('live-auth-desktop-ai-chat.png');
@@ -200,14 +230,23 @@ try{
 }
 
 report.finishedAt=new Date().toISOString();
-report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,consoleErrors:report.consoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,httpErrors:report.httpErrors.length};
+report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,blocked:report.checks.filter(item=>item.status==='blocked').length,consoleErrors:report.consoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,httpErrors:report.httpErrors.length};
+report.aiGenerationVerified=report.checks.some(item=>item.name==='AI chat returns a generated response'&&item.status==='passed');
 await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
 const screenshots=(await readdir(out)).filter(name=>name.endsWith('.png')).sort();
 const accountNote=report.accountCreated?'A random temporary test account was created through the registration UI. Credentials and tokens are not included in this report. The app has no account-deletion endpoint; logout and generated-conversation cleanup were attempted.':'No test account was created. Credentials and tokens are not included in this report.';
-const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Checks',''];
+// The inference object is whitelisted above and contains no model URL or bearer token.
+const inferenceNote=report.inference?JSON.stringify(report.inference):'Not captured.';
+const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
 for(const item of report.checks)lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}`);
-lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Screenshots','',...(screenshots.length?screenshots:['None captured.']),'','Successful AI generation depends on a configured inference provider. A provider configuration error is reported as a failed check, not treated as a passing generation test.');
+const providerNote=report.aiGenerationVerified
+ ? 'AI generation passed in this run.'
+ : report.summary.blocked
+ ? 'Blocked checks are not passes. The inference provider or its configuration prevented AI generation, so AI generation remains unverified until the provider is remediated and this check passes.'
+ : 'AI generation was not verified; see the failed checks above.';
+lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Screenshots','',...(screenshots.length?screenshots:['None captured.']),'',providerNote);
 await writeFile(join(out,'report.md'),lines.join('\n'));
 console.log(JSON.stringify(report.summary,null,2));
 console.log('Report: '+join(out,'report.md'));
+// Blocked provider checks are reported explicitly but do not hide unexpected audit failures.
 if(report.summary.failed||report.summary.pageErrors)process.exitCode=1;

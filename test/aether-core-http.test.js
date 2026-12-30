@@ -97,6 +97,24 @@ test("maps model-host rate limits to HTTP 429",async()=>{
  chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
 });
 
+test("preserves a retired-model response for actionable audit diagnostics",async()=>{
+ chatStatus=410;
+ chatPayload={errors:[{code:5028,message:"Model deprecated"}]};
+ await assert.rejects(
+  client.request([{role:"user",content:"Try again."}],"test-model"),
+  error=>{
+   assert.equal(error.status,502);
+   assert.equal(error.code,"AETHER_CORE_MODEL_UNAVAILABLE");
+   assert.equal(error.upstreamStatus,410);
+   assert.match(error.message,/5028/);
+   assert.match(error.message,/AETHER_MODEL_NAME/);
+   return true;
+  }
+ );
+ chatStatus=200;
+ chatPayload={choices:[{message:{content:"AETHER_READY"}}]};
+});
+
 test("rejects empty model responses instead of reporting success",async()=>{
  chatPayload={choices:[{message:{content:"   "}}]};
  await assert.rejects(
