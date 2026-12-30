@@ -109,8 +109,9 @@ app.get(["/","/index.html"],wrap(async(_req,res)=>{
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{
  console.error("Unhandled API error:",e.message);
- const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED"].includes(e.code)?e.code:undefined;
- res.status(e.status||500).json({error:e.status?e.message:"Internal server error.",...(code?{code}:{})});
+ const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED"].includes(e.code)?e.code:undefined;
+ const upstreamStatus=code&&Number.isInteger(e.upstreamStatus)?e.upstreamStatus:undefined;
+ res.status(e.status||500).json({error:e.status?e.message:"Internal server error.",...(code?{code}:{}),...(upstreamStatus?{upstreamStatus}:{})});
 });
 const server=app.listen(config.PORT,()=>console.log(`AETHER API and web app listening on ${config.PORT}`));
 const jarvisScheduler=setInterval(()=>{void runScheduledBriefings();},30000);

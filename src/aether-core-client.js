@@ -101,13 +101,19 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   }catch{
    throw Object.assign(new Error("AETHER Core could not reach its configured Ollama or vLLM host. Check that the model server is running and its authenticated HTTPS endpoint is reachable from the AETHER server. Open Intelligence → AETHER Core for troubleshooting."),{status:503,code:"AETHER_CORE_UNREACHABLE"});
   }
-  const data=await readJsonLimited(response,4_000_000);
+  let data;
+  try{data=await readJsonLimited(response,4_000_000);}catch(error){if(response.ok)throw error;data=null;}
   if(!response.ok){
-   const detail=String(data.error?.message||data.message||"The model host rejected the request.");
-   if(response.status===429)throw Object.assign(new Error("AETHER Core model host is rate-limiting requests. Wait and retry."),{status:429});
-   if(response.status===401||response.status===403)throw Object.assign(new Error("AETHER Core could not authenticate with its configured model host. Check AETHER_MODEL_API_KEY."),{status:503});
-   if(response.status===402)throw Object.assign(new Error("AETHER Core model hosting reports a billing or usage limit. Check the configured inference host."),{status:402});
-   throw Object.assign(new Error("AETHER Core model request failed (HTTP "+response.status+"): "+detail.slice(0,240)),{status:502});
+   const providerError=Array.isArray(data?.errors)?data.errors[0]:null;
+   const detail=String(data?.error?.message||data?.message||providerError?.message||"The model host rejected the request.");
+   const providerCode=String(data?.error?.code||data?.code||providerError?.code||"").slice(0,40);
+   const code=response.status===410?"AETHER_CORE_MODEL_UNAVAILABLE":"AETHER_CORE_UPSTREAM_ERROR";
+   const upstreamStatus=response.status;
+   if(response.status===429)throw Object.assign(new Error("AETHER Core model host is rate-limiting requests. Wait and retry."),{status:429,code,upstreamStatus});
+   if(response.status===401||response.status===403)throw Object.assign(new Error("AETHER Core could not authenticate with its configured model host. Check AETHER_MODEL_API_KEY."),{status:503,code,upstreamStatus});
+   if(response.status===402)throw Object.assign(new Error("AETHER Core model hosting reports a billing or usage limit. Check the configured inference host."),{status:402,code,upstreamStatus});
+   if(response.status===410)throw Object.assign(new Error("AETHER Core model is no longer available (upstream HTTP 410"+(providerCode?", provider code "+providerCode:"")+"). Update AETHER_MODEL_NAME to a current model from the inference host catalog. "+detail.slice(0,160)),{status:502,code,upstreamStatus});
+   throw Object.assign(new Error("AETHER Core model request failed (HTTP "+response.status+"): "+detail.slice(0,240)),{status:502,code,upstreamStatus});
   }
   const answer=extractAetherChatText(data);
   if(typeof answer!=="string"||!answer.trim())throw Object.assign(new Error("AETHER Core's model host returned an empty response. Check the selected model and its chat-completions compatibility."),{status:502});

@@ -6,11 +6,11 @@ const settings={
  AETHER_MODEL_BASE_URL:"https://api.cloudflare.com/client/v4/accounts/account123/ai/v1",
  AETHER_MODEL_CATALOG_URL:"https://api.cloudflare.com/client/v4/accounts/account123/ai/models/search?task=Text%20Generation",
  AETHER_MODEL_API_KEY:"test-cloudflare-token",
- AETHER_MODEL_NAME:"@cf/qwen/qwen3-30b-a3b-fp8",
+ AETHER_MODEL_NAME:"@cf/google/gemma-4-26b-a4b-it",
  AETHER_MODEL_TIMEOUT_MS:60000
 };
 const catalog={success:true,result:[
- {model_id:"@cf/qwen/qwen3-30b-a3b-fp8",name:"Qwen3 30B A3B"},
+ {model_id:"@cf/google/gemma-4-26b-a4b-it",name:"Gemma 4 26B"},
  {model_id:"@cf/meta/llama-3.2-3b-instruct",name:"Llama 3.2 3B"}
 ]};
 
@@ -35,9 +35,9 @@ test("lists Cloudflare model IDs from the exact configured catalog URL",async()=
  const models=await client.listModels();
  assert.equal(observed,settings.AETHER_MODEL_CATALOG_URL);
  assert.deepEqual(models.map(model=>model.id),[
-  "@cf/meta/llama-3.2-3b-instruct",
-  "@cf/qwen/qwen3-30b-a3b-fp8"
- ]);
+  "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/meta/llama-3.2-3b-instruct"
+]);
 });
 
 test("sends AETHER chat completions to Cloudflare's compatible endpoint",async()=>{
