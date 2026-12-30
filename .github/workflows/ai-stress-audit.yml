@@ -1,0 +1,55 @@
+name: AETHER AI bounded stress audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run bounded AI stress audit
+        run: node scripts/ai-stress-audit.mjs
+        env:
+          LIVE_BASE_URL: https://aether-ai-s.onrender.com
+      - name: Print stress audit report
+        if: always()
+        run: |
+          if [ -f test-results/ai-stress/report.md ]; then cat test-results/ai-stress/report.md; fi
+          if [ -f test-results/ai-stress/report.json ]; then cat test-results/ai-stress/report.json; fi
+      - name: Upload complete stress audit archive
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-stress-${{ github.run_id }}
+          path: test-results/ai-stress/
+          archive: true
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload stress Markdown report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/ai-stress/report.md
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload stress JSON report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/ai-stress/report.json
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
