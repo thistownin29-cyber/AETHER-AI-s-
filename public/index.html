@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0814">
+  <meta name="theme-color" content="#03050a">
   <meta name="description" content="AETHER AI — your private AI workspace.">
   <meta name="aether-csp-nonce" content="__AETHER_CSP_NONCE__">
   <title>AETHER AI</title>
@@ -16,13 +16,16 @@
   <link rel="stylesheet" href="/obsidian.css?v=20261230-obsidian-cinematic-4">
   <link rel="stylesheet" href="/tactical.css?v=20261230-tactical-3">
   <link rel="stylesheet" href="/galaxy.css?v=20261230-galaxy-2">
+  <link rel="stylesheet" href="/mission-control.css?v=20261230-mission-control-3">
+  <link rel="stylesheet" href="/front-page.css?v=20261230-front-page-2">
+  <script defer src="/mission-control.js?v=20261230-mission-control-3"></script>
   <script defer src="/aether-visuals.js?v=20261230-cinematic-2"></script>
   <script type="module" src="/chat-reliability.js?v=20261230-chat-reliability-1"></script>
   <script type="module" src="/app.js?v=20261230-ai-audit-2"></script>
   <script type="module" src="/workspace.js?v=20261230-ai-audit-2"></script>
   <script type="module" src="/intelligence.js?v=20261230-ai-audit-2"></script><script type="module" src="/coding.js?v=20261226-secure-context-3"></script><script type="module" src="/trading.js?v=20261226-multi-strategy-1"></script><script type="module" src="/tools-directory.js?v=20261226-catalog-1"></script><script type="module" src="/sports.js?v=20261226-sports-1"></script>
 </head>
-<body>
+<body class="mission-control front-page">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="/" aria-label="AETHER AI home"><span>AETHER</span><b>AI</b></a>
@@ -32,16 +35,16 @@
     <section id="auth-view" class="auth-layout">
       <div class="auth-hero-art" aria-hidden="true"></div>
       <div class="intro">
-        <div class="eyebrow"><span class="pulse"></span> THE NEXT-GENERATION AI WORKSPACE</div>
-        <h1>One space.<br><span>More intelligence.</span></h1>
-        <p class="intro-copy">A calmer, more capable place to work with AI. Your account stays yours, and connected services require your permission.</p>
-        <div class="feature-list">
-          <div><span class="feature-icon">✳</span><span><strong>One unified workspace</strong><small>Connect your own AI accounts and choose which models you use.</small></span></div>
-          <div><span class="feature-icon">⌁</span><span><strong>Private by default</strong><small>Your credentials stay protected. Never paste provider secrets into the browser.</small></span></div>
-          <div><span class="feature-icon">∞</span><span><strong>Free membership</strong><small>No fixed daily message cap; local hardware, provider quotas, and anti-abuse limits still apply.</small></span></div>
+        <div class="eyebrow front-page-eyebrow"><span class="pulse"></span> THE NEXT-GENERATION AI WORKSPACE</div>
+        <h1>One workspace.<br><span>More room to think.</span></h1>
+        <p class="intro-copy">A calmer, more capable place to work with AI. Give your ideas room to grow while your account and connected services stay under your control.</p>
+        <div class="front-page-actions">
+          <a class="button button-primary" href="#front-page-access">Enter your workspace <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="/showcase.html">Explore the system</a>
         </div>
       </div>
-      <section class="auth-card" aria-labelledby="auth-title">
+      <section id="front-page-access" class="auth-card" aria-labelledby="auth-title">
+        <div class="front-page-access-meta"><span>ACCOUNT ACCESS</span><span>SECURE / 01</span></div>
         <div class="tabs" role="tablist" aria-label="Account access">
           <button id="login-tab" class="tab active" role="tab" aria-selected="true" type="button">Sign in</button>
           <button id="register-tab" class="tab" role="tab" aria-selected="false" type="button">Create account</button>
@@ -58,6 +61,11 @@
         </form>
         <p class="legal">By continuing, you agree to use AETHER responsibly. Account security is protected with encrypted transport and secure session cookies when deployed over HTTPS.</p>
       </section>
+      <div class="feature-list" aria-label="AETHER workspace benefits">
+        <div><span class="feature-icon">✳</span><span><strong>One unified workspace</strong><small>Connect your own AI accounts and choose which models you use.</small></span></div>
+        <div><span class="feature-icon">⌁</span><span><strong>Private by default</strong><small>Your credentials stay protected. Never paste provider secrets into the browser.</small></span></div>
+        <div><span class="feature-icon">∞</span><span><strong>Free membership</strong><small>No fixed daily message cap; local hardware, provider quotas, and anti-abuse limits still apply.</small></span></div>
+      </div>
     </section>
     <section id="workspace-view" class="workspace hidden">
       <aside id="chat-sidebar" class="aether-sidebar chat-sidebar">
@@ -87,7 +95,7 @@
       </aside>
       <button id="sidebar-backdrop" class="sidebar-backdrop hidden" type="button" aria-label="Close navigation" tabindex="-1"></button><button id="model-sheet-backdrop" type="button" aria-label="Close model and tools"></button>
       <div class="workspace-main">
-        <div class="workspace-head"><div class="workspace-head-left"><button id="sidebar-toggle" class="icon-button menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="workspace-title"><strong>AI Chat</strong></div></div><div class="workspace-head-right"><button id="topTrendsBtn" class="pill-toggle" type="button">Trends Lab ’09</button><button id="mobile-new-chat" class="icon-button hidden" type="button" aria-label="New chat">＋</button><button id="model-sheet-toggle" class="icon-button" type="button" aria-label="Open settings and model tools">⚙</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div></div>
+        <div class="workspace-head"><div class="workspace-head-left"><button id="sidebar-toggle" class="icon-button menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="workspace-title"><span class="workspace-title-kicker">AETHER / COMMAND CONSOLE</span><strong>AI Chat</strong><span class="workspace-title-meta">PRIVATE WORKSPACE · LOCAL DRAFTS</span></div></div><div class="workspace-head-right"><button id="topTrendsBtn" class="pill-toggle" type="button">Trends Lab ’09</button><button id="mobile-new-chat" class="icon-button hidden" type="button" aria-label="New chat">＋</button><button id="model-sheet-toggle" class="icon-button" type="button" aria-label="Open settings and model tools">⚙</button><button id="logout" class="button button-quiet hidden" type="button">Sign out</button></div></div>
       <nav class="app-nav" aria-label="Main navigation"><button class="app-nav-item active" type="button" data-section="chat-section"><span>⌂</span><b>Home</b></button><button id="more-toggle" class="app-nav-item" type="button" aria-expanded="false"><span>⠿</span><b>More</b></button></nav>
       <div id="more-menu" class="more-menu hidden" aria-label="More tools"><button class="more-menu-item" type="button" data-section="intelligence-section"><span>✧</span><span><b>AETHER Intelligence</b><small>Local AI, knowledge, models & research</small></span></button><button class="more-menu-item" type="button" data-section="coding-section"><span>⌘</span><span><b>Coding Studio</b><small>Build, edit, preview, and debug</small></span></button><button class="more-menu-item" type="button" data-section="video-gallery-section"><span>▷</span><span><b>Video Gallery</b><small>Featured TikTok clips</small></span></button><button class="more-menu-item" type="button" data-section="trading-section"><span>◈</span><span><b>Trading & Betting</b><small>Markets, paper trades, and odds tools</small></span></button><button class="more-menu-item" type="button" data-section="sports-section"><span>◎</span><span><b>Sports Intelligence</b><small>Scores, schedules and bookmaker odds</small></span></button><button class="more-menu-item" type="button" data-section="tools-directory-section"><span>▤</span><span><b>AI Tool Directory</b><small>Creator tools, research assistants and second brains</small></span></button><button class="more-menu-item" type="button" data-section="connections-section"><span>⌘</span><span><b>AI Connections</b><small>Manage your AI providers</small></span></button><button class="more-menu-item" type="button" data-section="jarvis-section"><span>◉</span><span><b>JARVIS Mode</b><small>Personal assistant settings</small></span></button><button class="more-menu-item" type="button" data-section="owner-section"><span>◇</span><span><b>CEO Center</b><small>Owner controls</small></span></button></div>
       <section id="owner-section" class="section-view hidden">
@@ -106,9 +114,43 @@
       </section>
       <section id="chat-section" class="section-view">
       <section class="chat-layout">
-        <section class="panel chat-panel"><div class="chat-titlebar"><div><p class="eyebrow">YOUR AI WORKSPACE</p><h2>Chat with AETHER</h2><p class="chat-subtitle">An interactive space for research, drafting, problem-solving, and everything you're building.</p></div></div>
-          <div id="chat-messages" class="chat-messages messages-scroll"><div class="empty-chat">Choose AETHER Core after free local setup, or explicitly connect an AI provider. Your conversations are saved privately.</div></div>
-          <div class="composer-wrap"><div class="composer-tags"><span>✦ AETHER AI <button type="button" aria-label="Remove AETHER tag">×</button></span><span>Private workspace <button type="button" aria-label="Remove private tag">×</button></span></div><form id="chat-form" class="chat-form"><textarea id="chat-input" rows="1" maxlength="12000" placeholder="Write your request..." required></textarea><button class="button button-primary" id="send-chat" type="submit" aria-label="Send message">↑</button></form><p id="chat-status" class="chat-status" role="status"></p><button id="chat-setup-link" class="text-button chat-setup-link" type="button" hidden>Open free local setup ↗</button><button id="retry-chat" class="text-button chat-setup-link" type="button" hidden>Retry saved message</button><p class="chat-disclaimer">AETHER may make mistakes. Verify important details. Conversations are private to your account; retry drafts are stored only in this browser until a response succeeds and are not encrypted.</p></div>
+        <section class="panel chat-panel">
+          <div class="chat-console-header">
+            <div class="chat-console-identity">
+              <div class="chat-console-core" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+              <div class="chat-titlebar"><div><p class="eyebrow">YOUR AI WORKSPACE · COMMAND CONSOLE</p><h2>Chat with AETHER</h2><p class="chat-subtitle">An interactive space for research, drafting, problem-solving, and everything you're building.</p></div></div>
+            </div>
+            <div class="chat-console-telemetry" aria-label="Session telemetry">
+              <div><span>SESSION</span><strong>PRIVATE</strong></div>
+              <div><span>ROUTING</span><strong data-mission-provider>AUTO</strong></div>
+              <div><span>WORK MODE</span><strong data-mission-mode>UNIFIED</strong></div>
+            </div>
+          </div>
+          <div class="chat-console-body">
+            <aside class="chat-session-rail" aria-label="Mission shortcuts">
+              <div class="chat-rail-heading"><span>SESSION</span><strong>01</strong></div>
+              <div class="chat-rail-core" aria-hidden="true"><span>✦</span><i></i><b></b></div>
+              <div class="chat-rail-status"><span class="chat-rail-dot"></span><span>CORE<small>READY</small></span></div>
+              <nav class="chat-rail-nav" aria-label="Chat shortcuts">
+                <button type="button" data-section="agents-section"><span>◇</span><b>Agents</b></button>
+                <button type="button" data-section="projects-section"><span>▣</span><b>Projects</b></button>
+                <button type="button" data-section="library-section"><span>▤</span><b>Library</b></button>
+              </nav>
+              <div class="chat-rail-footer"><span>PRIVATE</span><small>LOCAL DRAFTS</small></div>
+            </aside>
+            <div class="chat-console-main">
+              <div id="chat-messages" class="chat-messages messages-scroll"><div class="empty-chat">Choose AETHER Core after free local setup, or explicitly connect an AI provider. Your conversations are saved privately.</div></div>
+            </div>
+            <div class="composer-wrap">
+                <div class="mission-prompt-starters" aria-label="Prompt starters"><span class="mission-prompt-label">START WITH</span><button type="button" data-mission-prompt="Help me research a topic and summarize the key findings.">Research</button><button type="button" data-mission-prompt="Help me draft a clear, polished first version of this.">Draft</button><button type="button" data-mission-prompt="Help me debug this issue and explain the likely cause.">Debug</button></div>
+                <div class="composer-tags"><span>✦ AETHER AI <button type="button" aria-label="Remove AETHER tag">×</button></span><span>Private workspace <button type="button" aria-label="Remove private tag">×</button></span></div>
+                <form id="chat-form" class="chat-form">
+                  <div class="chat-form-field"><label class="chat-form-label" for="chat-input">MISSION PROMPT</label><textarea id="chat-input" rows="1" maxlength="12000" placeholder="Write your request..." required></textarea></div>
+                  <div class="chat-form-actions"><button type="button" class="chat-model-button" data-mission-open-models aria-label="Open model and tools"><span aria-hidden="true">⚙</span><span>MODEL<small data-mission-provider>AUTO</small></span></button><button class="button button-primary chat-send-button" id="send-chat" type="submit" aria-label="Send message"><span class="chat-send-icon" aria-hidden="true">↑</span><span class="chat-send-label">SEND</span></button></div>
+                </form>
+                <p id="chat-status" class="chat-status" role="status"></p><button id="chat-setup-link" class="text-button chat-setup-link" type="button" hidden>Open free local setup ↗</button><button id="retry-chat" class="text-button chat-setup-link" type="button" hidden>Retry saved message</button><p class="chat-disclaimer">AETHER may make mistakes. Verify important details. Conversations are private to your account; retry drafts are stored only in this browser until a response succeeds and are not encrypted.</p>
+              </div>
+          </div>
         </section>
         <aside class="ai-module panel"><div class="module-heading"><div><h3>Model & Tools</h3></div><button id="model-sheet-close" type="button" aria-label="Close model and tools">×</button><span id="module-live-state" class="module-live">No provider</span></div>
           <label class="module-label" for="provider-select">ACTIVE MODEL</label><div class="module-model"><span>⚡</span><div><strong>Choose provider</strong><small>Auto-select or choose a connection</small></div></div>
