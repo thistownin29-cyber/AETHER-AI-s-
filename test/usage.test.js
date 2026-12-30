@@ -39,6 +39,13 @@ test("hard request budgets reject before inserting a reservation",async t=>{
  assert.equal(queries.some(entry=>entry.sql.startsWith("INSERT INTO usage_events")),false);
 });
 
+test("a hard cost cap rejects an excessive estimate before inserting a reservation",async t=>{
+ const queries=[];
+ t.mock.method(pool,"connect",async()=>({async query(sql,params){queries.push({sql,params});if(sql.includes("usage_budgets"))return {rows:[{daily_request_limit:null,daily_cost_limit_usd:"0.00001",hard_limit:true}],rowCount:1};if(sql.includes("count(*)::int AS requests"))return {rows:[{requests:0,estimated_cost_usd:"0"}],rowCount:1};return {rows:[],rowCount:0};},release(){}}));
+ await assert.rejects(reserveUsage({userId:"user-1",provider:"openai",inputText:"hello",rates:{openai:{inputPerMillion:1000,outputPerMillion:1000}}}),error=>error.code==="USAGE_COST_LIMIT_EXCEEDED"&&error.status===429);
+ assert.equal(queries.some(entry=>entry.sql.startsWith("INSERT INTO usage_events")),false);
+});
+
 test("a cost cap fails closed when provider rates are missing",async t=>{
  t.mock.method(pool,"connect",async()=>({async query(sql){if(sql.includes("usage_budgets"))return {rows:[{daily_request_limit:null,daily_cost_limit_usd:"1.00",hard_limit:true}],rowCount:1};if(sql.includes("count(*)::int AS requests"))return {rows:[{requests:0,estimated_cost_usd:"0"}],rowCount:1};return {rows:[],rowCount:0};},release(){}}));
  await assert.rejects(reserveUsage({userId:"user-1",provider:"openai",inputText:"hello"}),error=>error.code==="USAGE_COST_RATES_REQUIRED"&&error.status===503);

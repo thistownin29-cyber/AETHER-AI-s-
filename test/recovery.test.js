@@ -10,7 +10,7 @@ Object.assign(process.env,{
  RECOVERY_EMAIL_API_KEY:"test-only-recovery-key",RECOVERY_EMAIL_FROM:"AETHER <recovery@example.com>"
 });
 const {pool}=await import("../src/db.js");
-const {requestPasswordReset,confirmPasswordReset}=await import("../src/recovery.js");
+const {requestPasswordReset,confirmPasswordReset,requestEmailVerification,confirmEmailVerification}=await import("../src/recovery.js");
 after(()=>pool.end());
 
 function response(){return {statusCode:200,status(code){this.statusCode=code;return this;},json(value){this.body=value;return this;}};}
@@ -29,6 +29,30 @@ test("password reset stores a hash and sends a single-use URL without exposing t
  const text=delivery.body.text,raw=new URL(text.match(/https?:\/\/\S+/)[0]).searchParams.get("reset");
  assert.ok(text.includes("\n\n"));assert.equal(text.includes("\\n"),false);
  assert.ok(raw);assert.equal(inserted[2],hash(raw));assert.notEqual(inserted[2],raw);assert.equal(delivery.body.to[0],"person@example.com");
+});
+
+test("email verification stores a hashed expiring token and sends a verify URL",async t=>{
+ let inserted,delivery;
+ t.mock.method(pool,"query",async(sql,params=[])=>{
+  if(sql.startsWith("INSERT INTO auth_recovery_tokens")){inserted=params;return {rows:[],rowCount:1};}
+  return {rows:[],rowCount:0};
+ });
+ t.mock.method(globalThis,"fetch",async(url,options)=>{delivery={url:String(url),body:JSON.parse(options.body)};return new Response("{}",{status:200});});
+ const res=response();await requestEmailVerification({user:{id:"123e4567-e89b-42d3-a456-426614174000",email:"person@example.com",emailVerified:false}},res);
+ assert.equal(res.statusCode,202);assert.ok(inserted);assert.ok(delivery);
+ const raw=new URL(delivery.body.text.match(/https?:\/\/\S+/)[0]).searchParams.get("verify");
+ assert.ok(raw);assert.equal(inserted[1],"email_verification");assert.equal(inserted[2],hash(raw));assert.notEqual(inserted[2],raw);assert.ok(new Date(inserted[3])>new Date());
+});
+
+test("expired email verification links cannot verify an account",async t=>{
+ let updated=false;
+ t.mock.method(pool,"connect",async()=>({async query(sql){
+  if(sql.startsWith("SELECT t.id"))return {rows:[{id:"token-1",user_id:"123e4567-e89b-42d3-a456-426614174000",expires_at:new Date(0),used_at:null,disabled_at:null}],rowCount:1};
+  if(sql.startsWith("UPDATE users"))updated=true;
+  return {rows:[],rowCount:0};
+ },release(){}}));
+ const res=response();await confirmEmailVerification({validated:{token:"v".repeat(43)}},res);
+ assert.equal(res.statusCode,400);assert.equal(updated,false);
 });
 
 test("password reset confirmation hashes the new password and revokes sessions",async t=>{

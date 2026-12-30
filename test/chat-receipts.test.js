@@ -30,6 +30,21 @@ test("a key cannot be reused for a different request",async()=>{
  await assert.rejects(claimChatReceipt({userId,key,requestHash},db),error=>error.code==="IDEMPOTENCY_CONFLICT");
 });
 
+test("a failed receipt can be claimed for a retry",async()=>{
+ let receipt={request_hash:requestHash,status:"failed",claim_token:"old-claim",response_json:null};
+ const db={query:async(sql,params=[])=>{
+  if(sql.startsWith("INSERT INTO chat_request_receipts"))return {rows:[],rowCount:0};
+  if(sql.startsWith("SELECT user_id"))return {rows:[receipt],rowCount:1};
+  if(sql.startsWith("UPDATE chat_request_receipts SET status='processing'")){
+   if(receipt.status!=="failed")return {rows:[],rowCount:0};
+   receipt={...receipt,status:"processing",claim_token:params[3]};return {rows:[{}],rowCount:1};
+  }
+  return {rows:[],rowCount:0};
+ }};
+ const claimed=await claimChatReceipt({userId,key,requestHash},db);
+ assert.equal(claimed.action,"process");assert.equal(receipt.status,"processing");assert.equal(claimed.claimToken,receipt.claim_token);
+});
+
 test("a stale lease claim cannot complete or fail a newer retry",async()=>{
  let receipt={request_hash:requestHash,status:"processing",claim_token:"old-claim",response_json:null};
  const db={query:async(sql,params=[])=>{
