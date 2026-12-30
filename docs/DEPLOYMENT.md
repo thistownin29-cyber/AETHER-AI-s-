@@ -23,6 +23,25 @@
 7. Open the public HTTPS URL, create the CEO account using the configured email and a strong password, then claim CEO access with the one-time setup token. Remove `CEO_SETUP_TOKEN` from Railway variables immediately afterward and redeploy.
 8. Connect an AI provider using an API key you own. Test a new conversation and reload the page to verify session restoration and saved history.
 
+## Render launch and reproduction
+
+The hosted AETHER service uses Node.js 24 and PostgreSQL. For a new Render deployment, connect repository `main`, configure the production environment, run the database migrations before startup when Render supports a pre-deploy command, and use `npm start` as the start command. Set `/health` as the health-check path.
+
+Required settings include `NODE_ENV=production`, `DATABASE_URL`, `APP_ORIGIN`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, and `CREDENTIAL_ENCRYPTION_KEY`. Generate secrets securely and never paste them into chat or commit them. Configure AETHER Core with a reachable `AETHER_MODEL_BASE_URL`, a current `AETHER_MODEL_NAME`, and, when required by the provider, a separate `AETHER_MODEL_CATALOG_URL`. A model on a user's computer is not reachable through Render's `localhost`; use a secured inference endpoint instead.
+
+For a local launch, follow [Run locally](../README.md#run-locally): copy `.env.example` to `.env`, configure it securely, then run `npm install`, `npm run migrate`, and `npm run dev`. Open `http://localhost:3000`.
+
+After a deployment, reproduce the production audits with:
+
+```sh
+gh workflow run live-audit.yml --ref main
+gh workflow run live-auth-audit.yml --ref main
+```
+
+Use `gh run list --limit 5` to find the new run IDs and `gh run watch <run-id> --exit-status` to watch one. The authenticated audit creates a random temporary account; credentials are not written to its report, and the app has no account-deletion route. Logout and conversation cleanup are best-effort.
+
+A launch is fully verified only when health, signed-out checks, authenticated UI checks, and real AI generation all pass. A `blocked` AI result is not a pass and must remain visible in the report.
+
 ## Optional JARVIS phone calls
 
 Scheduled in-app briefings and voice calls are separate from the core chat workspace. Keep the scheduler disabled until the migrations and app are verified. In-app scheduled briefings require an enabled schedule, explicit in-app channel consent, and a configured, reachable AETHER Core model (Auto select; external providers are not used automatically). Outbound calls additionally require explicit voice consent, a verified destination, and Twilio server-side configuration: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID`, and `TWILIO_CALLER_ID`. Never enable calling without the account owner's explicit authorization. The global daily call cap defaults to 50.
