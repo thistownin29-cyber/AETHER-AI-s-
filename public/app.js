@@ -18,9 +18,14 @@ function showMessage(text,type="error"){message.textContent=text;message.classNa
 function resetChatComposer(){const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat");if(input)input.readOnly=false;if(button)button.disabled=false;}
 function setBusy(busy){submit.disabled=busy;submitLabel.textContent=busy?"Please wait…":mode==="login"?"Sign in securely":"Create my account";}
 function setMode(next){mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
+function updateAccountVerification(user){
+ const label=document.querySelector("#account-verification"),button=document.querySelector("#verify-email");
+ if(label)label.textContent=user.emailVerified?"Email verified":"Email not verified";
+ if(button)button.hidden=Boolean(user.emailVerified);
+}
 function showWorkspace(user){
  document.body.classList.add("workspace-active","aether-chat-active");authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");
- document.body.dataset.accountId=user.id||"";document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();
+ document.body.dataset.accountId=user.id||"";document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();updateAccountVerification(user);
  conversationListRequest++;newConversation();window.dispatchEvent(new CustomEvent("aether:workspace-ready",{detail:{user}}));void loadWorkspace();
 }
 function showAuth(reason=""){
@@ -35,7 +40,7 @@ let refreshPromise=null;
 async function api(path,options={},retry=true){
  const headers={"Content-Type":"application/json",...(options.headers||{})};if(accessToken)headers.Authorization="Bearer "+accessToken;
  const response=await fetch(path,{...options,headers,credentials:"same-origin"});
- const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register";
+ const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register"||path==="/api/auth/password-reset/confirm"||path==="/api/auth/email-verification/confirm";
  if(response.status===401&&!authEndpoint){
   if(retry){
    if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).catch(()=>null).finally(()=>{refreshPromise=null;});
@@ -93,10 +98,35 @@ window.aetherRestoreChatState=(state,loadHistory=true)=>{
  if(!loadHistory||!currentConversation)return Promise.resolve(true);
  return openConversation(currentConversation);
 };
-async function loadUsage(){const u=await api("/api/usage");document.querySelector("#usage-label").textContent=u.unlimited?"Unlimited daily messages":"Usage information unavailable";}
+async function loadUsage(){
+ const u=await api("/api/usage"),used=Number(u.used||0),inFlight=Number(u.inFlight||0),dailyLimit=u.dailyLimit??null;
+ const requestText=dailyLimit===null?`${used} completed today · no request cap`:`${used} / ${dailyLimit} requests today`;
+ const costText=u.costLimitUsd!==null&&u.costLimitUsd!==undefined?` · est. $${Number(u.estimatedCostUsd||0).toFixed(4)} / $${Number(u.costLimitUsd).toFixed(2)}`:` · est. $${Number(u.estimatedCostUsd||0).toFixed(4)}`;
+ document.querySelector("#usage-label").textContent=requestText+costText+(inFlight?` · ${inFlight} in flight`:"")+(u.softLimitReached?" · soft budget threshold reached":"");
+ const budgetForm=document.querySelector("#budget-form");
+ if(budgetForm&&!budgetForm.contains(document.activeElement)){
+  budgetForm.elements.dailyRequestLimit.value=u.dailyLimit??"";
+  budgetForm.elements.dailyCostLimitUsd.value=u.costLimitUsd??"";
+  budgetForm.elements.hardLimit.checked=u.hardLimit!==false;
+  budgetForm.elements.softLimitPercent.value=u.softLimitPercent||80;
+ }
+ const eventsRoot=document.querySelector("#usage-events");
+ if(eventsRoot){
+  eventsRoot.replaceChildren();
+  const events=Array.isArray(u.events)?u.events:[];
+  if(!events.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No completed usage events yet.";eventsRoot.append(empty);}
+  for(const event of events.slice(0,5)){
+   const row=document.createElement("div");row.className="delivery-row";
+   row.textContent=`${event.provider||"provider"} · ${event.model||"model"} · ${Number(event.input_tokens||0)+Number(event.output_tokens||0)} tokens · est. $${Number(event.estimated_cost_usd||0).toFixed(6)} · ${event.latency_ms===null?"latency unavailable":Number(event.latency_ms)+" ms"}`;
+   eventsRoot.append(row);
+  }
+ }
+ return u;
+}
 async function loadCeo(){
  try{
   const profile=await api("/api/auth/me"),user=profile.user;
+  updateAccountVerification(user);
   const claimStatus=await api("/api/ceo/claim-status"),claimEligible=claimStatus.claimEligible===true;
   const panel=document.querySelector("#ceo-panel"),claim=document.querySelector("#ceo-claim-form"),active=document.querySelector("#ceo-active");
   if(claimEligible){claim.classList.remove("hidden");document.querySelector("#ceo-nav-item")?.classList.remove("hidden");document.querySelector("#ceo-more-item")?.classList.remove("hidden");}
@@ -128,6 +158,29 @@ function newConversation(){chatRequest++;historyRequest++;currentConversation=nu
 document.querySelector("#login-tab").addEventListener("click",()=>setMode("login"));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register"));
 form.addEventListener("submit",async event=>{event.preventDefault();showMessage("");setBusy(true);const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};try{const data=await api(mode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});accessToken=data.accessToken;showWorkspace(data.user);form.reset();}catch(error){showMessage(error.message);setBusy(false);}});
 logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
+
+function recoveryMessage(text,type="error"){const element=document.querySelector("#recovery-status");if(!element)return;element.textContent=text;element.className="message "+type;}
+async function submitRecovery(form,path,payload){
+ const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;recoveryMessage("Working securely…","");
+ try{
+  const data=await api(path,{method:"POST",body:JSON.stringify(payload)});recoveryMessage(data.message||"Recovery request completed.","success");form.reset();
+  if(path==="/api/auth/password-reset/confirm")showMessage(data.message||"Password updated. Sign in with your new password.","success");
+ }catch(error){recoveryMessage(error.message);}
+ finally{if(button)button.disabled=false;}
+}
+document.querySelector("#password-reset-request-form")?.addEventListener("submit",event=>{event.preventDefault();const form=event.currentTarget;void submitRecovery(form,"/api/auth/password-reset",{email:form.elements.email.value.trim()});});
+document.querySelector("#password-reset-confirm-form")?.addEventListener("submit",event=>{event.preventDefault();const form=event.currentTarget;void submitRecovery(form,"/api/auth/password-reset/confirm",{token:form.elements.token.value.trim(),password:form.elements.password.value});});
+document.querySelector("#email-verification-confirm-form")?.addEventListener("submit",event=>{event.preventDefault();const form=event.currentTarget;void submitRecovery(form,"/api/auth/email-verification/confirm",{token:form.elements.token.value.trim()});});
+document.querySelector("#verify-email")?.addEventListener("click",async event=>{const button=event.currentTarget,statusElement=document.querySelector("#verification-status");button.disabled=true;if(statusElement)statusElement.textContent="Sending verification email…";try{const data=await api("/api/auth/email-verification",{method:"POST",body:"{}"});if(statusElement)statusElement.textContent=data.message;}catch(error){if(statusElement)statusElement.textContent=error.message;}finally{button.disabled=false;}});
+document.querySelector("#budget-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),statusElement=document.querySelector("#budget-status");button.disabled=true;statusElement.textContent="Saving budget…";
+ const dailyRequestLimit=form.elements.dailyRequestLimit.value.trim(),dailyCostLimitUsd=form.elements.dailyCostLimitUsd.value.trim();
+ try{
+  await api("/api/usage/budget",{method:"PUT",body:JSON.stringify({dailyRequestLimit:dailyRequestLimit===""?null:Number(dailyRequestLimit),dailyCostLimitUsd:dailyCostLimitUsd===""?null:Number(dailyCostLimitUsd),hardLimit:form.elements.hardLimit.checked,softLimitPercent:Number(form.elements.softLimitPercent.value)})});
+  statusElement.textContent="Budget saved. Hard limits apply before new model requests; estimates are not provider invoices.";await loadUsage();
+ }catch(error){statusElement.textContent=error.message;}finally{button.disabled=false;}
+});
+
 document.querySelector("#provider-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
  const providerForm=event.currentTarget,button=event.submitter||providerForm.querySelector('button[type="submit"]'),statusEl=document.querySelector("#provider-status"),keyInput=document.querySelector("#provider-key"),consentInput=document.querySelector("#provider-consent"),apiKey=keyInput.value;
@@ -169,14 +222,14 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
  const requestNumber=++chatRequest;historyRequest++;
  const requestState={conversationId:currentConversation,provider:document.querySelector("#provider-select").value,model:document.querySelector("#model-id").value.trim()||undefined,mode:document.querySelector("#work-mode").value};
  const submittedEvent=new CustomEvent("aether:chat-submitted",{detail:{...requestState,message:messageText}});
- window.dispatchEvent(submittedEvent);const draftId=submittedEvent.detail.draftId;
+ window.dispatchEvent(submittedEvent);const draftId=submittedEvent.detail.draftId,idempotencyKey=submittedEvent.detail.idempotencyKey||draftId||(globalThis.crypto?.randomUUID?.()||`chat-${Date.now()}-${Math.random().toString(36).slice(2)}`);
  const pendingMessage=appendMessage("user",messageText);
  input.value="";input.readOnly=true;resizeComposer();button.disabled=true;
  status(requestState.mode==="deep"?"AETHER is drafting and checking your work…":"AETHER is thinking…");setCoreSetupVisible(false);
  try{
   let data;
   try{
-   data=await api("/api/chat",{method:"POST",body:JSON.stringify({message:messageText,conversationId:requestState.conversationId,provider:requestState.provider,model:requestState.model,mode:requestState.mode})});
+   data=await api("/api/chat",{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({message:messageText,conversationId:requestState.conversationId,provider:requestState.provider,model:requestState.model,mode:requestState.mode})});
    if(!data||typeof data.conversationId!=="string"||typeof data.reply!=="string")throw new Error("AETHER returned an unreadable response. Please retry your saved message.");
   }catch(e){
    const isCurrent=requestNumber===chatRequest;
@@ -185,7 +238,7 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
    const billingRecovery=e.code==="PROVIDER_BILLING_EXHAUSTED";
    const providerRecovery=e.code==="PROVIDER_AUTH_FAILED"||e.code==="PROVIDER_RATE_LIMITED";
    if(isCurrent)setCoreSetupVisible(coreSetup||billingRecovery||providerRecovery,billingRecovery?"billing":providerRecovery?"provider":"");
-   const failureEvent=new CustomEvent("aether:chat-failed",{detail:{...requestState,message:messageText,draftId}});
+   const failureEvent=new CustomEvent("aether:chat-failed",{detail:{...requestState,message:messageText,draftId,idempotencyKey}});
    window.dispatchEvent(failureEvent);
    if(isCurrent&&!failureEvent.detail.stale){
     const draftNote=failureEvent.detail.draftId?(failureEvent.detail.persistent?" Draft saved in this browser; use Retry saved message.":" Draft retained for this tab; browser storage could not save it."):"";
@@ -201,7 +254,9 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
    const researchResults=Array.isArray(data.research?.results)?data.research.results:[],liveSources=Array.isArray(data.liveData?.sources)?data.liveData.sources:[],providersUsed=Array.isArray(data.research?.providersUsed)?data.research.providersUsed:[];
    try{
     appendMessage("assistant",data.reply,(data.provider||"AETHER")+" · "+(data.model||"model")+(data.capability?.label?" · "+data.capability.label:"")+(providersUsed.length?" · Web research: "+providersUsed.join(", "):"")+(data.research?.invalidCitationCount?" · "+data.research.invalidCitationCount+" unsupported citation label(s) flagged":"")+(liveSources.length?" · Live data: "+[...new Set(liveSources.map(source=>source?.provider).filter(Boolean))].join(", "):""),researchResults);
-    status(data.research?.error?data.research.error:(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received."),requestState.mode==="deep"&&!data.qualityPass);
+    const budgetWarning=data.usage?.softLimitReached?" · Soft daily budget threshold reached.":"";
+    const statusText=data.research?.error||(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received.");
+    status(statusText+budgetWarning,requestState.mode==="deep"&&!data.qualityPass);
    }catch{status("The response was saved, but it could not be displayed. Open the conversation to reload it.",true);}
   }
   // A background reply can create a conversation even after the user changes
@@ -304,4 +359,10 @@ document.querySelector("#ceo-claim-form")?.addEventListener("submit",async event
  try{await api("/api/ceo/claim",{method:"POST",body:JSON.stringify({setupToken:form.elements.setupToken.value})});form.reset();form.classList.add("hidden");document.querySelector("#ceo-panel").classList.remove("hidden");document.querySelector("#ceo-active").classList.remove("hidden");statusEl.textContent="CEO access activated for this account.";}
  catch(e){statusEl.textContent=e.message;}finally{button.disabled=false;}
 });
+const recoveryParams=new URLSearchParams(location.search),resetToken=recoveryParams.get("reset"),verificationToken=recoveryParams.get("verify");
+if(resetToken||verificationToken){
+ const details=document.querySelector("#recovery-details");if(details)details.open=true;
+ if(resetToken){const input=document.querySelector("#reset-token");if(input)input.value=resetToken;}
+ if(verificationToken){const input=document.querySelector("#verification-token");if(input)input.value=verificationToken;}
+}
 setMode("login");restoreSession();

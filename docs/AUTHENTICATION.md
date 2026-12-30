@@ -22,25 +22,32 @@ Protected mutation routes always accept the exact configured `APP_ORIGIN`. In no
 - Passwords: Argon2id hash only; plaintext is transient and never stored.
 - Access JWT: HS256, 15-minute default, subject plus standard claims. Returned in JSON; frontend should keep it in memory, not localStorage.
 - Refresh token: 48 random bytes. Raw value exists only in the HttpOnly cookie; PostgreSQL stores its SHA-256 hash and expiry.
+- Password-reset and email-verification tokens: 32 random bytes, single-use and expiring. PostgreSQL stores only their SHA-256 hashes; raw tokens appear only in the emailed URL and are never logged or stored in browser local storage.
+- Recovery email: optional Resend HTTPS adapter configured by `RECOVERY_EMAIL_API_KEY` and `RECOVERY_EMAIL_FROM`. Both are required for delivery. Without them, registration remains available but recovery requests return an explicit configuration error; no credentials are invented or committed.
 - OAuth and AI-provider secrets: not configured in code. Store future credentials only in hosting secret manager, never browser bundles or Git.
 - Logs: never log request bodies, passwords, cookies, bearer headers, or tokens.
 
 ## Setup
 1. Install Node.js 22+ and PostgreSQL 14+.
 2. Copy `.env.example` to `.env`, generate a random JWT secret of at least 32 bytes, and configure DATABASE_URL, JWT_ISSUER, JWT_AUDIENCE, and exact APP_ORIGIN.
-3. Run `npm run migrate` to apply all five ordered migrations: `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, `db/ceo-schema.sql`, and `db/intelligence-schema.sql`.
+3. Run `npm run migrate` to apply all six ordered migrations, including `db/platform-schema.sql` for recovery tokens and security events. Back up an existing database before applying it.
 4. Run `npm install && npm run dev`. API defaults to port 3000.
 
 ## Endpoints
 - `POST /api/auth/register` and `POST /api/auth/login`: JSON `{email,password}`; password must be 12-128 characters.
 - `POST /api/auth/refresh`: send browser credentials; returns new access token and rotated cookie.
 - `POST /api/auth/logout`: revoke current refresh session.
-- `GET /api/auth/me`: requires Bearer access token.
+- `GET /api/auth/me`: requires Bearer access token; includes `emailVerified`.
+- `POST /api/auth/password-reset`: JSON `{email}`; returns the same generic response for known and unknown addresses when delivery is configured.
+- `POST /api/auth/password-reset/confirm`: JSON `{token,password}`; consumes a single-use reset token, hashes the new Argon2id password, and revokes existing refresh sessions.
+- `POST /api/auth/email-verification`: requires Bearer access token and requests a verification link.
+- `POST /api/auth/email-verification/confirm`: JSON `{token}`; consumes a single-use verification token.
+- `GET /api/auth/recovery/status`: reports whether recovery email delivery is configured.
 - `GET /health`: database health.
 
 Browser refresh example: `fetch(API_URL + "/api/auth/refresh", {method:"POST",credentials:"include"})`.
 
 ## Production work still required
-This is an initial backend foundation, not a security certification or complete product. Before public launch add email verification, password reset, MFA, security event monitoring, integration tests, dependency scanning, backups, secret rotation, and independent security review. Deploy behind HTTPS, set production APP_ORIGIN exactly, and use managed PostgreSQL.
+This is an initial backend foundation, not a security certification or complete product. Email verification and password reset are implemented in code but require the platform migration and real recovery-email configuration before use. Before public launch also add MFA, security event monitoring, integration tests, dependency scanning, backups, secret rotation, and independent security review. Deploy behind HTTPS, set production APP_ORIGIN exactly, and use managed PostgreSQL.
 
 OAuth (Google/GitHub) is deliberately not enabled until real provider apps and callback URLs exist. Add authorization-code flow with PKCE, one-time state, exact redirect URI matching, and server-side client secrets. Authentication identifies a user; separate authorization rules must govern model quotas, paid features, and access to integrations.

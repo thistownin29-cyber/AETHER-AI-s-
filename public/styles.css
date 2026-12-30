@@ -17,3 +17,5 @@
 .research-result{display:grid;gap:7px;padding:12px 0;border-bottom:1px solid var(--line)}
 .research-result p{font-size:12px;line-height:1.55;color:var(--muted);margin:0}
 .research-result small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+
+.recovery-details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.recovery-details summary{cursor:pointer;color:var(--green);font-size:12px;font-weight:700}.recovery-grid{display:grid;gap:12px;margin-top:14px}.recovery-grid form{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}.recovery-grid form label{margin-top:10px}.recovery-grid .button{width:100%;margin-top:12px}#usage-events .delivery-row{display:block;font-size:11px;line-height:1.6;overflow-wrap:anywhere}

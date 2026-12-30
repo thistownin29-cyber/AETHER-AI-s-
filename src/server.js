@@ -13,13 +13,16 @@ import {isTrustedOrigin} from "./origin-utils.js";
 import {safeHealthError} from "./health-utils.js";
 import {pool} from "./db.js";
 import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js";
+import {recoveryStatus,requestPasswordReset,confirmPasswordReset,requestEmailVerification,confirmEmailVerification} from "./recovery.js";
+import {getUsage,updateUsageBudget} from "./usage.js";
+import {listSecurityEvents} from "./security-events.js";
 import {listProviders,listModels,saveProvider,removeProvider} from "./providers.js";
 import {aetherCoreStatus,probeAetherCore,testAetherCore} from "./aether-core.js";
 import {searchResearch,researchProviderStatus} from "./research.js";
 import {getSecCompanyOverview,getSecCompanyFundamentals,secProviderStatus} from "./sec.js";
 import {getMarketQuote,getMarketCandles,marketDataStatus} from "./market-data.js";
 import {listSports,getSportsOdds,getSportsScores,sportsDataStatus} from "./sports-data.js";
-import {chat,listConversations,getConversation,renameConversation,deleteConversation,usage} from "./chat.js";
+import {chat,listConversations,getConversation,renameConversation,deleteConversation} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 import {listKnowledge,createKnowledge,updateKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
 
@@ -29,12 +32,15 @@ app.disable("x-powered-by");
 app.set("trust proxy",config.TRUST_PROXY_HOPS);
 app.use((_req,res,next)=>{res.locals.cspNonce=randomBytes(32).toString("hex");next();});
 app.use(helmet({contentSecurityPolicy:{directives:{scriptSrc:["'self'",(_req,res)=>`'nonce-${res.locals.cspNonce}'`]}}}));
-app.use(cors({origin:config.APP_ORIGIN,credentials:true,methods:["GET","POST","PUT","DELETE"],allowedHeaders:["Content-Type","Authorization"]}));
+app.use(cors({origin:config.APP_ORIGIN,credentials:true,methods:["GET","POST","PUT","DELETE"],allowedHeaders:["Content-Type","Authorization","Idempotency-Key"]}));
 app.use(express.json({limit:"20kb"}));
 app.use(cookieParser());
 const authLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many authentication attempts. Try later."}});
 const refreshLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false});
 const chatLimit=rateLimit({windowMs:60000,limit:20,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many chat requests. Slow down for a moment."}});
+const accountChatLimit=rateLimit({windowMs:60000,limit:60,keyGenerator:req=>req.user.id,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many chat requests for this account. Slow down for a moment."}});
+const recoveryLimit=rateLimit({windowMs:900000,limit:5,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many recovery requests. Try again later."}});
+const recoveryConfirmLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many recovery attempts. Try again later."}});
 const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",legacyHeaders:false});
 const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
@@ -51,11 +57,22 @@ function trusted(req,res,next){
 }
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
 function validate(req,res,next){const p=schema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid email and password between 12 and 128 characters."});req.validated=p.data;next();}
+const emailSchema=z.object({email:z.string().email().max(254)}).strict();
+const recoveryTokenSchema=z.object({token:z.string().min(20).max(200)}).strict();
+const passwordResetSchema=z.object({token:z.string().min(20).max(200),password:z.string().min(12).max(128)}).strict();
+function validateEmail(req,res,next){const p=emailSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid email address."});req.validated=p.data;next();}
+function validateRecoveryToken(req,res,next){const p=recoveryTokenSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid recovery token."});req.validated=p.data;next();}
+function validatePasswordReset(req,res,next){const p=passwordResetSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid recovery token and a password between 12 and 128 characters."});req.validated=p.data;next();}
 app.get("/health",async(_req,res)=>{try{await pool.query("SELECT 1");res.json({status:"ok",database:"connected"});}catch(error){console.error("Health check database query failed:",safeHealthError(error,config.DATABASE_URL));res.status(503).json({status:"unavailable"});}});
 app.post("/api/auth/register",authLimit,trusted,validate,wrap(register));
 app.post("/api/auth/login",authLimit,trusted,validate,wrap(login));
 app.post("/api/auth/refresh",refreshLimit,trusted,wrap(refresh));
 app.post("/api/auth/logout",trusted,wrap(logout));
+app.get("/api/auth/recovery/status",wrap(recoveryStatus));
+app.post("/api/auth/password-reset",recoveryLimit,trusted,validateEmail,wrap(requestPasswordReset));
+app.post("/api/auth/password-reset/confirm",recoveryConfirmLimit,trusted,validatePasswordReset,wrap(confirmPasswordReset));
+app.post("/api/auth/email-verification",authenticate,trusted,recoveryLimit,wrap(requestEmailVerification));
+app.post("/api/auth/email-verification/confirm",recoveryConfirmLimit,trusted,validateRecoveryToken,wrap(confirmEmailVerification));
 app.get("/api/auth/me",authenticate,me);
 app.get("/api/ceo/claim-status",authenticate,(req,res)=>{
  const claimEligible=Boolean(config.CEO_EMAIL&&config.CEO_SETUP_TOKEN&&req.user.role!=="ceo"&&req.user.email.trim().toLowerCase()===config.CEO_EMAIL);
@@ -81,12 +98,14 @@ app.get("/api/providers",authenticate,wrap(listProviders));
 app.get("/api/providers/models",authenticate,providerLimit,wrap(listModels));
 app.post("/api/providers",authenticate,trusted,providerLimit,wrap(saveProvider));
 app.delete("/api/providers/:provider",authenticate,trusted,providerLimit,wrap(removeProvider));
-app.post("/api/chat",authenticate,trusted,chatLimit,wrap(chat));
+app.post("/api/chat",authenticate,trusted,accountChatLimit,chatLimit,wrap(chat));
 app.get("/api/conversations",authenticate,wrap(listConversations));
 app.get("/api/conversations/:id",authenticate,wrap(getConversation));
 app.put("/api/conversations/:id",authenticate,trusted,wrap(renameConversation));
 app.delete("/api/conversations/:id",authenticate,trusted,wrap(deleteConversation));
-app.get("/api/usage",authenticate,wrap(usage));
+app.get("/api/usage",authenticate,wrap(getUsage));
+app.put("/api/usage/budget",authenticate,trusted,wrap(updateUsageBudget));
+app.get("/api/security/events",authenticate,wrap(listSecurityEvents));
 app.get("/api/knowledge",authenticate,wrap(listKnowledge));
 app.post("/api/knowledge",authenticate,trusted,knowledgeWriteLimit,wrap(createKnowledge));
 app.put("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledge));
@@ -109,7 +128,7 @@ app.get(["/","/index.html"],wrap(async(_req,res)=>{
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{
  console.error("Unhandled API error:",e.message);
- const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED"].includes(e.code)?e.code:undefined;
+ const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED","USAGE_LIMIT_EXCEEDED","USAGE_COST_LIMIT_EXCEEDED","USAGE_COST_RATES_REQUIRED","USAGE_RESERVATION_EXPIRED","RECOVERY_EMAIL_NOT_CONFIGURED","RECOVERY_EMAIL_DELIVERY_FAILED"].includes(e.code)?e.code:undefined;
  const upstreamStatus=code&&Number.isInteger(e.upstreamStatus)?e.upstreamStatus:undefined;
  res.status(e.status||500).json({error:e.status?e.message:"Internal server error.",...(code?{code}:{}),...(upstreamStatus?{upstreamStatus}:{})});
 });

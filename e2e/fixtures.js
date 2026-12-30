@@ -38,11 +38,11 @@ export async function mockAetherApi(page, {withConversation = true, providers = 
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/auth/refresh") return fulfillJson(route, {accessToken: "playwright-preview"});
-    if (path === "/api/auth/me") return fulfillJson(route, {user: {id: "design-preview", email: "design@example.com", role: "user"}});
+    if (path === "/api/auth/me") return fulfillJson(route, {user: {id: "design-preview", email: "design@example.com", role: "user", emailVerified: false}});
     if (path === "/api/providers") return fulfillJson(route, {providers});
     if (path === "/api/conversations") return fulfillJson(route, {conversations: withConversation ? [{id: previewConversation.id, title: previewConversation.title}] : []});
     if (path === `/api/conversations/${previewConversation.id}`) return fulfillJson(route, {conversation: {id: previewConversation.id, title: previewConversation.title}, messages: previewConversation.messages});
-    if (path === "/api/usage") return fulfillJson(route, {unlimited: true});
+    if (path === "/api/usage") return fulfillJson(route, {used: 0, inFlight: 0, dailyLimit: null, costLimitUsd: null, hardLimit: true, softLimitPercent: 80, estimatedCostUsd: 0, unlimited: true, events: []});
     if (path === "/api/jarvis/preferences") return fulfillJson(route, {preferences: previewPreferences});
     if (path === "/api/jarvis/consents") return fulfillJson(route, {channels: []});
     if (path === "/api/jarvis/deliveries") return fulfillJson(route, {deliveries: []});

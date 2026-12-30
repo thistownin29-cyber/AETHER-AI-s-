@@ -64,6 +64,18 @@ test("signed-out landing does not probe account-scoped APIs", async ({page}) => 
   expect(protectedRequests).toEqual([]);
 });
 
+test("usage soft threshold warning is visible", async ({page}) => {
+  await mockAetherApi(page);
+  await page.route("**/api/usage", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({used: 8, inFlight: 0, dailyLimit: 10, costLimitUsd: null, hardLimit: false, softLimitPercent: 50, estimatedCostUsd: 0, softLimitReached: true, events: []})
+  }));
+  await page.goto("/");
+  await expect(page.locator("#usage-label")).toContainText("8 / 10 requests today");
+  await expect(page.locator("#usage-label")).toContainText("soft budget threshold reached");
+});
+
 test("@visual desktop workspace keeps one clean shell and readable conversation", async ({page}) => {
   await page.setViewportSize(viewports.desktop);
   const errors = [];
@@ -142,7 +154,9 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await page.setViewportSize(viewports.desktop);
   await mockAetherApi(page, {withConversation: false});
   let failChat = true;
+  const idempotencyKeys = [];
   await page.route("**/api/chat", async route => {
+    idempotencyKeys.push(route.request().headers()["idempotency-key"]);
     if (failChat) {
       await route.fulfill({
         status: 503,
@@ -176,6 +190,9 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await page.locator("#retry-chat").click();
   await expect(page.locator("#chat-messages .chat-message.assistant").last()).toContainText("The retried browser response is ready.");
   await expect(page.locator("#chat-status")).toHaveText("Response received.");
+  expect(idempotencyKeys).toHaveLength(2);
+  expect(idempotencyKeys[0]).toBeTruthy();
+  expect(idempotencyKeys[1]).toBe(idempotencyKeys[0]);
   await expect(page.locator("#retry-chat")).toBeHidden();
   await expect(page.locator("#chat-input")).toBeEnabled();
   await expect(page.locator("#chat-input")).toHaveValue("");

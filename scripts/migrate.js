@@ -16,7 +16,7 @@ const pool=new pg.Pool({
 });
 
 const root=dirname(fileURLToPath(import.meta.url));
-const migrations=["../db/schema.sql","../db/ai-schema.sql","../db/jarvis-schema.sql","../db/ceo-schema.sql","../db/intelligence-schema.sql"];
+const migrations=["../db/schema.sql","../db/ai-schema.sql","../db/jarvis-schema.sql","../db/ceo-schema.sql","../db/intelligence-schema.sql","../db/platform-schema.sql"];
 
 try{
  const client=await pool.connect();
