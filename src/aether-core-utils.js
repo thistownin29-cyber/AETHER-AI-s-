@@ -1,3 +1,13 @@
+export const RETIRED_AETHER_MODEL="@cf/qwen/qwen3-30b-a3b-fp8";
+export const COMPATIBLE_AETHER_MODEL="@cf/google/gemma-4-26b-a4b-it";
+
+export function aetherModelFallback(model){
+ return model===RETIRED_AETHER_MODEL?{from:model,to:COMPATIBLE_AETHER_MODEL,reason:"retired_2026-11-20"}:null;
+}
+export function resolveAetherModel(model){
+ return aetherModelFallback(model)?.to||model;
+}
+
 function trimTrailingSlashes(value){
  let result=String(value??"").trim();
  while(result.endsWith("/"))result=result.slice(0,-1);

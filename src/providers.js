@@ -2,10 +2,10 @@ import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {pool} from "./db.js";
 import {config} from "./config.js";
 import {aetherCoreStatus,probeAetherCore,requestAetherCore,listAetherModels} from "./aether-core.js";
-import {selectAetherModel} from "./aether-core-utils.js";
+import {selectAetherModel,resolveAetherModel} from "./aether-core-utils.js";
 
 const providers={
- aether:{label:"AETHER Core",defaultModel:config.AETHER_MODEL_NAME,endpoint:null},
+ aether:{label:"AETHER Core",defaultModel:resolveAetherModel(config.AETHER_MODEL_NAME),endpoint:null},
  openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/responses"},
  anthropic:{label:"Claude",defaultModel:"claude-opus-5-6",endpoint:"https://api.anthropic.com/v1/messages"},
  gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
@@ -34,7 +34,8 @@ export async function listModels(req,res){
   if(!core.reachable)return res.status(409).json({error:core.reason==="not_configured"?CORE_SETUP_MESSAGE:core.description+" Check that your Ollama or vLLM server is running and its HTTPS endpoint is reachable from the AETHER server.",code:core.reason==="not_configured"?"AETHER_CORE_NOT_CONFIGURED":"AETHER_CORE_UNREACHABLE"});
   try{
    const models=await listAetherModels();
-   if(!models.some(item=>item.id===config.AETHER_MODEL_NAME))models.unshift({id:config.AETHER_MODEL_NAME,name:"Configured default · "+config.AETHER_MODEL_NAME,contextLength:null});
+   const defaultModel=resolveAetherModel(config.AETHER_MODEL_NAME);
+   if(!models.some(item=>item.id===defaultModel))models.unshift({id:defaultModel,name:(defaultModel===config.AETHER_MODEL_NAME?"Configured default · ":"Compatibility default · ")+defaultModel,contextLength:null});
    return res.json({provider,models:models.slice(0,500),source:"live AETHER inference-host catalog"});
   }catch(error){return res.status(error.status||502).json({error:error.message||"Could not load AETHER Core models."});}
  }
