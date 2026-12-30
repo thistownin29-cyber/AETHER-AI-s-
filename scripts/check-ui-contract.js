@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
-const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,providers,aetherCore,aetherCoreClient,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence,intelligence]=await Promise.all([
+const [html,app,workspace,coding,codeSecurity,server,styles,premium,visuals,chat,providers,aetherCore,aetherCoreClient,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence,intelligence]=await Promise.all([
  readFile(join(root,"public/index.html"),"utf8"),
  readFile(join(root,"public/app.js"),"utf8"),
  readFile(join(root,"public/workspace.js"),"utf8"),
@@ -12,6 +12,7 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/server.js"),"utf8"),
  readFile(join(root,"public/styles.css"),"utf8"),
  readFile(join(root,"public/premium.css"),"utf8"),
+ readFile(join(root,"public/aether-visuals.css"),"utf8"),
  readFile(join(root,"src/chat.js"),"utf8"),
  readFile(join(root,"src/providers.js"),"utf8"),
  readFile(join(root,"src/aether-core.js"),"utf8"),
@@ -28,6 +29,58 @@ const [html,app,workspace,coding,codeSecurity,server,styles,premium,chat,provide
  readFile(join(root,"src/chat-intelligence.js"),"utf8"),
  readFile(join(root,"public/intelligence.js"),"utf8")
 ]);
+
+// Validate the actual tag stream while ignoring markup inside quoted attributes
+// (notably the Coding Studio iframe srcdoc) and raw script/style contents.
+function checkHtmlNesting(source){
+ const errors=[],stack=[],voidTags=new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+ const attribute=(raw,name)=>{const match=raw.match(new RegExp("(?:^|\\s)"+name+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))","i"));return match?(match[1]??match[2]??match[3]??""):"";};
+ let cursor=0,sectionViewCount=0;
+ while(cursor<source.length){
+  const start=source.indexOf("<",cursor);if(start<0)break;
+  if(source.startsWith("<!--",start)){const end=source.indexOf("-->",start+4);cursor=end<0?source.length:end+3;continue;}
+  let quote=null,end=-1;
+  for(let index=start+1;index<source.length;index++){
+   const character=source[index];
+   if(quote){if(character===quote)quote=null;continue;}
+   if(character==="\""||character==="'"){quote=character;continue;}
+   if(character===">"){end=index;break;}
+  }
+  if(end<0){errors.push("Unclosed tag starting at character "+start);break;}
+  const raw=source.slice(start+1,end).trim();cursor=end+1;
+  const match=raw.match(/^(\/?)\s*([A-Za-z][\w:-]*)([\s\S]*)$/);if(!match)continue;
+  const closing=match[1]==="/",name=match[2].toLowerCase(),rest=match[3];
+  if(closing){
+   if(voidTags.has(name))continue;
+   const stackIndex=stack.map(entry=>entry.name).lastIndexOf(name);
+   if(stackIndex<0){errors.push("Unexpected closing tag </"+name+">");continue;}
+   if(stackIndex!==stack.length-1)errors.push("Closing </"+name+"> crosses unclosed <"+stack.at(-1).name+">");
+   stack.length=stackIndex;continue;
+  }
+  const classes=attribute(rest,"class").split(/\s+/).filter(Boolean),id=attribute(rest,"id"),entry={name,classes,id};
+  if(name==="section"&&classes.includes("section-view")){
+   sectionViewCount++;
+   if(!stack.some(parent=>parent.classes.includes("workspace-main")))errors.push("#"+(id||"section-view")+" is outside .workspace-main");
+  }
+  const selfClosing=voidTags.has(name)||/\/\s*$/.test(rest);
+  if(!selfClosing)stack.push(entry);
+  if((name==="script"||name==="style")&&!selfClosing){
+   const close=new RegExp("</"+name+"\\s*>","ig");close.lastIndex=cursor;const closingTag=close.exec(source);cursor=closingTag?closingTag.index:source.length;
+  }
+ }
+ if(stack.length)errors.push("Unclosed tags: "+stack.map(entry=>entry.name).join(", "));
+ return {errors,sectionViewCount};
+}
+const nesting=checkHtmlNesting(html);
+const singleElementMisuse=[...(app+"\n"+workspace).matchAll(/(?<!\$)\$\([^)]*\)\.(?:filter|map|forEach)\s*\(/g)].map(match=>match[0]);
+const workspaceCascadeMarkers=[
+ "#workspace-view .workspace-main","margin:0!important","grid-template-columns:minmax(0,1fr)!important",
+ "#workspace-view #chat-section .chat-panel","#workspace-view #chat-section .ai-module{display:none!important}",
+ "body.model-sheet-open #workspace-view #chat-section .ai-module","body.model-sheet-open #model-sheet-backdrop",
+ "#workspace-view .section-view.hidden","#workspace-view #chat-section.hidden","transform:none!important",
+ "filter:none!important","animation:none!important","isolation:auto!important","content:\"•••\""
+];
+const missingWorkspaceCascadeMarkers=workspaceCascadeMarkers.filter(marker=>!visuals.includes(marker));
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 const seen=new Set();
 const duplicates=new Set();
@@ -52,7 +105,7 @@ for(const asset of new Set(localAssets)){
  try{await readFile(join(root,"public",file),"utf8");}
  catch{missingAssets.push(asset);}
 }
-const css=styles+"\n"+premium;
+const css=styles+"\n"+premium+"\n"+visuals;
 const cssBraceDelta=(css.match(/{/g)||[]).length-(css.match(/}/g)||[]).length;
 const requiredCodingIds=["trends-section","trendsHeading","trendsBody","coding-section","code-editor","code-highlight","code-preview","code-ai-send","code-import","code-import-input"];
 const missingCodingIds=requiredCodingIds.filter(id=>!seen.has(id));
@@ -100,6 +153,13 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
+if(nesting.errors.length||nesting.sectionViewCount!==16||singleElementMisuse.length||missingWorkspaceCascadeMarkers.length){
+ if(nesting.errors.length)console.error("HTML nesting/workspace structure errors:",nesting.errors.join("; "));
+ if(nesting.sectionViewCount!==16)console.error("Expected 16 workspace sections, found:",nesting.sectionViewCount);
+ if(singleElementMisuse.length)console.error("Single-element jQuery-style helpers cannot use filter/map/forEach:",singleElementMisuse.join(", "));
+ if(missingWorkspaceCascadeMarkers.length)console.error("Workspace cascade-safety markers are missing:",missingWorkspaceCascadeMarkers.join(", "));
+ process.exit(1);
+}
 if(missingResearchMarkers.length||!researchRouteEnabled||duplicates.size||missing.length||unmatchedRoutes.length||missingAssets.length||cssBraceDelta!==0||missingCodingIds.length||missingResponsiveMarkers.length||missingDeepWorkIds.length||missingDeepWorkMarkers.length||missingAetherMarkers.length||!aetherChatEnabled||!taskModelRoutingUi||!liveDataChatEnabled||!aetherGenerationTestEnabled||!localModelScopeClear||missingUnifiedMarkers.length||!unifiedModeEnabled||missingTradingMarkers.length||missingCodingSecurityMarkers.length||!decisionEngineLoaded||!tradingModuleLoaded||!secConnectorEnabled||!marketDataEnabled||!sportsDataEnabled||!toolsDirectoryEnabled||missingNavigationMarkers.length||missingTrendsIds.length||missingTrendsMarkers.length||missingComposerMarkers.length||menuButtonCount!==1||openNavigationButtonCount!==1||missingSingleMenuGlyphMarkers.length||missingChatLayoutMarkers.length){
  if(missingResearchMarkers.length)console.error("Research gateway safeguards are missing:",missingResearchMarkers.join(", "));
  if(!researchRouteEnabled)console.error("Research gateway routes are missing.");
