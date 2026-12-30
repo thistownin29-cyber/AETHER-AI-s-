@@ -14,6 +14,10 @@
 4. Refresh: browser sends cookie to `POST /api/auth/refresh`; API locks the old session row, creates a replacement, revokes the old row, and sets a new cookie.
 5. Logout: current refresh session is revoked and cookie cleared.
 
+## Origin and proxy behavior
+
+Protected mutation routes always accept the exact configured `APP_ORIGIN`. In non-production development and preview environments, they also accept the normalized origin derived from the request's own protocol and `Host` header, keeping same-origin browser mutations working when a preview or proxy uses a different public hostname. Production requires the exact configured origin. The fallback does not allow an arbitrary cross-origin `Origin`; missing and malformed origins are still rejected. Configure `TRUST_PROXY_HOPS` to match the actual proxy topology so `req.protocol` is derived from trusted forwarding information rather than blindly trusting headers.
+
 ## Credential/token storage
 - Passwords: Argon2id hash only; plaintext is transient and never stored.
 - Access JWT: HS256, 15-minute default, subject plus standard claims. Returned in JSON; frontend should keep it in memory, not localStorage.

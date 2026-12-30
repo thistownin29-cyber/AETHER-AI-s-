@@ -9,6 +9,7 @@ import {dirname,join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {config} from "./config.js";
+import {isTrustedOrigin} from "./origin-utils.js";
 import {safeHealthError} from "./health-utils.js";
 import {pool} from "./db.js";
 import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js";
@@ -42,7 +43,12 @@ const financeDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-
 const sportsDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Sports data lookup limit reached. Try again shortly."}});
 const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
-function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return res.status(403).json({error:"Untrusted request origin."});next();}
+function trusted(req,res,next){
+ const host=req.get("host");
+ const requestOrigin=config.NODE_ENV!=="production"&&host?`${req.protocol}://${host}`:null;
+ if(!isTrustedOrigin(req.get("origin"),config.APP_ORIGIN,requestOrigin))return res.status(403).json({error:"Untrusted request origin."});
+ next();
+}
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
 function validate(req,res,next){const p=schema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid email and password between 12 and 128 characters."});req.validated=p.data;next();}
 app.get("/health",async(_req,res)=>{try{await pool.query("SELECT 1");res.json({status:"ok",database:"connected"});}catch(error){console.error("Health check database query failed:",safeHealthError(error,config.DATABASE_URL));res.status(503).json({status:"unavailable"});}});

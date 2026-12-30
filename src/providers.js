@@ -79,8 +79,10 @@ async function verifyProviderKey(provider,apiKey){
 export async function saveProvider(req,res){const {provider,apiKey,consent}=req.body??{};if(provider==="aether")return res.status(400).json({error:"AETHER Core is managed by your AETHER server, not by a personal API key."});if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});if(consent!==true)return res.status(403).json({error:"Review the connection disclosure and explicitly approve this provider before connecting."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey),client=await pool.connect();try{await client.query("BEGIN");await client.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);await client.query("INSERT INTO provider_connection_consents(user_id,provider,disclosure_version,accepted_at,revoked_at) VALUES($1,$2,'provider-v1-2026-12',now(),NULL) ON CONFLICT(user_id,provider) DO UPDATE SET disclosure_version=EXCLUDED.disclosure_version,accepted_at=now(),revoked_at=NULL",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(201).json({connected:true,provider,consentRecorded:true});}
 export async function removeProvider(req,res){const {provider}=req.params;if(!providers[provider])return res.status(400).json({error:"Unknown provider."});const client=await pool.connect();try{await client.query("BEGIN");await client.query("UPDATE provider_connection_consents SET revoked_at=now() WHERE user_id=$1 AND provider=$2 AND revoked_at IS NULL",[req.user.id,provider]);await client.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(204).end();}
 async function credential(userId,provider){if(provider==="aether")return config.AETHER_MODEL_BASE_URL?(config.AETHER_MODEL_API_KEY||"aether-core-server-managed"):null;const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
-async function requestProvider(provider,apiKey,model,messages){
- const spec=providers[provider];let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
+export async function requestProvider(provider,apiKey,model,messages){
+ const spec=providers[provider];
+ if(!spec)throw Object.assign(new Error("Choose a supported AI provider."),{status:400});
+ let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
  const system=messages.filter(m=>m.role==="system").map(m=>m.content).filter(Boolean).join("\n\n");
  if(provider==="aether")return await requestAetherCore(messages,model);
  if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system")};}
@@ -95,10 +97,10 @@ async function requestProvider(provider,apiKey,model,messages){
    throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. To stay independent, configure AETHER Core and select Auto; external providers require explicit manual selection."),{status:402,code:"PROVIDER_BILLING_EXHAUSTED"});
   }
   if(response.status===429){
-   throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or switch to Auto select if another provider is connected."),{status:429});
+   throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or explicitly select another connected provider. Auto uses AETHER Core only."),{status:429});
   }
   if(response.status===401||response.status===403){
-   throw Object.assign(new Error(spec.label+" rejected its API key or account permission. Reconnect a valid key in AI Connections."),{status:401});
+   throw Object.assign(new Error(spec.label+" rejected its API key or account permission. Reconnect a valid key in AI Connections."),{status:502,code:"PROVIDER_AUTH_FAILED"});
   }
   throw Object.assign(new Error(raw),{status:502});
  }
