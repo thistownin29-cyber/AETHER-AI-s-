@@ -239,3 +239,15 @@ body.front-page.workspace-active #workspace-view .workspace-title-meta {
   body.front-page .feature-list > div,
   body.front-page .front-page-actions .button { transition: none !important; }
 }
+
+/* Keep the authenticated session control available over older theme rules. */
+body.workspace-active #workspace-view:not(.hidden) #logout:not(.hidden) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+  padding: 7px 10px !important;
+  font-size: 10px !important;
+  white-space: nowrap !important;
+}
