@@ -1,6 +1,6 @@
 import {chromium} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
@@ -14,7 +14,8 @@ let context,page,currentViewport='desktop',email,password,registered=false,conve
 
 function assert(value,message){if(!value)throw new Error(message);}
 async function screenshot(name){if(!page)return;await page.screenshot({path:join(out,name),fullPage:true});}
-async function check(name,fn){
+async function check(viewport,name,fn){
+ currentViewport=viewport;
  try{
   const details=await fn();
   report.checks.push({viewport:currentViewport,name,status:'passed',details});
@@ -201,9 +202,11 @@ try{
 report.finishedAt=new Date().toISOString();
 report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,consoleErrors:report.consoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,httpErrors:report.httpErrors.length};
 await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
-const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'','A random temporary test account was created through the registration UI. Credentials and tokens are not included in this report. The app has no account-deletion endpoint; logout and generated-conversation cleanup were attempted.','','## Checks',''];
+const screenshots=(await readdir(out)).filter(name=>name.endsWith('.png')).sort();
+const accountNote=report.accountCreated?'A random temporary test account was created through the registration UI. Credentials and tokens are not included in this report. The app has no account-deletion endpoint; logout and generated-conversation cleanup were attempted.':'No test account was created. Credentials and tokens are not included in this report.';
+const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Checks',''];
 for(const item of report.checks)lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}`);
-lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Screenshots','',...['live-auth-desktop-workspace.png','live-auth-desktop-dashboard.png','live-auth-tablet-dashboard.png','live-auth-mobile-dashboard.png','live-auth-desktop-chat.png','live-auth-tablet-chat.png','live-auth-mobile-chat.png','live-auth-desktop-ai-chat.png','live-auth-desktop-logged-out.png','live-auth-desktop-signed-in.png'],'','Successful AI generation depends on a configured inference provider. A provider configuration error is reported as a failed check, not treated as a passing generation test.');
+lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Screenshots','',...(screenshots.length?screenshots:['None captured.']),'','Successful AI generation depends on a configured inference provider. A provider configuration error is reported as a failed check, not treated as a passing generation test.');
 await writeFile(join(out,'report.md'),lines.join('\n'));
 console.log(JSON.stringify(report.summary,null,2));
 console.log('Report: '+join(out,'report.md'));
