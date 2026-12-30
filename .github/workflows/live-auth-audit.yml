@@ -1,0 +1,55 @@
+name: Authenticated live site audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run authenticated live browser audit
+        run: node scripts/live-auth-audit.mjs
+        env:
+          LIVE_BASE_URL: https://aether-ai-s.onrender.com
+      - name: Print authenticated audit report
+        if: always()
+        run: |
+          if [ -f test-results/live-auth-audit/report.md ]; then cat test-results/live-auth-audit/report.md; fi
+          if [ -f test-results/live-auth-audit/report.json ]; then cat test-results/live-auth-audit/report.json; fi
+      - name: Upload complete authenticated audit archive
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-auth-audit-${{ github.run_id }}
+          path: test-results/live-auth-audit/
+          archive: true
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload authenticated Markdown report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-auth-audit/report.md
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload authenticated JSON report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-auth-audit/report.json
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
