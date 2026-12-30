@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#03050a">
+  <meta name="theme-color" content="#030605">
   <meta name="description" content="AETHER AI — your private AI workspace.">
   <meta name="aether-csp-nonce" content="__AETHER_CSP_NONCE__">
   <title>AETHER AI</title>
@@ -18,7 +18,9 @@
   <link rel="stylesheet" href="/galaxy.css?v=20261230-galaxy-2">
   <link rel="stylesheet" href="/mission-control.css?v=20261230-mission-control-3">
   <link rel="stylesheet" href="/front-page.css?v=20261230-front-page-3">
+  <link rel="stylesheet" href="/reference-theme.css?v=20261231-reference-theme-1">
   <script defer src="/mission-control.js?v=20261230-mission-control-3"></script>
+  <script defer src="/reference-theme.js?v=20261231-reference-theme-1"></script>
   <script defer src="/aether-visuals.js?v=20261230-cinematic-2"></script>
   <script type="module" src="/chat-reliability.js?v=20261230-provider-recovery-1"></script>
   <script type="module" src="/app.js?v=20261230-provider-recovery-1"></script>
@@ -29,15 +31,20 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="/" aria-label="AETHER AI home"><span>AETHER</span><b>AI</b></a>
-    <div class="topbar-right"><a class="showcase-link" href="/showcase.html">Design showcase</a><span class="privacy"><i></i> Private workspace</span></div>
+    <nav class="public-nav" aria-label="Public navigation"><a href="#front-page-access">Workspace</a><a href="/showcase.html">System</a><a href="#front-page-principles">Principles</a></nav>
+    <div class="topbar-right"><a class="showcase-link" href="/showcase.html">Design showcase</a><span class="privacy"><i></i> Private workspace</span><a class="topbar-launch" href="#front-page-access">Launch <span aria-hidden="true">↗</span></a></div>
   </header>
   <main class="shell">
     <section id="auth-view" class="auth-layout">
-      <div class="auth-hero-art" aria-hidden="true"></div>
+      <div class="auth-hero-art" aria-hidden="true">
+        <div class="landing-wordmark">AETHER</div>
+        <div class="landing-orbit"><canvas id="landing-orbit-canvas"></canvas><span class="landing-orbit-ring"></span><span class="landing-orbit-ring two"></span><span class="landing-orbit-node one">CORE</span><span class="landing-orbit-node two">AI</span><span class="landing-orbit-node three">PRIVATE</span></div>
+        <div class="landing-orbit-caption"><span>MAIN FOCUS</span><i></i><small>PRIVATE INTELLIGENCE</small></div>
+      </div>
       <div class="intro">
-        <div class="eyebrow front-page-eyebrow"><span class="pulse"></span> THE NEXT-GENERATION AI WORKSPACE</div>
-        <h1>One workspace.<br><span>More room to think.</span></h1>
-        <p class="intro-copy">A calmer, more capable place to work with AI. Give your ideas room to grow while your account and connected services stay under your control.</p>
+        <div class="eyebrow front-page-eyebrow"><span class="pulse"></span> AETHER / INTELLIGENCE IN ORBIT</div>
+        <h1>One workspace.<br><span>Infinite possibility.</span></h1>
+        <p class="intro-copy">A private AI command center for research, building, and big ideas. Keep your models, files, and conversations in one considered place.</p>
         <div class="front-page-actions">
           <a class="button button-primary" href="#front-page-access">Enter your workspace <span aria-hidden="true">↗</span></a>
           <a class="button button-quiet" href="/showcase.html">Explore the system</a>
@@ -84,7 +91,7 @@
         </details>
         <p class="legal">By continuing, you agree to use AETHER responsibly. Account security is protected with encrypted transport and secure session cookies when deployed over HTTPS.</p>
       </section>
-      <div class="feature-list" aria-label="AETHER workspace benefits">
+      <div id="front-page-principles" class="feature-list" aria-label="AETHER workspace benefits">
         <div><span class="feature-icon">✳</span><span><strong>One unified workspace</strong><small>Connect your own AI accounts and choose which models you use.</small></span></div>
         <div><span class="feature-icon">⌁</span><span><strong>Private by default</strong><small>Your credentials stay protected. Never paste provider secrets into the browser.</small></span></div>
         <div><span class="feature-icon">∞</span><span><strong>Free membership</strong><small>No fixed daily message cap; local hardware, provider quotas, and anti-abuse limits still apply.</small></span></div>
@@ -162,6 +169,7 @@
               <div class="chat-rail-footer"><span>PRIVATE</span><small>LOCAL DRAFTS</small></div>
             </aside>
             <div class="chat-console-main">
+              <div class="console-scope" aria-hidden="true"><span class="console-scope-ring"></span><span class="console-scope-cross"></span><span class="console-scope-node one"></span><span class="console-scope-node two"></span><span class="console-scope-node three"></span><span class="console-scope-label">TACTICAL SCOPE / 01</span><span class="console-scope-coordinate">42.18° N&nbsp;&nbsp;01.24° E</span></div>
               <div id="chat-messages" class="chat-messages messages-scroll"><div class="empty-chat">Choose AETHER Core after free local setup, or explicitly connect an AI provider. Your conversations are saved privately.</div></div>
             </div>
             <div class="composer-wrap">
@@ -175,6 +183,20 @@
               </div>
           </div>
         </section>
+        <aside class="command-rail" aria-label="Workspace command telemetry">
+          <div class="command-rail-top"><span>WORKSPACE / 01</span><span class="command-live"><i></i>LIVE</span></div>
+          <div class="command-scope"><p>ACTIVE SCOPE</p><h3>Private intelligence</h3><span>LOCAL + CONNECTED MODELS</span></div>
+          <div class="command-map" aria-hidden="true"><span class="command-map-cross"></span><span class="command-map-node one"></span><span class="command-map-node two"></span><span class="command-map-node three"></span><span class="command-map-coordinate">42.18° N / 01.24° E</span></div>
+          <div class="command-readouts">
+            <div><span>MESSAGES</span><strong id="command-message-count">00</strong></div>
+            <div><span>CONVERSATIONS</span><strong id="command-conversation-count">00</strong></div>
+            <div><span>FILES</span><strong id="command-file-count">00</strong></div>
+            <div><span>ROUTING</span><strong data-mission-provider>AUTO</strong></div>
+          </div>
+          <div class="command-signal"><span>SIGNAL</span><div class="command-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>STABLE</strong></div>
+          <nav class="command-shortcuts" aria-label="Command shortcuts"><button type="button" data-section="agents-section"><span>◇ AI Agents</span><span>↗</span></button><button type="button" data-section="library-section"><span>▤ File library</span><span>↗</span></button><button type="button" data-section="connections-section"><span>⌘ AI connections</span><span>↗</span></button></nav>
+          <div class="command-footer"><span class="command-record-dot"></span><span>PRIVATE SESSION</span><small>SECURE / 01</small></div>
+        </aside>
         <aside class="ai-module panel"><div class="module-heading"><div><h3>Model & Tools</h3></div><button id="model-sheet-close" type="button" aria-label="Close model and tools">×</button><span id="module-live-state" class="module-live">No provider</span></div>
           <label class="module-label" for="provider-select">ACTIVE MODEL</label><div class="module-model"><span>⚡</span><div><strong>Choose provider</strong><small>Auto-select or choose a connection</small></div></div>
           <div class="model-controls"><label>Provider<select id="provider-select"><option value="auto">Auto select · AETHER first</option><option value="aether">AETHER Core · native model</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter · 300+ model families</option></select></label><label>Model ID<input id="model-id" list="model-options" placeholder="Choose a live model" maxlength="180"><datalist id="model-options"></datalist></label><label>Work mode<select id="work-mode"><option value="unified" selected>Unified Intelligence · automatic task routing</option><option value="standard">Standard · direct response</option><option value="deep">Deep Work · 2-pass review</option></select></label></div>

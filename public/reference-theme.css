@@ -1,0 +1,1200 @@
+/* AETHER reference theme: an orbital public face and a quiet command console.
+   Loaded last so the experimental visual layers remain available to the showcase
+   without leaking violet glows or decorative HUDs into the product experience. */
+:root{
+  color-scheme:dark;
+  --command-bg:#07090a;
+  --command-panel:#0d1214;
+  --command-panel-deep:#090e10;
+  --command-line:#283236;
+  --command-line-soft:rgba(164,190,178,.14);
+  --command-text:#edf5f0;
+  --command-muted:#91a39a;
+  --command-green:#b5f4cf;
+  --command-green-hot:#8ee8b5;
+  --command-cyan:#8bd8c0;
+}
+html{background:var(--command-bg)!important}
+body.front-page,
+body.workspace-active{
+  background:var(--command-bg)!important;
+  color:var(--command-text)!important;
+  font-family:"AETHER Sans",Inter,ui-sans-serif,system-ui,sans-serif!important;
+}
+body.front-page:before,
+body.front-page:after,
+body.front-page .ambient,
+body.front-page #aether-field,
+body.workspace-active:before,
+body.workspace-active:after,
+body.workspace-active .ambient,
+body.workspace-active #aether-field{display:none!important}
+body.front-page ::selection,
+body.workspace-active ::selection{background:rgba(181,244,207,.25)!important;color:#fff!important}
+body.front-page :focus-visible,
+body.workspace-active :focus-visible{outline-color:var(--command-green)!important}
+
+/* Public face — dark ink, mint light, and a single orbital focal point. */
+body.front-page:has(#auth-view:not(.hidden)){
+  background:
+    radial-gradient(ellipse at 57% 38%,rgba(48,143,99,.16),transparent 38%),
+    radial-gradient(ellipse at 8% 0%,rgba(31,92,65,.12),transparent 34%),
+    #030605!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .topbar{
+  position:relative!important;
+  height:76px!important;
+  padding-inline:clamp(24px,4vw,64px)!important;
+  border-bottom:1px solid rgba(181,244,207,.16)!important;
+  background:rgba(3,7,5,.92)!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(22px)!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .brand{
+  color:#f1fff6!important;
+  font-family:"AETHER Display",sans-serif!important;
+  font-size:20px!important;
+  letter-spacing:.15em!important;
+  text-shadow:none!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .brand span{
+  background:none!important;
+  color:#f1fff6!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .brand b{
+  width:auto!important;
+  height:auto!important;
+  padding:4px 6px!important;
+  border:1px solid rgba(181,244,207,.32)!important;
+  border-radius:5px!important;
+  background:rgba(181,244,207,.08)!important;
+  color:var(--command-green)!important;
+  box-shadow:none!important;
+  font-size:10px!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .brand:after{
+  content:" / AI INTELLIGENCE";
+  margin-left:14px;
+  color:#71877a;
+  font:8px/1 "AETHER Sans",sans-serif;
+  letter-spacing:.16em;
+  vertical-align:middle;
+}
+.public-nav{display:flex;align-items:center;gap:30px;margin-left:clamp(30px,7vw,110px)}
+.public-nav a{
+  color:#91a89a;
+  font-size:10px;
+  font-weight:650;
+  letter-spacing:.12em;
+  text-decoration:none;
+  text-transform:uppercase;
+  transition:color .2s;
+}
+.public-nav a:hover,.public-nav a:focus-visible{color:var(--command-green)!important}
+body.front-page:has(#auth-view:not(.hidden)) .topbar-right{gap:10px!important}
+body.front-page:has(#auth-view:not(.hidden)) .topbar-right .privacy{display:none!important}
+body.front-page:has(#auth-view:not(.hidden)) .showcase-link{
+  min-height:34px!important;
+  padding:7px 10px!important;
+  border:1px solid rgba(181,244,207,.16)!important;
+  border-radius:7px!important;
+  background:transparent!important;
+  color:#91a89a!important;
+  font-size:9px!important;
+}
+body.front-page:has(#auth-view:not(.hidden)) .showcase-link:hover{
+  border-color:rgba(181,244,207,.4)!important;
+  color:var(--command-green)!important;
+  background:rgba(181,244,207,.05)!important;
+}
+.topbar-launch{
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  min-height:40px;
+  padding:0 8px 0 15px;
+  border:1px solid #d2ffe3!important;
+  border-radius:8px!important;
+  background:#d2ffe3!important;
+  color:#0a1a10!important;
+  font-size:9px!important;
+  font-weight:800!important;
+  letter-spacing:.1em!important;
+  text-decoration:none!important;
+  text-transform:uppercase;
+}
+.topbar-launch span{
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  border-radius:5px;
+  background:#0a1a10;
+  color:#d2ffe3;
+  font-size:15px;
+}
+body.front-page:has(#auth-view:not(.hidden)) .shell:has(#auth-view:not(.hidden)){
+  display:block!important;
+  flex:none!important;
+  width:min(1600px,calc(100% - 64px))!important;
+  max-width:1600px!important;
+  min-height:calc(100dvh - 76px)!important;
+  height:auto!important;
+  margin:0 auto!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+body.front-page .auth-layout{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1.15fr) minmax(340px,400px)!important;
+  grid-template-areas:"intro access" "features features"!important;
+  align-items:start!important;
+  gap:28px clamp(32px,5vw,80px)!important;
+  min-height:calc(100dvh - 76px)!important;
+  padding:0!important;
+  overflow:hidden!important;
+  isolation:isolate;
+}
+body.front-page .auth-hero-art{
+  position:absolute!important;
+  inset:0!important;
+  z-index:0!important;
+  display:block!important;
+  opacity:1!important;
+  background:none!important;
+  mask-image:none!important;
+  filter:none!important;
+  pointer-events:none!important;
+}
+.landing-wordmark{
+  position:absolute;
+  left:45%;
+  top:38%;
+  z-index:0;
+  transform:translate(-50%,-50%);
+  color:rgba(181,244,207,.105);
+  font-family:"AETHER Display",sans-serif;
+  font-size:clamp(130px,18vw,280px);
+  font-weight:700;
+  letter-spacing:-.09em;
+  line-height:.8;
+  white-space:nowrap;
+  filter:blur(5px);
+  user-select:none;
+}
+.landing-orbit{
+  position:absolute;
+  left:53%;
+  top:40%;
+  z-index:1;
+  width:min(58vw,760px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+}
+#landing-orbit-canvas{display:block;width:100%;height:100%}
+.landing-orbit-ring{
+  position:absolute;
+  inset:12%;
+  border:1px solid rgba(181,244,207,.16);
+  border-radius:50%;
+  transform:rotate(-24deg) scaleY(.42);
+}
+.landing-orbit-ring.two{inset:4%;border-color:rgba(139,216,192,.1);transform:rotate(38deg) scaleY(.58)}
+.landing-orbit-node{
+  position:absolute;
+  display:grid;
+  place-items:center;
+  min-width:42px;
+  height:42px;
+  padding:0 8px;
+  border:1px solid rgba(181,244,207,.18);
+  border-radius:5px;
+  background:rgba(5,14,9,.82);
+  color:#d9ffe7;
+  font:700 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.1em;
+  box-shadow:0 8px 30px rgba(0,0,0,.25);
+}
+.landing-orbit-node.one{left:8%;top:18%}
+.landing-orbit-node.two{right:3%;top:48%}
+.landing-orbit-node.three{left:18%;bottom:8%}
+.landing-orbit-caption{
+  position:absolute;
+  left:53%;
+  top:40%;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  transform:translate(-50%,-50%);
+  color:#c9f9dc;
+  font:700 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.landing-orbit-caption i{display:block;width:54px;height:1px;background:rgba(201,249,220,.55)}
+.landing-orbit-caption small{color:#7d9b88;font-size:7px}
+body.front-page .intro{
+  grid-area:intro!important;
+  position:relative!important;
+  z-index:3!important;
+  max-width:850px!important;
+  padding:clamp(64px,8vw,112px) 0 18px!important;
+}
+body.front-page .intro>.eyebrow{
+  display:inline-flex!important;
+  align-items:center;
+  gap:8px;
+  padding:9px 12px!important;
+  border:1px solid rgba(181,244,207,.22)!important;
+  border-radius:5px!important;
+  background:rgba(181,244,207,.045)!important;
+  color:#a8e9c2!important;
+  font-size:8px!important;
+  letter-spacing:.16em!important;
+}
+body.front-page .intro h1{
+  max-width:900px!important;
+  margin:26px 0 24px!important;
+  color:#f2fff6!important;
+  font-family:"AETHER Display",sans-serif!important;
+  font-size:clamp(64px,7.4vw,116px)!important;
+  font-weight:650!important;
+  line-height:.86!important;
+  letter-spacing:-.085em!important;
+  text-transform:uppercase;
+  text-shadow:none!important;
+}
+body.front-page .intro h1 span{
+  background:linear-gradient(100deg,#f2fff6 0%,#c5f9d9 48%,#8ee8b5 100%)!important;
+  background-clip:text!important;
+  -webkit-background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  color:transparent!important;
+  filter:none!important;
+  animation:none!important;
+}
+body.front-page .intro-copy{
+  max-width:490px!important;
+  margin:0!important;
+  color:#9fb3a6!important;
+  font-size:15px!important;
+  line-height:1.75!important;
+}
+body.front-page .front-page-actions{display:flex!important;flex-wrap:wrap;gap:10px;margin-top:28px}
+body.front-page .front-page-actions .button{
+  width:auto!important;
+  min-width:178px;
+  min-height:46px;
+  justify-content:center!important;
+  border-radius:8px!important;
+  font-size:10px!important;
+  letter-spacing:.04em!important;
+  text-decoration:none!important;
+}
+body.front-page .front-page-actions .button-primary{
+  border:1px solid #d2ffe3!important;
+  background:#d2ffe3!important;
+  color:#0a1a10!important;
+  box-shadow:0 10px 30px rgba(83,190,125,.12)!important;
+}
+body.front-page .front-page-actions .button-quiet{
+  border:1px solid rgba(181,244,207,.2)!important;
+  background:rgba(181,244,207,.035)!important;
+  color:#c0d9c9!important;
+}
+body.front-page .feature-list{
+  grid-area:features!important;
+  position:relative!important;
+  z-index:3!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+  max-width:none!important;
+  margin:12px 0 0!important;
+  padding:22px 0 28px!important;
+  border-top:1px solid rgba(181,244,207,.16)!important;
+}
+body.front-page .feature-list>div{
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr)!important;
+  align-items:center;
+  gap:12px!important;
+  min-height:94px;
+  max-width:none!important;
+  padding:15px!important;
+  border:1px solid rgba(181,244,207,.13)!important;
+  border-radius:8px!important;
+  background:rgba(8,18,12,.72)!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(12px)!important;
+}
+body.front-page .feature-list>div:hover{
+  transform:none!important;
+  border-color:rgba(181,244,207,.3)!important;
+  background:rgba(20,44,28,.65)!important;
+}
+body.front-page .feature-icon{
+  width:38px!important;
+  height:38px!important;
+  flex-basis:38px!important;
+  border:1px solid rgba(181,244,207,.18)!important;
+  border-radius:7px!important;
+  background:rgba(181,244,207,.07)!important;
+  color:#b5f4cf!important;
+  box-shadow:none!important;
+}
+body.front-page .feature-list strong{color:#e5f5eb!important;font-size:12px!important}
+body.front-page .feature-list small{color:#8fa99a!important;font-size:10px!important;line-height:1.55!important}
+body.front-page .auth-card{
+  grid-area:access!important;
+  align-self:center!important;
+  justify-self:end!important;
+  z-index:4!important;
+  width:100%!important;
+  max-width:400px!important;
+  padding:27px!important;
+  border:1px solid rgba(181,244,207,.28)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(15,29,20,.96),rgba(6,14,10,.98))!important;
+  box-shadow:0 30px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.04)!important;
+  backdrop-filter:blur(24px)!important;
+}
+body.front-page .auth-card:before{background:linear-gradient(90deg,transparent,rgba(181,244,207,.65),transparent)!important}
+body.front-page .auth-card:after{display:none!important}
+body.front-page .front-page-access-meta{color:#789383!important;font-size:8px!important}
+body.front-page .front-page-access-meta span:last-child{color:#a8e9c2!important}
+body.front-page .auth-card .tabs{border-color:rgba(181,244,207,.16)!important;background:rgba(2,8,5,.55)!important}
+body.front-page .auth-card .tab.active{
+  border:1px solid rgba(181,244,207,.2)!important;
+  background:rgba(181,244,207,.1)!important;
+  color:#c9f9dc!important;
+  box-shadow:none!important;
+}
+body.front-page .auth-card .card-heading h2{color:#effaf2!important;font-size:28px!important}
+body.front-page .auth-card .card-heading>p:last-child{color:#91a99a!important}
+body.front-page .auth-card input,
+body.front-page .auth-card select,
+body.front-page .auth-card textarea{
+  border-color:rgba(181,244,207,.18)!important;
+  background:rgba(3,10,6,.72)!important;
+  color:#effaf2!important;
+}
+body.front-page .auth-card input:focus,
+body.front-page .auth-card select:focus,
+body.front-page .auth-card textarea:focus{
+  border-color:rgba(181,244,207,.62)!important;
+  box-shadow:0 0 0 3px rgba(181,244,207,.07)!important;
+}
+body.front-page .auth-card .button-primary{
+  border:1px solid #d2ffe3!important;
+  background:#d2ffe3!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.front-page .auth-card .button-quiet{
+  border-color:rgba(181,244,207,.2)!important;
+  background:rgba(181,244,207,.04)!important;
+  color:#c0d9c9!important;
+}
+body.front-page .auth-card .legal,
+body.front-page .auth-card .hint{color:#789383!important}
+body.front-page>footer{
+  border-top:1px solid rgba(181,244,207,.12)!important;
+  background:rgba(3,8,5,.7)!important;
+  color:#6f8879!important;
+}
+
+/* Inside face — a restrained instrument panel rather than a landing-page hero. */
+body.workspace-active.mission-control{background:#07090a!important}
+body.workspace-active #workspace-view:not(.hidden),
+body.workspace-active #workspace-view .workspace-main{background:#07090a!important}
+body.workspace-active #workspace-view .aether-sidebar.chat-sidebar{
+  border-right:1px solid var(--command-line)!important;
+  background:#0d1113!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active #workspace-view .side-brand{color:#eef7f1!important;text-shadow:none!important}
+body.workspace-active #workspace-view .side-brand b{color:var(--command-green)!important}
+body.workspace-active #workspace-view .side-mark{
+  border-radius:7px!important;
+  background:#b5f4cf!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view .side-profile,
+body.workspace-active #workspace-view .side-search,
+body.workspace-active #workspace-view .conversation-row,
+body.workspace-active #workspace-view .invite-card{
+  border-color:var(--command-line)!important;
+  background:#11171a!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view .side-profile .avatar,
+body.workspace-active #workspace-view .avatar{
+  border-color:rgba(181,244,207,.22)!important;
+  background:#1d3527!important;
+  color:#c9f9dc!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view .side-label{color:#748b7d!important}
+body.workspace-active #workspace-view .side-nav .app-nav-item{
+  border-color:transparent!important;
+  color:#a1b2a8!important;
+}
+body.workspace-active #workspace-view .side-nav .app-nav-item>span{color:#789486!important}
+body.workspace-active #workspace-view .side-nav .app-nav-item:hover{
+  border-color:var(--command-line)!important;
+  background:#151e1c!important;
+  color:#edf7f0!important;
+  transform:none!important;
+}
+body.workspace-active #workspace-view .side-nav .app-nav-item.active{
+  border-color:#344b3d!important;
+  background:#18271f!important;
+  color:#d2f8e1!important;
+  box-shadow:inset 2px 0 var(--command-green-hot)!important;
+}
+body.workspace-active #workspace-view .side-nav .app-nav-item.active>span{color:var(--command-green)!important}
+body.workspace-active #workspace-view .conversation-open{color:#a8bab0!important}
+body.workspace-active #workspace-view .workspace-head{
+  border-bottom:1px solid var(--command-line)!important;
+  background:#0b0f11!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active #workspace-view .workspace-title-kicker{color:#8ac6a5!important}
+body.workspace-active #workspace-view .workspace-title-meta{color:#6f8579!important}
+body.workspace-active #workspace-view .workspace-title strong{color:#edf7f0!important;text-shadow:none!important}
+body.workspace-active #workspace-view .workspace-head .icon-button,
+body.workspace-active #workspace-view .workspace-head .pill-toggle,
+body.workspace-active #workspace-view .workspace-head .button{
+  border-color:var(--command-line)!important;
+  background:#11181a!important;
+  color:#c2d4c9!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view .workspace-head .icon-button:hover,
+body.workspace-active #workspace-view .workspace-head .pill-toggle:hover{
+  border-color:#4b6756!important;
+  background:#18251f!important;
+}
+body.workspace-active .tactical-header-status{display:none!important}
+body.workspace-active #workspace-view .mission-backdrop{display:none!important}
+
+/* The existing tactical controls remain functional, but become part of the console. */
+body.workspace-active .tactical-stage{opacity:.2!important;z-index:0!important}
+body.workspace-active .tactical-word{display:none!important}
+body.workspace-active #tactical-orb{opacity:.42!important}
+body.workspace-active .tactical-overlay{z-index:6!important}
+body.workspace-active .tactical-card{display:none!important}
+body.workspace-active .orbit-node{
+  width:28px!important;
+  height:28px!important;
+  border:1px solid #3a4b43!important;
+  border-radius:7px!important;
+  background:#11191a!important;
+  color:#9ed7b5!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active .orbit-node:hover,
+body.workspace-active .orbit-node:focus-visible{
+  border-color:var(--command-green)!important;
+  color:var(--command-green)!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+body.workspace-active .node-1{left:9px!important;top:30%!important}
+body.workspace-active .node-2{left:9px!important;bottom:25%!important}
+body.workspace-active .node-3{right:9px!important;top:30%!important}
+body.workspace-active .node-4{right:9px!important;bottom:25%!important}
+body.workspace-active .tactical-dock{
+  bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  padding:5px!important;
+  border:1px solid #2d3b35!important;
+  border-radius:9px!important;
+  background:#0d1415!important;
+  box-shadow:0 10px 35px rgba(0,0,0,.3)!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active .tactical-unit{color:#81968a!important;border-radius:5px!important}
+body.workspace-active .tactical-unit:hover,
+body.workspace-active .tactical-unit:focus-visible,
+body.workspace-active .tactical-unit.active{color:#d2f8e1!important;background:#1a2a21!important}
+body.workspace-active .tactical-unit .dot{background:#8ee8b5!important;box-shadow:none!important}
+body.workspace-active .tactical-unit b{color:#5f7869!important}
+
+/* Chat console: compact rails, map texture, and a real telemetry column. */
+body.workspace-active #workspace-view #chat-section .chat-layout{
+  width:100%!important;
+  max-width:1500px!important;
+  margin:0 auto!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-panel{
+  border:1px solid var(--command-line)!important;
+  border-radius:11px!important;
+  background:#0c1113!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-panel:before,
+body.workspace-active #workspace-view #chat-section .chat-panel:after{display:none!important}
+body.workspace-active #workspace-view #chat-section .chat-console-header{
+  padding:18px 20px 16px!important;
+  border-bottom:1px solid var(--command-line)!important;
+  background:#11171a!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-core,
+body.workspace-active #workspace-view #chat-section .chat-rail-core{
+  flex-basis:44px!important;
+  width:44px!important;
+  height:44px!important;
+  border:1px solid #3c5948!important;
+  border-radius:9px!important;
+  background:#17271f!important;
+  color:#c9f9dc!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-core>span,
+body.workspace-active #workspace-view #chat-section .chat-rail-core>span{color:#c9f9dc!important;text-shadow:none!important;font-size:18px!important}
+body.workspace-active #workspace-view #chat-section .chat-console-core i,
+body.workspace-active #workspace-view #chat-section .chat-console-core b,
+body.workspace-active #workspace-view #chat-section .chat-rail-core i,
+body.workspace-active #workspace-view #chat-section .chat-rail-core b{border-color:#42634f!important}
+body.workspace-active #workspace-view #chat-section .chat-titlebar .eyebrow{color:#8ac6a5!important;font-size:8px!important}
+body.workspace-active #workspace-view #chat-section .chat-titlebar h2{color:#eff8f2!important;font-size:25px!important;letter-spacing:-.045em!important}
+body.workspace-active #workspace-view #chat-section .chat-subtitle{color:#8da398!important;font-size:12px!important}
+body.workspace-active #workspace-view #chat-section .chat-console-telemetry>div{
+  border-color:var(--command-line)!important;
+  border-radius:6px!important;
+  background:#0d1517!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-telemetry span{color:#71887a!important}
+body.workspace-active #workspace-view #chat-section .chat-console-telemetry strong{color:#b5f4cf!important}
+body.workspace-active #workspace-view #chat-section .chat-console-body{
+  grid-template-columns:132px minmax(0,1fr)!important;
+  gap:12px!important;
+  padding:14px!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-session-rail{
+  border-color:var(--command-line)!important;
+  border-radius:8px!important;
+  background:#0e1517!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-rail-core{
+  flex-basis:58px!important;
+  width:58px!important;
+  height:58px!important;
+  margin:15px auto 12px!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-rail-status{color:#b4d5c1!important}
+body.workspace-active #workspace-view #chat-section .chat-rail-status small{color:#6f8979!important}
+body.workspace-active #workspace-view #chat-section .chat-rail-dot{background:#b5f4cf!important;box-shadow:none!important}
+body.workspace-active #workspace-view #chat-section .chat-rail-nav button{
+  border-color:transparent!important;
+  border-radius:6px!important;
+  color:#9db2a5!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-rail-nav button:hover,
+body.workspace-active #workspace-view #chat-section .chat-rail-nav button:focus-visible{
+  border-color:#344b3d!important;
+  background:#18271f!important;
+  color:#e5f5eb!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-rail-nav button>span{color:#8ac6a5!important}
+body.workspace-active #workspace-view #chat-section .chat-rail-footer{color:#8ca495!important}
+body.workspace-active #workspace-view #chat-section .chat-rail-footer small{color:#637c6d!important}
+body.workspace-active #workspace-view #chat-section .chat-console-main{position:relative!important}
+body.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages{
+  border:1px solid #263234!important;
+  border-radius:8px!important;
+  background:
+    linear-gradient(rgba(139,216,192,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(139,216,192,.035) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 45%,rgba(54,116,84,.12),transparent 62%),
+    #090f11!important;
+  background-size:32px 32px,32px 32px,auto,auto!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages .chat-message{
+  border-color:#2c3938!important;
+  border-radius:8px!important;
+  background:#141c1e!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages .chat-message.assistant{
+  border-left:2px solid #6e9e82!important;
+  background:#131c1d!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages .chat-message.user{
+  border-right:2px solid #78b895!important;
+  border-radius:8px!important;
+  background:#17291f!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-message strong{color:#a8e9c2!important}
+body.workspace-active #workspace-view #chat-section .chat-message p{color:#dce9e1!important}
+body.workspace-active #workspace-view #chat-section .chat-message small{color:#7d9587!important}
+body.workspace-active #workspace-view #chat-section .empty-chat{
+  border-color:#314a3b!important;
+  border-radius:8px!important;
+  background:rgba(14,29,20,.62)!important;
+  color:#9db5a7!important;
+}
+body.workspace-active #workspace-view #chat-section .empty-chat:before{
+  content:"⌖"!important;
+  border:1px solid #42634f!important;
+  border-radius:50%!important;
+  background:#17271f!important;
+  color:#b5f4cf!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .composer-wrap{background:transparent!important}
+body.workspace-active #workspace-view #chat-section .mission-prompt-starters button{
+  border-color:var(--command-line)!important;
+  border-radius:5px!important;
+  background:#11191a!important;
+  color:#9db2a5!important;
+}
+body.workspace-active #workspace-view #chat-section .mission-prompt-starters button:hover,
+body.workspace-active #workspace-view #chat-section .mission-prompt-starters button:focus-visible{
+  border-color:#4b6756!important;
+  background:#18271f!important;
+  color:#e5f5eb!important;
+}
+body.workspace-active #workspace-view #chat-section .composer-tags span{
+  border-color:var(--command-line)!important;
+  background:#11191a!important;
+  color:#9db2a5!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-form{
+  border:1px solid #3a4c43!important;
+  border-radius:10px!important;
+  background:#11191b!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-form:focus-within{
+  border-color:#76b18e!important;
+  box-shadow:0 0 0 3px rgba(181,244,207,.06)!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-form textarea{
+  border:0!important;
+  background:#0b1214!important;
+  color:#eff8f2!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-form .chat-model-button{
+  border-color:var(--command-line)!important;
+  border-radius:7px!important;
+  background:#151e20!important;
+  color:#b4c9bb!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-form .chat-model-button>span:first-child{color:#8ac6a5!important}
+body.workspace-active #workspace-view #chat-section .chat-form .chat-send-button{
+  border:1px solid #d2ffe3!important;
+  border-radius:7px!important;
+  background:#b5f4cf!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view #chat-section .chat-status{color:#91aa9b!important}
+body.workspace-active #workspace-view #chat-section .chat-status.error{color:#f0a3a3!important}
+body.workspace-active #workspace-view #chat-section .chat-disclaimer{color:#6f8879!important}
+
+/* The optional right-hand telemetry rail is intentionally desktop-only. */
+.command-rail{display:none}
+.command-rail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--command-line);color:#7f9688;font:700 8px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
+.command-live{display:inline-flex;align-items:center;gap:5px;color:#b5f4cf;font-size:7px}
+.command-live i{width:5px;height:5px;border-radius:50%;background:#b5f4cf}
+.command-scope{padding:15px 0 13px}
+.command-scope p{margin:0 0 6px;color:#6f8879;font:700 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em}
+.command-scope h3{margin:0 0 6px;color:#e5f5eb;font:600 17px/1.15 "AETHER Display",sans-serif;letter-spacing:-.035em}
+.command-scope span{color:#789383;font:700 7px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.command-map{position:relative;height:164px;overflow:hidden;border:1px solid #2b3b35;border-radius:7px;background:linear-gradient(rgba(139,216,192,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(139,216,192,.06) 1px,transparent 1px),radial-gradient(ellipse at 50% 50%,rgba(70,145,99,.18),transparent 62%),#090f11;background-size:22px 22px,22px 22px,auto,auto}
+.command-map:before{content:"";position:absolute;inset:18%;border:1px solid rgba(181,244,207,.18);border-radius:50%;transform:rotate(-24deg) scaleY(.55)}
+.command-map:after{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border:1px solid rgba(181,244,207,.35);border-radius:50%;box-shadow:0 0 0 1px rgba(181,244,207,.08)}
+.command-map-cross{position:absolute;left:50%;top:50%;width:74px;height:1px;background:rgba(181,244,207,.35);transform:translate(-50%,-50%)}
+.command-map-cross:after{content:"";position:absolute;left:50%;top:50%;width:1px;height:74px;background:rgba(181,244,207,.35);transform:translate(-50%,-50%)}
+.command-map-coordinate{position:absolute;left:8px;bottom:7px;color:#6f8f7b;font:7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.command-map-node{position:absolute;width:7px;height:7px;border:1px solid #b5f4cf;border-radius:50%;background:#17271f}
+.command-map-node.one{left:23%;top:28%}.command-map-node.two{right:20%;top:43%}.command-map-node.three{left:37%;bottom:19%}
+.command-readouts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.command-readouts>div{padding:9px;border:1px solid var(--command-line);border-radius:6px;background:#11191a}
+.command-readouts span,.command-readouts strong{display:block}
+.command-readouts span{color:#71887a;font:700 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em}
+.command-readouts strong{margin-top:6px;color:#c9f9dc;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.command-signal{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:13px;color:#71887a;font:700 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.command-signal strong{color:#a8e9c2;font-size:7px}
+.command-bars{display:flex;align-items:center;gap:2px;height:18px}
+.command-bars i{display:block;flex:1;height:var(--h,40%);background:#79b995;opacity:.75}
+.command-bars i:nth-child(3n){height:80%;background:#b5f4cf}.command-bars i:nth-child(4n){height:55%}.command-bars i:nth-child(5n){height:30%}
+.command-shortcuts{display:grid;gap:5px;margin-top:14px;padding-top:12px;border-top:1px solid var(--command-line)}
+.command-shortcuts button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:31px;padding:6px 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:#9db2a5;text-align:left;font:600 9px/1 "AETHER Sans",sans-serif;cursor:pointer}
+.command-shortcuts button:hover,.command-shortcuts button:focus-visible{border-color:#344b3d;background:#18271f;color:#e5f5eb;outline:none}
+.command-shortcuts button span:last-child{color:#789383}
+.command-footer{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:13px;border-top:1px solid var(--command-line);color:#8ca495;font:700 7px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.command-footer small{display:block;margin-left:auto;color:#637c6d;font-size:6px;text-align:right}
+.command-record-dot{width:6px;height:6px;border-radius:50%;background:#f28c8c;box-shadow:0 0 0 3px rgba(242,140,140,.08)}
+
+/* Keep secondary workspace surfaces in the same neutral command language. */
+body.workspace-active #workspace-view .page-heading{border-bottom-color:var(--command-line)!important}
+body.workspace-active #workspace-view .page-heading h1{color:#eff8f2!important}
+body.workspace-active #workspace-view .page-heading .muted,
+body.workspace-active #workspace-view .page-card p,
+body.workspace-active #workspace-view .intelligence-card p{color:#91a79a!important}
+body.workspace-active #workspace-view .page-card,
+body.workspace-active #workspace-view .metric-card,
+body.workspace-active #workspace-view .intelligence-card,
+body.workspace-active #workspace-view .finance-card,
+body.workspace-active #workspace-view .project-card,
+body.workspace-active #workspace-view .agent-card,
+body.workspace-active #workspace-view .upload-card,
+body.workspace-active #workspace-view .create-card,
+body.workspace-active #connections-section .provider-panel,
+body.workspace-active #jarvis-section .jarvis-panel{
+  border-color:var(--command-line)!important;
+  border-radius:10px!important;
+  background:#0e1517!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.workspace-active #workspace-view .metric-card strong{color:#b5f4cf!important;text-shadow:none!important}
+body.workspace-active #workspace-view .quick-action,
+body.workspace-active #workspace-view .module-action,
+body.workspace-active #workspace-view .agent-card,
+body.workspace-active #workspace-view .library-row,
+body.workspace-active #workspace-view .finance-row,
+body.workspace-active #workspace-view .vault-note,
+body.workspace-active #workspace-view .research-item{border-color:var(--command-line)!important;background:#131b1d!important}
+body.workspace-active #workspace-view .button-primary{
+  border-color:#d2ffe3!important;
+  background:#b5f4cf!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view .button-quiet{
+  border-color:var(--command-line)!important;
+  background:#151e20!important;
+  color:#c2d4c9!important;
+}
+body.workspace-active #workspace-view input,
+body.workspace-active #workspace-view select,
+body.workspace-active #workspace-view textarea{
+  border-color:var(--command-line)!important;
+  background:#0b1214!important;
+  color:#edf5f0!important;
+  box-shadow:none!important;
+}
+body.workspace-active #workspace-view input:focus,
+body.workspace-active #workspace-view select:focus,
+body.workspace-active #workspace-view textarea:focus{border-color:#76b18e!important;box-shadow:0 0 0 3px rgba(181,244,207,.06)!important}
+
+@media(min-width:1200px){
+  body.workspace-active #workspace-view #chat-section .chat-layout{grid-template-columns:minmax(0,1fr) 258px!important;gap:14px!important}
+  body.workspace-active #workspace-view #chat-section .command-rail{
+    display:flex!important;
+    flex-direction:column!important;
+    min-width:0!important;
+    min-height:0!important;
+    padding:14px!important;
+    overflow:hidden!important;
+    border:1px solid var(--command-line)!important;
+    border-radius:10px!important;
+    background:#0d1315!important;
+  }
+}
+@media(max-width:1199px){
+  body.workspace-active #workspace-view #chat-section .chat-layout{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:1050px){
+  .public-nav{margin-left:24px;gap:18px}
+  body.front-page .auth-layout{grid-template-columns:minmax(0,1fr) minmax(320px,370px)!important;gap:28px!important}
+  body.front-page .intro h1{font-size:clamp(58px,7vw,86px)!important}
+  body.front-page .auth-card{max-width:370px!important;padding:24px!important}
+}
+@media(max-width:900px){
+  .public-nav{display:none}
+  body.front-page:has(#auth-view:not(.hidden)) .topbar{height:66px!important;padding-inline:18px!important}
+  body.front-page:has(#auth-view:not(.hidden)) .brand:after{display:none}
+  body.front-page:has(#auth-view:not(.hidden)) .shell:has(#auth-view:not(.hidden)){
+    width:calc(100% - 32px)!important;
+    min-height:calc(100dvh - 66px)!important;
+  }
+  body.front-page .auth-layout{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"intro" "access" "features"!important;
+    gap:26px!important;
+    min-height:auto!important;
+  }
+  body.front-page .intro{padding:46px 0 0!important}
+  body.front-page .intro h1{font-size:clamp(50px,12vw,82px)!important}
+  body.front-page .intro-copy{max-width:560px!important}
+  body.front-page .landing-orbit{left:50%;top:190px;width:min(112vw,680px);opacity:.62}
+  body.front-page .landing-wordmark{left:50%;top:190px;font-size:30vw}
+  body.front-page .landing-orbit-caption{left:50%;top:190px}
+  body.front-page .auth-card{max-width:none!important;justify-self:stretch!important;align-self:auto!important}
+  body.front-page .feature-list{grid-template-columns:1fr!important;margin-top:0!important}
+  body.front-page .feature-list>div{min-height:0!important}
+  body.front-page>footer{padding:18px!important}
+  body.workspace-active .orbit-node{display:none!important}
+  body.workspace-active .tactical-card{display:none!important}
+}
+@media(max-width:600px){
+  body.front-page:has(#auth-view:not(.hidden)) .topbar{height:62px!important;padding-inline:16px!important}
+  body.front-page:has(#auth-view:not(.hidden)) .showcase-link{display:inline-flex!important;min-height:34px!important;padding:7px 9px!important;font-size:8px!important}
+  body.front-page:has(#auth-view:not(.hidden)) .topbar-launch{display:none!important}
+  .topbar-launch{min-height:36px!important;font-size:8px!important}
+  body.front-page:has(#auth-view:not(.hidden)) .shell:has(#auth-view:not(.hidden)){width:calc(100% - 28px)!important;min-height:calc(100dvh - 62px)!important}
+  body.front-page .intro{padding-top:36px!important}
+  body.front-page .intro h1{font-size:clamp(44px,13vw,66px)!important;line-height:.9!important}
+  body.front-page .intro-copy{font-size:13px!important}
+  body.front-page .front-page-actions{flex-direction:column!important}
+  body.front-page .front-page-actions .button{width:100%!important}
+  body.front-page .auth-card{padding:21px!important;border-radius:13px!important}
+  body.front-page .landing-orbit{top:160px;width:135vw;opacity:.48}
+  body.front-page .landing-wordmark{top:160px;font-size:34vw}
+  body.front-page .landing-orbit-caption{top:160px;font-size:7px}
+  body.front-page .landing-orbit-node{display:none}
+  body.front-page .feature-list{padding-bottom:20px!important}
+  body.workspace-active #workspace-view #chat-section .chat-console-body{grid-template-columns:minmax(0,1fr)!important}
+  body.workspace-active #workspace-view #chat-section .chat-session-rail{display:none!important}
+  body.workspace-active #workspace-view #chat-section .chat-console-main{grid-column:1!important}
+  body.workspace-active .tactical-dock{left:12px!important;right:12px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:none!important;width:auto!important;max-width:none!important;overflow-x:auto!important;justify-content:center!important}
+  body.workspace-active .tactical-unit{flex:1 1 0!important;min-width:0!important;justify-content:center!important;padding:0 5px!important}
+  body.workspace-active .tactical-unit>span:nth-child(2){overflow:hidden;font-size:0!important;text-overflow:ellipsis}
+  body.workspace-active .tactical-unit>span:nth-child(2):after{content:attr(data-short);font-size:7px!important}
+  body.workspace-active .tactical-unit b{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.front-page .landing-orbit-ring,
+  body.front-page .landing-orbit,
+  body.workspace-active *,
+  body.workspace-active *:before,
+  body.workspace-active *:after{animation:none!important;transition:none!important}
+}
+
+/* Final integration layer. Earlier themes use ID and :has() selectors, so the
+   product-specific rules below deliberately use the same cascade strength. */
+body.mission-control.front-page:has(#auth-view:not(.hidden)){
+  background:
+    radial-gradient(ellipse at 57% 38%,rgba(48,143,99,.16),transparent 38%),
+    radial-gradient(ellipse at 8% 0%,rgba(31,92,65,.12),transparent 34%),
+    #030605!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card{
+  border:1px solid rgba(181,244,207,.28)!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(15,29,20,.98),rgba(6,14,10,.99))!important;
+  box-shadow:0 30px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.04)!important;
+  backdrop-filter:blur(24px)!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card:before{
+  background:linear-gradient(90deg,transparent,rgba(181,244,207,.65),transparent)!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card:after{display:none!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .tabs{
+  border-color:rgba(181,244,207,.16)!important;
+  background:rgba(2,8,5,.55)!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .tab.active{
+  border:1px solid rgba(181,244,207,.2)!important;
+  background:rgba(181,244,207,.1)!important;
+  color:#c9f9dc!important;
+  box-shadow:none!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .card-heading h2{color:#effaf2!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .card-heading>p:last-child{color:#91a99a!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card label{color:#b8d2c1!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card input,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card select,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card textarea{
+  border-color:rgba(181,244,207,.18)!important;
+  background:rgba(3,10,6,.72)!important;
+  color:#effaf2!important;
+  box-shadow:none!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card input:focus,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card select:focus,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card textarea:focus{
+  border-color:rgba(181,244,207,.62)!important;
+  box-shadow:0 0 0 3px rgba(181,244,207,.07)!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card input::placeholder,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card textarea::placeholder{color:#789383!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .button-primary{
+  border:1px solid #d2ffe3!important;
+  background:#d2ffe3!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .button-quiet{
+  border-color:rgba(181,244,207,.2)!important;
+  background:rgba(181,244,207,.04)!important;
+  color:#c0d9c9!important;
+}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .legal,
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .hint{color:#789383!important}
+
+/* Desktop console: explicitly place the two panels instead of allowing the
+   legacy full-width chat rule to create a second grid row. */
+@media(min-width:1200px){
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-layout{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 258px!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    grid-template-areas:"console telemetry"!important;
+    gap:14px!important;
+    min-height:0!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-panel{
+    grid-area:console!important;
+    grid-column:1!important;
+    grid-row:1!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    padding:0!important;
+    border:1px solid var(--command-line)!important;
+    border-radius:11px!important;
+    background:#0c1113!important;
+    box-shadow:none!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .command-rail{
+    grid-area:telemetry!important;
+    grid-column:2!important;
+    grid-row:1!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .command-map{
+    flex:1 1 164px!important;
+    min-height:164px!important;
+    max-height:none!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .command-footer{margin-top:12px!important}
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-console-body{
+    grid-template-rows:minmax(0,1fr) auto!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-console-main{
+    grid-column:2!important;
+    grid-row:1!important;
+    height:100%!important;
+    min-height:0!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages{
+    min-height:0!important;
+    max-height:none!important;
+  }
+  body.mission-control.workspace-active #workspace-view #chat-section .composer-wrap,
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-form,
+  body.mission-control.workspace-active #workspace-view #chat-section .chat-status{max-width:none!important}
+}
+
+/* Keep the command language consistent where older ID selectors would
+   otherwise restore the violet/blue mission-control palette. */
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-header{
+  border-bottom-color:var(--command-line)!important;
+  background:#11171a!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-core,
+body.mission-control.workspace-active #workspace-view #chat-section .chat-rail-core{
+  border-color:#3c5948!important;
+  border-radius:9px!important;
+  background:#17271f!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-core>span,
+body.mission-control.workspace-active #workspace-view #chat-section .chat-rail-core>span{color:#c9f9dc!important;text-shadow:none!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-titlebar .eyebrow{color:#8ac6a5!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-titlebar h2{color:#eff8f2!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-subtitle{color:#8da398!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-telemetry>div{
+  border-color:var(--command-line)!important;
+  background:#0d1517!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-telemetry span{color:#71887a!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-telemetry strong{color:#b5f4cf!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-session-rail{
+  border-color:var(--command-line)!important;
+  background:#0e1517!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages{
+  border-color:#263234!important;
+  border-radius:8px!important;
+  background:
+    linear-gradient(rgba(139,216,192,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(139,216,192,.035) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 45%,rgba(54,116,84,.12),transparent 62%),
+    #090f11!important;
+  background-size:32px 32px,32px 32px,auto,auto!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message{
+  border-color:#2c3938!important;
+  background:#141c1e!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message.assistant{border-left-color:#6e9e82!important;background:#131c1d!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message.user{border-right-color:#78b895!important;background:#17291f!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message strong{color:#a8e9c2!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message p{color:#dce9e1!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-message small{color:#7d9587!important}
+body.mission-control.workspace-active #workspace-view #chat-section .empty-chat{
+  border-color:#314a3b!important;
+  background:rgba(14,29,20,.62)!important;
+  color:#9db5a7!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .composer-wrap{background:transparent!important}
+body.mission-control.workspace-active #workspace-view #chat-section .mission-prompt-starters button,
+body.mission-control.workspace-active #workspace-view #chat-section .composer-tags span{
+  border-color:var(--command-line)!important;
+  background:#11191a!important;
+  color:#9db2a5!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-form{
+  border-color:#3a4c43!important;
+  background:#11191b!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-form textarea{
+  border:0!important;
+  background:#0b1214!important;
+  color:#eff8f2!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-model-button{
+  border-color:var(--command-line)!important;
+  background:#151e20!important;
+  color:#b4c9bb!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-send-button{
+  border:1px solid #d2ffe3!important;
+  background:#b5f4cf!important;
+  color:#0a1a10!important;
+  box-shadow:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-status{color:#91aa9b!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-status.error{color:#f0a3a3!important}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-disclaimer{color:#6f8879!important}
+
+/* A quiet tactical scope sits behind the conversation, not over it. */
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-main{isolation:isolate!important}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope{
+  position:absolute!important;
+  inset:0!important;
+  z-index:0!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-ring{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:min(58%,360px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(-24deg) scaleY(.58);
+  border:1px solid rgba(181,244,207,.16);
+  border-radius:50%;
+  box-shadow:0 0 0 28px rgba(181,244,207,.018),0 0 0 62px rgba(139,216,192,.012);
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-cross{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:48%;
+  height:1px;
+  transform:translate(-50%,-50%);
+  background:rgba(181,244,207,.18);
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-cross:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:1px;
+  height:180px;
+  transform:translate(-50%,-50%);
+  background:rgba(181,244,207,.18);
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-node{
+  position:absolute;
+  width:7px;
+  height:7px;
+  border:1px solid #8ee8b5;
+  border-radius:50%;
+  background:#17271f;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-node.one{left:22%;top:27%}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-node.two{right:20%;top:43%}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-node.three{left:35%;bottom:20%}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-label,
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-coordinate{
+  position:absolute;
+  color:#587568;
+  font:700 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.13em;
+}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-label{left:16px;top:15px}
+body.mission-control.workspace-active #workspace-view #chat-section .console-scope-coordinate{right:16px;bottom:14px}
+body.mission-control.workspace-active #workspace-view #chat-section .chat-console-main #chat-messages{
+  position:relative!important;
+  z-index:1!important;
+  background-color:rgba(9,15,17,.82)!important;
+}
+@media(max-width:600px){
+  body.mission-control.workspace-active #workspace-view #chat-section .console-scope{opacity:.42!important}
+  body.mission-control.workspace-active #workspace-view #chat-section .console-scope-ring{width:72%}
+}
+
+/* Remove the last inherited accent colors from the public access card. */
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .tab{color:#91a99a!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .tab.active{color:#c9f9dc!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card .card-heading .eyebrow{color:#8ac6a5!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card summary{color:#a8e9c2!important}
+body.mission-control.front-page:has(#auth-view:not(.hidden)) .auth-card summary::marker{color:#8ac6a5!important}
+
+/* Keep navigation and consent controls in the same instrument language. */
+body.mission-control.workspace-active #workspace-view .side-nav .app-nav-item>span{color:#789486!important}
+body.mission-control.workspace-active #workspace-view .side-nav .app-nav-item.active>span{color:var(--command-green)!important}
+body.mission-control.workspace-active #connections-section .provider-panel .provider-consent-check{
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:10px!important;
+  margin:16px 0!important;
+}
+body.mission-control.workspace-active #connections-section .provider-panel input.provider-consent-check,
+body.mission-control.workspace-active #connections-section .provider-panel .provider-consent-check input[type="checkbox"]{
+  flex:0 0 18px!important;
+  width:18px!important;
+  height:18px!important;
+  min-width:18px!important;
+  min-height:18px!important;
+  margin:2px 0 0!important;
+  padding:0!important;
+  accent-color:#b5f4cf!important;
+}
+body.mission-control.workspace-active #connections-section .provider-panel .provider-consent-check>span{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  color:#a9bdb0!important;
+  font-size:11px!important;
+  line-height:1.65!important;
+}
+body.mission-control.workspace-active #connections-section .provider-panel .provider-consent-check strong{color:#d2f8e1!important}
+
+@media(prefers-reduced-motion:reduce){
+  body.mission-control.front-page .landing-orbit-ring,
+  body.mission-control.front-page .landing-orbit,
+  body.mission-control.workspace-active *,
+  body.mission-control.workspace-active *:before,
+  body.mission-control.workspace-active *:after{animation:none!important;transition:none!important}
+}
