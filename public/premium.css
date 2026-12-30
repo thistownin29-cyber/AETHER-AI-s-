@@ -2208,6 +2208,18 @@ input::placeholder,textarea::placeholder{color:#71829b!important}
 /* Native AETHER Core status */
 .aether-core-card{position:relative;overflow:hidden}
 .aether-core-card:after{content:"";position:absolute;right:-80px;top:-100px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(115,242,195,.13),transparent 68%);pointer-events:none}
+.aether-core-setup{margin:14px 0;padding:13px;border:1px solid rgba(115,242,195,.18);border-radius:12px;background:rgba(115,242,195,.035)}
+.aether-core-setup summary{cursor:pointer;color:#c5f8e7;font-size:12px;font-weight:700;line-height:1.5}
+.aether-core-setup[open] summary{margin-bottom:12px}
+.aether-core-setup p{font-size:10px;line-height:1.65}
+.aether-setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aether-setup-option{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.16)}
+.aether-setup-option strong{display:block;margin-bottom:7px;color:#d9fff0;font-size:11px;line-height:1.5}
+.aether-setup-option pre{margin:10px 0;padding:10px;overflow-x:auto;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(0,0,0,.28)}
+.aether-setup-option code,.aether-core-setup code{font-size:10px;overflow-wrap:anywhere}
+.chat-setup-link{display:block;margin:6px auto 0!important;padding:4px 2px!important;font-size:11px!important}
+.chat-setup-link[hidden]{display:none!important}
+@media(max-width:700px){.aether-setup-grid{grid-template-columns:1fr}}
 .aether-core-status{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:14px 0;border:1px solid rgba(115,242,195,.2);border-radius:12px;background:rgba(115,242,195,.055);color:#c5f8e7;font-size:12px;line-height:1.5}
 .aether-core-status.error{color:#ffb3c0;border-color:rgba(255,130,155,.25);background:rgba(255,100,130,.06)}
 .aether-core-pulse{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#77869a;box-shadow:0 0 0 4px rgba(120,140,160,.09)}

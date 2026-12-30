@@ -20,6 +20,17 @@ Set these variables in the AETHER server environment (Render service environment
 
 Remote model endpoints must use HTTPS; the server rejects plain HTTP inference URLs except loopback development addresses. Model-catalog responses are capped at 1 MB and generated-response payloads at 4 MB; oversized or malformed responses fail closed rather than being parsed without a bound. Inference and provider API requests reject redirects so authorization headers cannot be forwarded to a different host. Do not expose an unauthenticated model endpoint to the public internet. Prefer private networking or HTTPS plus authentication. A `localhost` URL on a user's browser/device is not reachable from the hosted Render server. The Intelligence page's LM Studio local test is a device-local connectivity check; it does not configure server-side inference.
 
+### Free local setup choices
+
+The Intelligence page includes an in-app **Free local setup · Ollama or vLLM** panel. Both runtimes use the same server-managed adapter; neither requires a personal commercial AI-provider API key. Local inference still requires hardware, storage, electricity, and maintenance.
+
+- **Ollama:** use the included Docker Compose runtime on a machine you control. For an AETHER API on the same machine, the endpoint is `http://127.0.0.1:11434/v1`. A hosted Render API cannot reach that loopback address; use a private or authenticated HTTPS endpoint instead.
+- **vLLM:** serve the chosen model with your vLLM installation and expose its OpenAI-compatible `/v1` chat-completions API through an authenticated HTTPS proxy. Set the model name to the exact identifier reported by vLLM.
+
+In both cases, set `AETHER_MODEL_BASE_URL` and `AETHER_MODEL_NAME` in the AETHER server environment. Set `AETHER_MODEL_API_KEY` only when the inference proxy requires authentication. Never expose Ollama or vLLM without authentication and never place secrets in frontend code. After saving and redeploying, use **Test model generation** to verify an actual response.
+
+A missing endpoint returns the `AETHER_CORE_NOT_CONFIGURED` error code; a configured host that cannot be reached returns `AETHER_CORE_UNREACHABLE`. The chat UI uses these codes to offer the setup panel. These setup and connectivity error responses do not include the model URL or bearer token.
+
 ### Routing and behavior
 
 - Manual provider selection can target `aether` (AETHER Core), `openai`, `anthropic`, `gemini`, or `openrouter`.

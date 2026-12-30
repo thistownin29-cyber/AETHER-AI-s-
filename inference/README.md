@@ -61,6 +61,21 @@ After the deploy finishes, sign in to AETHER and open its AETHER Core status. Co
 - Do not enable third-party AI providers unless you explicitly choose to connect and use them.
 
 
+## vLLM alternative
+
+vLLM can serve an open-weight model through the same AETHER Core adapter. Use a machine with sufficient GPU memory or RAM for your chosen model and quantization. Start vLLM using the server command for your installed version, then place its OpenAI-compatible `/v1` endpoint behind an authenticated HTTPS proxy. Do not expose an unauthenticated model API to the internet.
+
+In the AETHER server environment, set:
+
+| Variable | Value |
+|---|---|
+| `AETHER_MODEL_BASE_URL` | The authenticated HTTPS URL ending in `/v1` |
+| `AETHER_MODEL_NAME` | The exact model identifier reported by vLLM |
+| `AETHER_MODEL_API_KEY` | The proxy bearer token, only if authentication is required |
+| `AETHER_MODEL_TIMEOUT_MS` | `60000` |
+
+Save and redeploy, then run **Test model generation** in AETHER Intelligence. vLLM avoids per-token commercial AI-provider fees, but model weights, GPU/RAM, storage, electricity, and hosting still have costs. No paid service is enabled by this setup.
+
 ## No-GPU alternative: Cloudflare Workers AI
 
 If you do not have a computer to run Ollama, you can use Cloudflare's hosted open-weight inference instead. This is not a self-owned physical server, but it avoids deploying or maintaining a GPU machine and keeps AETHER Core as the provider in the app.

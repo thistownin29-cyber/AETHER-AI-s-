@@ -49,10 +49,11 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
     creative:settings.AETHER_MODEL_CREATIVE||null,planning:settings.AETHER_MODEL_PLANNING||null,
     analysis:settings.AETHER_MODEL_ANALYSIS||null
    },
-   mode:settings.AETHER_MODEL_CATALOG_URL?"hosted open-weight inference":"self-hosted OpenAI-compatible inference",
+   mode:settings.AETHER_MODEL_CATALOG_URL?"hosted OpenAI-compatible inference":"self-hosted OpenAI-compatible inference",
+   setupRequired:!modelBaseUrl,
    description:modelBaseUrl
     ?"AETHER has a model endpoint configured. Reachability is checked separately."
-    :"AETHER Core is built in, but its model endpoint has not been configured on the server."
+    :"Free local setup required: configure an Ollama or vLLM OpenAI-compatible endpoint on the AETHER server. No personal provider API key is needed for a local runtime."
   };
  }
  function authHeaders(contentType=false){
@@ -74,7 +75,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   }
  }
  async function listModels(){
-  if(!modelBaseUrl)throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet."),{status:409});
+  if(!modelBaseUrl)throw Object.assign(new Error("AETHER Core needs a free local Ollama or vLLM endpoint. Set AETHER_MODEL_BASE_URL and AETHER_MODEL_NAME on the AETHER server; no personal provider API key is required for a local runtime."),{status:409,code:"AETHER_CORE_NOT_CONFIGURED"});
   let response;
   try{response=await fetchImpl(catalogUrl,{headers:authHeaders(),signal:AbortSignal.timeout(8000),redirect:"error"});}
   catch{throw Object.assign(new Error("AETHER Core could not reach its model catalog. Check the inference host and network."),{status:503});}
@@ -86,7 +87,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
  }
  async function request(messages,model=modelName){
   if(!modelBaseUrl){
-   throw Object.assign(new Error("AETHER Core has not been configured with a model endpoint yet. Set AETHER_MODEL_BASE_URL on the AETHER server. External providers are available only when explicitly selected."),{status:503});
+   throw Object.assign(new Error("AETHER Core needs a free local model host. Start Ollama or vLLM on your own machine/server, then set AETHER_MODEL_BASE_URL and AETHER_MODEL_NAME in the AETHER server environment. No personal provider API key is required for a local runtime. Open Intelligence → AETHER Core → Free local setup for the guide."),{status:503,code:"AETHER_CORE_NOT_CONFIGURED"});
   }
   let response;
   try{
@@ -98,7 +99,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
     redirect:"error"
    });
   }catch{
-   throw Object.assign(new Error("AETHER Core could not reach its configured model host. Check the server endpoint, model host health, and network access."),{status:503});
+   throw Object.assign(new Error("AETHER Core could not reach its configured Ollama or vLLM host. Check that the model server is running and its authenticated HTTPS endpoint is reachable from the AETHER server. Open Intelligence → AETHER Core for troubleshooting."),{status:503,code:"AETHER_CORE_UNREACHABLE"});
   }
   const data=await readJsonLimited(response,4_000_000);
   if(!response.ok){

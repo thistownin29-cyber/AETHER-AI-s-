@@ -54,3 +54,17 @@ test("sends AETHER chat completions to Cloudflare's compatible endpoint",async()
  assert.equal(observed.body.stream,false);
  assert.equal(observed.body.messages.at(-1).content,"Hello");
 });
+
+test("reports a missing Core endpoint as actionable free local setup",async()=>{
+ const client=createAetherCoreClient({AETHER_MODEL_NAME:"test-model"},async()=>{throw new Error("Network must not be used without an endpoint");});
+ assert.equal(client.status().setupRequired,true);
+ assert.equal((await client.probe()).reason,"not_configured");
+ await assert.rejects(client.request([{role:"user",content:"Hello"}]),error=>error.code==="AETHER_CORE_NOT_CONFIGURED"&&/Ollama or vLLM/.test(error.message));
+});
+
+test("distinguishes an unreachable configured host from missing setup",async()=>{
+ const client=createAetherCoreClient({...settings,AETHER_MODEL_CATALOG_URL:undefined},async()=>{throw new Error("test network failure");});
+ assert.equal(client.status().setupRequired,false);
+ assert.equal((await client.probe()).reason,"host_unreachable");
+ await assert.rejects(client.request([{role:"user",content:"Hello"}]),error=>error.code==="AETHER_CORE_UNREACHABLE"&&/running/.test(error.message));
+});
