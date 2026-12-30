@@ -4,12 +4,14 @@ export function safeHealthError(error,databaseUrl){
  const secrets=[databaseUrl];
  try{
   const url=new URL(databaseUrl);
-  secrets.push(url.username,url.password);
-  if(url.username)secrets.push(decodeURIComponent(url.username));
-  if(url.password)secrets.push(decodeURIComponent(url.password));
+  for(const value of [url.username,url.password]){
+   if(!value)continue;
+   secrets.push(value);
+   try{secrets.push(decodeURIComponent(value));}catch{}
+  }
  }catch{}
  for(const secret of secrets){
-  if(secret&&secret.length>=3)message=message.split(secret).join("[redacted]");
+  if(secret)message=message.split(secret).join("[redacted]");
  }
  return {code,message:message.slice(0,500)};
 }

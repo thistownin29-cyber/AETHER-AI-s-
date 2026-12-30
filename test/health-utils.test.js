@@ -13,6 +13,9 @@ test("health errors are bounded and redact database credentials",()=>{
  assert.equal(result.message.includes("super-secret"),false);
  assert.match(result.message,/\[redacted\]/);
  assert.ok(safeHealthError(new Error("x".repeat(1000)),databaseUrl).message.length<=500);
+ const short=safeHealthError(new Error("user=u; password=x"),"postgresql://u:x@db.internal/aether");
+ assert.equal(short.message.includes("user=u"),false);
+ assert.equal(short.message.includes("password=x"),false);
 });
 
 test("health errors without details still have safe diagnostics",()=>{
