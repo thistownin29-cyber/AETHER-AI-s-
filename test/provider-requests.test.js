@@ -12,7 +12,7 @@ Object.assign(process.env,{
  APP_ORIGIN:"http://127.0.0.1:3000",
  CREDENTIAL_ENCRYPTION_KEY:"0".repeat(64)
 });
-const {requestProvider}=await import("../src/providers.js");
+const {requestProvider,verifyProviderKey}=await import("../src/providers.js");
 const {pool}=await import("../src/db.js");
 after(()=>pool.end());
 
@@ -100,6 +100,36 @@ test("provider billing failures remain actionable",async t=>{
   requestProvider("openai","test-openai-key","gpt-test",messages),
   error=>error.status===402&&error.code==="PROVIDER_BILLING_EXHAUSTED"
  );
+});
+
+test("provider request rate limits carry a recovery code",async t=>{
+ mockFetch(t,jsonResponse({error:{message:"slow down"}},429));
+ await assert.rejects(
+  requestProvider("openai","test-openai-key","gpt-test",messages),
+  error=>error.status===429&&error.code==="PROVIDER_RATE_LIMITED"
+ );
+});
+
+test("provider verification identifies billing quota exhaustion without exposing upstream secrets",async t=>{
+ mockFetch(t,jsonResponse({error:{message:"insufficient_quota"}},402));
+ await assert.rejects(
+  verifyProviderKey("openai","test-openai-key"),
+  error=>error.status===402&&error.code==="PROVIDER_BILLING_EXHAUSTED"&&/billing or usage quota/.test(error.message)
+ );
+});
+
+test("provider verification identifies rate limits separately from invalid keys",async t=>{
+ mockFetch(t,jsonResponse({error:{message:"slow down"}},429));
+ await assert.rejects(
+  verifyProviderKey("openai","test-openai-key"),
+  error=>error.status===429&&error.code==="PROVIDER_RATE_LIMITED"
+ );
+});
+
+test("provider verification rejects unsupported providers before any network request",async t=>{
+ const calls=mockFetch(t,jsonResponse({}));
+ await assert.rejects(verifyProviderKey("unknown","test-key"),error=>error.status===400);
+ assert.equal(calls.length,0);
 });
 
 test("unsupported providers are rejected before any network request",async t=>{

@@ -57,7 +57,7 @@ export async function listModels(req,res){
   res.json({provider,models,source:"live provider catalog"});
  }catch(error){res.status(error.status||502).json({error:error.status?error.message:"The provider model catalog is temporarily unavailable."});}
 }
-async function verifyProviderKey(provider,apiKey){
+export async function verifyProviderKey(provider,apiKey){
  const endpoints={
   openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
   anthropic:{url:"https://api.anthropic.com/v1/models",headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01"}},
@@ -65,10 +65,20 @@ async function verifyProviderKey(provider,apiKey){
   openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}}
  };
  const target=endpoints[provider];
+ if(!target)throw Object.assign(new Error("Choose a supported provider."),{status:400});
  try{
   const response=await fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"});
-  if(!response.ok)throw Object.assign(new Error("The provider rejected this API key (HTTP "+response.status+"). Check the key and its account access."),{status:400});
-  const data=await response.json().catch(()=>null);
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const details=data.error||{},raw=String(details.message||data.message||""),code=String(details.code||details.type||data.code||"").toLowerCase(),diagnostic=(code+" "+raw).toLowerCase();
+   if(response.status===402||/insufficient_quota|payment_required|billing|credit balance|out of credits|hard_limit/.test(diagnostic)){
+    throw Object.assign(new Error("The provider reports that its billing or usage quota is exhausted. Resolve billing with the provider, or configure AETHER Core and select Auto. Your key has not been saved."),{status:402,code:"PROVIDER_BILLING_EXHAUSTED"});
+   }
+   if(response.status===429){
+    throw Object.assign(new Error("The provider is rate-limiting key verification. Wait and retry, or check its usage limits. Your key has not been saved."),{status:429,code:"PROVIDER_RATE_LIMITED"});
+   }
+   throw Object.assign(new Error("The provider rejected this API key (HTTP "+response.status+"). Check the key and its account access. Your key has not been saved."),{status:400});
+  }
   const available=provider==="gemini"?data?.models:data?.data;
   if(provider!=="openrouter"&&!Array.isArray(available))throw Object.assign(new Error("The provider returned an unexpected model-list response."),{status:502});
  }catch(error){
@@ -97,7 +107,7 @@ export async function requestProvider(provider,apiKey,model,messages){
    throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. To stay independent, configure AETHER Core and select Auto; external providers require explicit manual selection."),{status:402,code:"PROVIDER_BILLING_EXHAUSTED"});
   }
   if(response.status===429){
-   throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or explicitly select another connected provider. Auto uses AETHER Core only."),{status:429});
+   throw Object.assign(new Error(spec.label+" is rate-limiting requests or has reached a usage quota. Wait and retry, check that provider's usage limits, or explicitly select another connected provider. Auto uses AETHER Core only."),{status:429,code:"PROVIDER_RATE_LIMITED"});
   }
   if(response.status===401||response.status===403){
    throw Object.assign(new Error(spec.label+" rejected its API key or account permission. Reconnect a valid key in AI Connections."),{status:502,code:"PROVIDER_AUTH_FAILED"});
