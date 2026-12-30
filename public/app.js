@@ -1,5 +1,5 @@
 const authView=document.querySelector("#auth-view"),workspaceView=document.querySelector("#workspace-view"),form=document.querySelector("#auth-form"),message=document.querySelector("#auth-message"),submit=document.querySelector("#submit"),submitLabel=document.querySelector("#submit-label"),password=document.querySelector("#password"),title=document.querySelector("#auth-title"),subtitle=document.querySelector("#auth-subtitle"),logoutButton=document.querySelector("#logout");
-let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false;
+let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0;
 function setSidebarOpen(open){const sidebar=document.querySelector("#chat-sidebar"),backdrop=document.querySelector("#sidebar-backdrop"),toggle=document.querySelector("#sidebar-toggle");if(!sidebar)return;const mobile=window.matchMedia("(max-width: 850px)").matches;isSidebarOpen=Boolean(open)&&mobile;const isOpen=isSidebarOpen;sidebar.classList.toggle("drawer-open",isOpen);backdrop?.classList.toggle("hidden",!isOpen);backdrop?.setAttribute("aria-hidden",String(!isOpen));backdrop?.setAttribute("tabindex",isOpen?"0":"-1");toggle?.setAttribute("aria-expanded",String(isOpen));toggle?.setAttribute("aria-label",isOpen?"Close navigation":"Open navigation");document.body.classList.toggle("sidebar-is-open",isOpen);if(isOpen)document.querySelector("#sidebar-close")?.focus({preventScroll:true});else if(mobile)toggle?.focus({preventScroll:true});}
 function activateSection(sectionId){const allowed=["dashboard-section","chat-section","agents-section","projects-section","coding-section","library-section","connections-section","jarvis-section","settings-section","trading-section","intelligence-section","tools-directory-section","sports-section","video-gallery-section","trends-section","owner-section"];if(!allowed.includes(sectionId))return;for(const id of allowed){const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==sectionId);}document.body.classList.toggle("aether-chat-active",sectionId==="chat-section");document.querySelectorAll("#chat-sidebar [data-section]").forEach(button=>{const active=button.dataset.section===sectionId;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");setSidebarOpen(false);document.body.classList.remove("model-sheet-open");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");}
 document.querySelectorAll("[data-section]").forEach(button=>button.addEventListener("click",()=>activateSection(button.dataset.section)));
@@ -15,12 +15,18 @@ document.querySelector("#sidebar-backdrop")?.addEventListener("click",()=>setSid
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){document.body.classList.remove("model-sheet-open");setSidebarOpen(false);document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");}});
 window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 850px)").matches)setSidebarOpen(false);});
 function showMessage(text,type="error"){message.textContent=text;message.className="message "+type;}
+function resetChatComposer(){const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat");if(input)input.readOnly=false;if(button)button.disabled=false;}
 function setBusy(busy){submit.disabled=busy;submitLabel.textContent=busy?"Please wait…":mode==="login"?"Sign in securely":"Create my account";}
 function setMode(next){mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
-function showWorkspace(user){document.body.classList.add("workspace-active","aether-chat-active");authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();window.dispatchEvent(new CustomEvent("aether:workspace-ready"));loadWorkspace();}
+function showWorkspace(user){
+ document.body.classList.add("workspace-active","aether-chat-active");authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");
+ document.body.dataset.accountId=user.id||"";document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();
+ conversationListRequest++;newConversation();window.dispatchEvent(new CustomEvent("aether:workspace-ready",{detail:{user}}));void loadWorkspace();
+}
 function showAuth(reason=""){
  document.body.classList.remove("workspace-active","model-sheet-open","sidebar-is-open","aether-chat-active");
- setSidebarOpen(false);accessToken=null;currentConversation=null;
+ setSidebarOpen(false);accessToken=null;currentConversation=null;historyRequest++;chatRequest++;conversationListRequest++;resetChatComposer();
+ window.dispatchEvent(new CustomEvent("aether:workspace-hidden"));
  workspaceView.classList.add("hidden");authView.classList.remove("hidden");logoutButton.classList.add("hidden");
  document.querySelector("#chat-status")?.replaceChildren();
  setMode("login");showMessage(reason);
@@ -49,10 +55,40 @@ window.aetherApi=api;
 async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch(error){const reason=/invalid or expired|expired.*sign in/i.test(error?.message||"")?"Your session expired. Please sign in again.":"";showAuth(reason);}}
 function status(text,error=false){const el=document.querySelector("#chat-status");el.textContent=text;el.classList.toggle("error",error);}
 function setCoreSetupVisible(visible){const button=document.querySelector("#chat-setup-link");if(button)button.hidden=!visible;}
-function appendMessage(role,content,meta="",sources=[]){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";let displayContent=content,resolvedSources=sources;if(role==="assistant"){const parts=content.split(/\nSources\n/);if(parts.length>1){displayContent=parts.shift();if(!resolvedSources.length)resolvedSources=parts.join("\n").split("\n").map(line=>{const match=line.match(/^\[S\d+\]\s+(.+?)\s+—\s+(https:\/\/\S+)$/);return match?{title:match[1],url:match[2],provider:"source"}:null;}).filter(Boolean);}}const body=document.createElement("p");body.textContent=displayContent;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}if(role==="assistant"&&resolvedSources.length){const section=document.createElement("section");section.className="chat-sources";const heading=document.createElement("strong");heading.textContent="Research sources";section.append(heading);for(const source of resolvedSources){try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title+" · "+(source.provider||"source")+(source.publishedAt?" · "+source.publishedAt:"");section.append(link);}catch{}}if(section.childElementCount>1)item.append(section);}root.append(item);root.scrollTop=root.scrollHeight;return item;}
+function appendMessage(role,content,meta="",sources=[]){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";let displayContent=content,resolvedSources=Array.isArray(sources)?sources:[];if(role==="assistant"){const parts=content.split(/\nSources\n/);if(parts.length>1){displayContent=parts.shift();if(!resolvedSources.length)resolvedSources=parts.join("\n").split("\n").map(line=>{const match=line.match(/^\[S\d+\]\s+(.+?)\s+—\s+(https:\/\/\S+)$/);return match?{title:match[1],url:match[2],provider:"source"}:null;}).filter(Boolean);}}const body=document.createElement("p");body.textContent=displayContent;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}if(role==="assistant"&&resolvedSources.length){const section=document.createElement("section");section.className="chat-sources";const heading=document.createElement("strong");heading.textContent="Research sources";section.append(heading);for(const source of resolvedSources){if(!source||typeof source.url!=="string")continue;try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title+" · "+(source.provider||"source")+(source.publishedAt?" · "+source.publishedAt:"");section.append(link);}catch{}}if(section.childElementCount>1)item.append(section);}root.append(item);root.scrollTop=root.scrollHeight;return item;}
 let providerDefaults={};
 async function loadProviders(){const data=await api("/api/providers"),root=document.querySelector("#provider-list"),selector=document.querySelector("#provider-select");root.replaceChildren();providerDefaults={};for(const p of data.providers){providerDefaults[p.id]=p.defaultModel;const option=selector.querySelector('option[value="'+p.id+'"]');if(option)option.disabled=!p.connected;const row=document.createElement("div");row.className="provider-row";const info=document.createElement("span"),name=document.createElement("strong"),state=document.createElement("small");name.textContent=p.label;state.textContent=p.isNative?(p.connected?"Model catalog reachable · server-managed":p.setupRequired?"Free local setup required · Ollama/vLLM":p.configured?"Model configured · host unreachable":"Independent model not configured"):p.connected?"Connected · permission active":p.hasKey?"Saved key · permission needed":"Not connected";info.append(name,state);row.append(info);if(p.hasKey){const remove=document.createElement("button");remove.type="button";remove.className="text-button";remove.textContent=p.connected?"Disconnect & revoke":"Remove saved key";remove.addEventListener("click",async()=>{try{await api("/api/providers/"+p.id,{method:"DELETE"});await loadProviders();}catch(e){document.querySelector("#provider-status").textContent=e.message;}});row.append(remove);}root.append(row);}if(selector.value!=="auto"&&selector.selectedOptions[0]?.disabled)selector.value="auto";if(selector.value!=="auto")loadModelCatalog(selector.value);}
-async function loadConversations(){const data=await api("/api/conversations"),root=document.querySelector("#conversation-list");root.replaceChildren();if(!data.conversations.length){root.textContent="No conversations yet.";return;}for(const c of data.conversations){const row=document.createElement("div");row.className="conversation-row";const open=document.createElement("button");open.type="button";open.className="conversation-open";open.textContent=c.title;open.addEventListener("click",()=>openConversation(c.id));const del=document.createElement("button");del.type="button";del.className="text-button";del.textContent="×";del.addEventListener("click",async()=>{try{await api("/api/conversations/"+c.id,{method:"DELETE"});if(currentConversation===c.id)newConversation();await loadConversations();}catch(e){status(e.message,true);}});row.append(open,del);root.append(row);}}
+async function loadConversations(){
+ const request=++conversationListRequest,data=await api("/api/conversations"),root=document.querySelector("#conversation-list");
+ if(request!==conversationListRequest)return;
+ if(!Array.isArray(data?.conversations))throw new Error("The conversation list returned an invalid response. Please try again.");
+ const conversations=data.conversations.filter(c=>c&&typeof c.id==="string"&&typeof c.title==="string");
+ root.replaceChildren();
+ if(!conversations.length){root.textContent="No conversations yet.";return;}
+ for(const c of conversations){
+  const row=document.createElement("div"),open=document.createElement("button"),actions=document.createElement("div");
+  row.className="conversation-row";open.type="button";open.className="conversation-open";open.textContent=c.title;open.addEventListener("click",()=>openConversation(c.id));
+  actions.className="conversation-actions";
+  const rename=document.createElement("button"),exportButton=document.createElement("button"),del=document.createElement("button");
+  rename.type="button";rename.className="text-button conversation-rename";rename.dataset.conversationId=c.id;rename.dataset.title=c.title;rename.textContent="Rename";rename.setAttribute("aria-label","Rename conversation "+c.title);
+  exportButton.type="button";exportButton.className="text-button conversation-export";exportButton.dataset.conversationId=c.id;exportButton.textContent="Export";exportButton.setAttribute("aria-label","Export conversation "+c.title);
+  del.type="button";del.className="text-button conversation-delete";del.textContent="×";del.setAttribute("aria-label","Delete conversation "+c.title);del.addEventListener("click",async()=>{try{await api("/api/conversations/"+c.id,{method:"DELETE"});if(currentConversation===c.id)newConversation();await loadConversations();}catch(e){status(e.message,true);}});
+  actions.append(rename,exportButton,del);row.append(open,actions);root.append(row);
+ }
+}
+window.aetherRefreshConversations=loadConversations;
+window.aetherChatState=()=>({conversationId:currentConversation,provider:document.querySelector("#provider-select")?.value||"auto",model:document.querySelector("#model-id")?.value.trim()||undefined,mode:document.querySelector("#work-mode")?.value||"unified"});
+window.aetherRestoreChatState=(state,loadHistory=true)=>{
+ if(!state)return Promise.resolve(false);
+ const providerSelect=document.querySelector("#provider-select"),modelInput=document.querySelector("#model-id"),modeSelect=document.querySelector("#work-mode");
+ if(providerSelect&&state.provider&&[...providerSelect.options].some(option=>option.value===state.provider))providerSelect.value=state.provider;
+ if(modelInput)modelInput.value=state.model||"";
+ if(modeSelect&&state.mode&&[...modeSelect.options].some(option=>option.value===state.mode))modeSelect.value=state.mode;
+ chatRequest++;resetChatComposer();historyRequest++;currentConversation=state.conversationId||null;
+ const root=document.querySelector("#chat-messages");root.replaceChildren();root.innerHTML=loadHistory&&currentConversation?'<div class="empty-chat">Loading your saved draft context…</div>':'<div class="empty-chat">Start a new conversation with AETHER.</div>';
+ if(!loadHistory||!currentConversation)return Promise.resolve(true);
+ return openConversation(currentConversation);
+};
 async function loadUsage(){const u=await api("/api/usage");document.querySelector("#usage-label").textContent=u.unlimited?"Unlimited daily messages":"Usage information unavailable";}
 async function loadCeo(){
  try{
@@ -64,13 +100,69 @@ async function loadCeo(){
  }catch(e){status(e.message,true);}
 }
 async function loadWorkspace(){try{await Promise.all([loadProviders(),loadConversations(),loadUsage(),loadJarvis(),loadCeo(),loadResearchProviderStatus()]);}catch(e){status(e.message,true);}}
-async function openConversation(id){try{const data=await api("/api/conversations/"+id);currentConversation=id;const root=document.querySelector("#chat-messages");root.replaceChildren();for(const m of data.messages)appendMessage(m.role,m.content,m.provider?m.provider+" · "+m.model:"");}catch(e){status(e.message,true);}}
-function newConversation(){currentConversation=null;setCoreSetupVisible(false);const root=document.querySelector("#chat-messages");root.innerHTML='<div class="empty-chat">Start a new conversation with AETHER.</div>';status("");}
+async function openConversation(id){
+ chatRequest++;resetChatComposer();currentConversation=id;
+ const request=++historyRequest,root=document.querySelector("#chat-messages");root.replaceChildren();root.innerHTML='<div class="empty-chat">Loading conversation…</div>';
+ try{
+  const data=await api("/api/conversations/"+encodeURIComponent(id));
+  if(request!==historyRequest)return false;
+  if(!data?.conversation||!Array.isArray(data.messages))throw new Error("The conversation history returned an invalid response. Please try again.");
+  const messages=data.messages.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string");
+  currentConversation=id;root.replaceChildren();
+  if(!messages.length)root.innerHTML='<div class="empty-chat">This conversation has no displayable messages.</div>';
+  for(const m of messages)appendMessage(m.role,m.content,m.provider?m.provider+" · "+m.model:"");
+  return true;
+ }catch(e){if(request===historyRequest){currentConversation=null;status(e.message,true);}return false;}
+}
+window.aetherOpenConversation=openConversation;
+function newConversation(){chatRequest++;historyRequest++;currentConversation=null;resetChatComposer();setCoreSetupVisible(false);const input=document.querySelector("#chat-input");if(input){input.value="";input.style.height="auto";}const root=document.querySelector("#chat-messages");root.innerHTML='<div class="empty-chat">Start a new conversation with AETHER.</div>';status("");}
 document.querySelector("#login-tab").addEventListener("click",()=>setMode("login"));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register"));
 form.addEventListener("submit",async event=>{event.preventDefault();showMessage("");setBusy(true);const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};try{const data=await api(mode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});accessToken=data.accessToken;showWorkspace(data.user);form.reset();}catch(error){showMessage(error.message);setBusy(false);}});
 logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
 document.querySelector("#provider-form").addEventListener("submit",async event=>{event.preventDefault();const button=event.submitter,statusEl=document.querySelector("#provider-status"),apiKey=document.querySelector("#provider-key").value,consent=document.querySelector("#provider-consent").checked;if(!consent){statusEl.textContent="Please review the disclosure and approve this provider connection.";return;}button.disabled=true;statusEl.textContent="Verifying key and recording your permission…";try{await api("/api/providers",{method:"POST",body:JSON.stringify({provider:document.querySelector("#connect-provider").value,apiKey,consent:true})});document.querySelector("#provider-key").value="";document.querySelector("#provider-consent").checked=false;statusEl.textContent="Provider connected. Your permission is recorded and can be revoked at any time.";await loadProviders();}catch(e){statusEl.textContent=e.message;}finally{button.disabled=false;}});
-document.querySelector("#chat-form").addEventListener("submit",async event=>{event.preventDefault();const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat"),messageText=input.value.trim();if(!messageText)return;const provider=document.querySelector("#provider-select").value,model=document.querySelector("#model-id").value.trim()||undefined,mode=document.querySelector("#work-mode").value;const pendingMessage=appendMessage("user",messageText);input.value="";resizeComposer();button.disabled=true;status(mode==="deep"?"AETHER is drafting and checking your work…":"AETHER is thinking…");setCoreSetupVisible(false);try{const data=await api("/api/chat",{method:"POST",body:JSON.stringify({message:messageText,conversationId:currentConversation,provider,model,mode})});currentConversation=data.conversationId;appendMessage("assistant",data.reply,data.provider+" · "+data.model+(data.capability?.label?" · "+data.capability.label:"")+(data.research?.providersUsed?.length?" · Web research: "+data.research.providersUsed.join(", "):"")+(data.research?.invalidCitationCount?" · "+data.research.invalidCitationCount+" unsupported citation label(s) flagged":"")+(data.liveData?.sources?.length?" · Live data: "+[...new Set(data.liveData.sources.map(source=>source.provider))].join(", "):""),data.research?.results||[]);status(data.research?.error?data.research.error:(mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received."),mode==="deep"&&!data.qualityPass);await Promise.all([loadConversations(),loadUsage()]);}catch(e){pendingMessage.remove();if(!input.value){input.value=messageText;resizeComposer();}const coreSetup=e.code==="AETHER_CORE_NOT_CONFIGURED"||e.code==="AETHER_CORE_UNREACHABLE";setCoreSetupVisible(coreSetup);status(e.message+(coreSetup?" Open the free local setup panel below.":""),true);}finally{button.disabled=false;input.focus();}});
+document.querySelector("#chat-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat"),messageText=input.value.trim();
+ if(!messageText)return;
+ const requestNumber=++chatRequest;historyRequest++;
+ const requestState={conversationId:currentConversation,provider:document.querySelector("#provider-select").value,model:document.querySelector("#model-id").value.trim()||undefined,mode:document.querySelector("#work-mode").value};
+ const submittedEvent=new CustomEvent("aether:chat-submitted",{detail:{...requestState,message:messageText}});
+ window.dispatchEvent(submittedEvent);const draftId=submittedEvent.detail.draftId;
+ const pendingMessage=appendMessage("user",messageText);
+ input.value="";input.readOnly=true;resizeComposer();button.disabled=true;
+ status(requestState.mode==="deep"?"AETHER is drafting and checking your work…":"AETHER is thinking…");setCoreSetupVisible(false);
+ try{
+  let data;
+  try{
+   data=await api("/api/chat",{method:"POST",body:JSON.stringify({message:messageText,conversationId:requestState.conversationId,provider:requestState.provider,model:requestState.model,mode:requestState.mode})});
+   if(!data||typeof data.conversationId!=="string"||typeof data.reply!=="string")throw new Error("AETHER returned an unreadable response. Please retry your saved message.");
+  }catch(e){
+   const isCurrent=requestNumber===chatRequest;
+   if(isCurrent){pendingMessage.remove();if(!input.value){input.value=messageText;resizeComposer();}}
+   const coreSetup=e.code==="AETHER_CORE_NOT_CONFIGURED"||e.code==="AETHER_CORE_UNREACHABLE";
+   if(isCurrent)setCoreSetupVisible(coreSetup);
+   const failureEvent=new CustomEvent("aether:chat-failed",{detail:{...requestState,message:messageText,draftId}});
+   window.dispatchEvent(failureEvent);
+   if(isCurrent&&!failureEvent.detail.stale){
+    const draftNote=failureEvent.detail.draftId?(failureEvent.detail.persistent?" Draft saved in this browser; use Retry saved message.":" Draft retained for this tab; browser storage could not save it."):"";
+    status(e.message+draftNote+(coreSetup?" Open the free local setup panel below.":""),true);
+   }
+   return;
+  }
+  const isCurrent=requestNumber===chatRequest;
+  if(isCurrent)currentConversation=data.conversationId;
+  // Generation succeeded, so clear the retry draft before doing display work.
+  window.dispatchEvent(new CustomEvent("aether:chat-succeeded",{detail:{draftId,conversationId:data.conversationId}}));
+  if(isCurrent){
+   const researchResults=Array.isArray(data.research?.results)?data.research.results:[],liveSources=Array.isArray(data.liveData?.sources)?data.liveData.sources:[],providersUsed=Array.isArray(data.research?.providersUsed)?data.research.providersUsed:[];
+   try{
+    appendMessage("assistant",data.reply,(data.provider||"AETHER")+" · "+(data.model||"model")+(data.capability?.label?" · "+data.capability.label:"")+(providersUsed.length?" · Web research: "+providersUsed.join(", "):"")+(data.research?.invalidCitationCount?" · "+data.research.invalidCitationCount+" unsupported citation label(s) flagged":"")+(liveSources.length?" · Live data: "+[...new Set(liveSources.map(source=>source?.provider).filter(Boolean))].join(", "):""),researchResults);
+    status(data.research?.error?data.research.error:(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received."),requestState.mode==="deep"&&!data.qualityPass);
+   }catch{status("The response was saved, but it could not be displayed. Open the conversation to reload it.",true);}
+   void Promise.all([loadConversations(),loadUsage()]).catch(()=>{});
+  }
+ }finally{if(requestNumber===chatRequest){resetChatComposer();input.focus();}}
+});
 document.querySelector("#gateway-search-form")?.addEventListener("submit",async event=>{event.preventDefault();const query=document.querySelector("#gateway-search-query").value.trim(),button=event.submitter,statusEl=document.querySelector("#gateway-search-status"),root=document.querySelector("#gateway-search-results");if(!query)return;button.disabled=true;root.replaceChildren();statusEl.classList.remove("error");statusEl.textContent="Searching configured providers…";try{const data=await api("/api/research/search",{method:"POST",body:JSON.stringify({query,count:8})});statusEl.textContent="Found "+data.results.length+" unique sources · "+data.providersUsed.join(", ")+(data.failures.length?" · Some providers unavailable":"");for(const source of data.results){const row=document.createElement("article");row.className="research-result";const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title;const snippet=document.createElement("p");snippet.textContent=source.snippet;const meta=document.createElement("small");meta.textContent=source.provider+" · "+(source.publishedAt||"Publication date unavailable")+" · Retrieved "+new Date(source.retrievedAt).toLocaleString();row.append(link,snippet,meta);root.append(row);}if(!data.results.length)statusEl.textContent="No usable sources returned. "+(data.failures.map(x=>x.provider+": "+x.message).join("; ")||"Try another query.");}catch(error){statusEl.textContent=error.message;statusEl.classList.add("error");}finally{button.disabled=false;}});
 async function loadResearchProviderStatus(){const el=document.querySelector("#gateway-search-status");if(!el)return;try{const data=await api("/api/research/status"),free=data.providers.filter(x=>x.configured&&!x.requiresKey).map(x=>x.id),paid=data.providers.filter(x=>x.requiresKey&&x.configured).map(x=>x.id);el.textContent="Free research ready: "+(free.join(", ")||"none")+(paid.length?" · Optional API-key adapters: "+paid.join(", "):" · No paid search key required for these sources");}catch(error){el.textContent="Research provider status unavailable: "+error.message;}}
 

@@ -4,6 +4,7 @@ import {buildAetherOrchestrationMessage} from "./orchestrator.js";
 import {searchResearch,researchProviderStatus,shouldSearchResearch,validateResearchCitations} from "./research.js";
 import {buildVaultContext,validateVaultCitations,extractVaultCitationIndices} from "./knowledge-utils.js";
 import {retrieveLiveChatData} from "./live-data.js";
+import {normalizeConversationTitle} from "./conversation-utils.js";
 
 const MAX_HISTORY=20;
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -123,5 +124,13 @@ export async function chat(req,res){
 }
 export async function listConversations(req,res){const q=await pool.query("SELECT id,title,created_at,updated_at FROM conversations WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 50",[req.user.id]);res.json({conversations:q.rows});}
 export async function getConversation(req,res){if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid conversation ID."});const q=await pool.query("SELECT id,title,created_at FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});const messages=await pool.query("SELECT id,role,content,provider,model,created_at FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at",[req.params.id]);res.json({conversation:q.rows[0],messages:messages.rows});}
+export async function renameConversation(req,res){
+ if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid conversation ID."});
+ const title=normalizeConversationTitle(req.body?.title);
+ if(!title)return res.status(400).json({error:"Conversation title must contain 1–80 characters without control characters."});
+ const q=await pool.query("UPDATE conversations SET title=$1 WHERE id=$2 AND user_id=$3 RETURNING id,title,created_at,updated_at",[title,req.params.id,req.user.id]);
+ if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});
+ res.json({conversation:q.rows[0]});
+}
 export async function deleteConversation(req,res){if(!UUID_RE.test(req.params.id))return res.status(400).json({error:"Invalid conversation ID."});const q=await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(404).json({error:"Conversation not found."});res.status(204).end();}
 export async function usage(req,res){res.json({used:0,dailyLimit:null,remaining:null,unlimited:true});}
