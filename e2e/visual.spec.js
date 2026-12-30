@@ -142,7 +142,9 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await page.setViewportSize(viewports.desktop);
   await mockAetherApi(page, {withConversation: false});
   let failChat = true;
+  const idempotencyKeys = [];
   await page.route("**/api/chat", async route => {
+    idempotencyKeys.push(route.request().headers()["idempotency-key"]);
     if (failChat) {
       await route.fulfill({
         status: 503,
@@ -176,6 +178,9 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await page.locator("#retry-chat").click();
   await expect(page.locator("#chat-messages .chat-message.assistant").last()).toContainText("The retried browser response is ready.");
   await expect(page.locator("#chat-status")).toHaveText("Response received.");
+  expect(idempotencyKeys).toHaveLength(2);
+  expect(idempotencyKeys[0]).toBeTruthy();
+  expect(idempotencyKeys[1]).toBe(idempotencyKeys[0]);
   await expect(page.locator("#retry-chat")).toBeHidden();
   await expect(page.locator("#chat-input")).toBeEnabled();
   await expect(page.locator("#chat-input")).toHaveValue("");

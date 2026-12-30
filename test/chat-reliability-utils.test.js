@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeDraft,conversationMarkdown} from "../public/chat-reliability-utils.js";
+import {normalizeDraft,sameDraftRequest,conversationMarkdown} from "../public/chat-reliability-utils.js";
 
 const conversationId="123e4567-e89b-42d3-a456-426614174000";
 
@@ -41,6 +41,14 @@ test("does not persist credentials or unrelated draft fields",()=>{
  assert.equal(draft.password,undefined);
  assert.equal(draft.sessionCookie,undefined);
  assert.deepEqual(Object.keys(draft).sort(),["conversationId","failed","id","message","mode","provider","savedAt"]);
+});
+
+test("reuses idempotency only for identical failed request context",()=>{
+ const draft=normalizeDraft({id:"draft-test",message:"Hello",provider:"aether",model:"local",idempotencyKey:"retry-key-123",failed:true});
+ assert.equal(draft.idempotencyKey,"retry-key-123");
+ assert.equal(sameDraftRequest(draft,{message:"Hello",provider:"aether",model:"local",mode:"unified"}),true);
+ assert.equal(sameDraftRequest(draft,{message:"Changed",provider:"aether",model:"local",mode:"unified"}),false);
+ assert.equal(sameDraftRequest(draft,{message:"Hello",provider:"auto",model:undefined,mode:"unified"}),false);
 });
 
 test("exports valid conversation messages as Markdown",()=>{

@@ -31,9 +31,18 @@ test("chat passes Cloudflare model IDs beyond request validation",async t=>{
  t.mock.method(console,"error",()=>{});
  t.mock.method(pool,"query",async sql=>{
   if(sql.startsWith("INSERT INTO conversations"))return {rows:[{id:"123e4567-e89b-42d3-a456-426614174000"}],rowCount:1};
+  if(sql.startsWith("INSERT INTO chat_request_receipts"))return {rows:[{user_id:"test-user"}],rowCount:1};
   if(sql.startsWith("SELECT enabled FROM knowledge_preferences"))return {rows:[{enabled:false}],rowCount:1};
   return {rows:[],rowCount:0};
  });
+ t.mock.method(pool,"connect",async()=>({
+  async query(sql){
+   if(sql.includes("count(*)::int AS requests"))return {rows:[{requests:0,estimated_cost_usd:"0"}],rowCount:1};
+   if(sql.startsWith("INSERT INTO usage_events"))return {rows:[{id:"123e4567-e89b-42d3-a456-426614174001",created_at:new Date()}],rowCount:1};
+   return {rows:[],rowCount:0};
+  },
+  release(){}
+ }));
  const res=mockResponse();
  await chat(request("@cf/google/gemma-4-26b-a4b-it"),res);
  assert.equal(res.statusCode,409);

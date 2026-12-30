@@ -1,4 +1,4 @@
-import {createDraftId,normalizeDraft,conversationMarkdown} from "./chat-reliability-utils.js";
+import {createDraftId,normalizeDraft,sameDraftRequest,conversationMarkdown} from "./chat-reliability-utils.js";
 
 const chatForm=document.querySelector("#chat-form");
 const chatInput=document.querySelector("#chat-input");
@@ -72,8 +72,14 @@ function resizeInput(){
  chatInput.style.height="auto";chatInput.style.height=Math.min(chatInput.scrollHeight,140)+"px";
 }
 function saveSubmittedDraft(detail){
+ const previous=readDraft();
+ const request={message:detail.message,conversationId:detail.conversationId??null,provider:detail.provider||"auto",model:detail.model,mode:detail.mode||"unified"};
+ // A failed draft with identical context is a retry of the same operation.
+ // Changed text or routing deliberately receives a fresh idempotency key.
+ const reusable=previous?.failed&&sameDraftRequest(previous,request);
+ const id=reusable?previous.id:createDraftId();
  const draft=normalizeDraft({
-  id:createDraftId(),message:detail.message,
+  id,idempotencyKey:reusable?(previous.idempotencyKey||previous.id):id,message:detail.message,
   conversationId:detail.conversationId??null,provider:detail.provider||"auto",
   model:detail.model,mode:detail.mode||"unified",failed:false
  });
@@ -100,7 +106,7 @@ window.addEventListener("aether:chat-submitted",event=>{
  const saved=saveSubmittedDraft(event.detail||{});
  if(saved){
   clearedDraftIds.delete(saved.draft.id);
-  event.detail.draftId=saved.draft.id;event.detail.persistent=saved.persistent;
+  event.detail.draftId=saved.draft.id;event.detail.idempotencyKey=saved.draft.idempotencyKey;event.detail.persistent=saved.persistent;
  }
  setRetryVisible(false);
 });
@@ -112,6 +118,7 @@ window.addEventListener("aether:chat-failed",event=>{
  if(detail.draftId&&previous&&previous.id!==detail.draftId){detail.stale=true;return;}
  const draft=normalizeDraft({
   id:detail.draftId||previous?.id||createDraftId(),
+  idempotencyKey:detail.idempotencyKey||previous?.idempotencyKey||detail.draftId,
   message:typeof detail.message==="string"?detail.message:chatInput?.value||"",
   conversationId:detail.conversationId??previous?.conversationId??null,
   provider:detail.provider||previous?.provider||"auto",
@@ -151,7 +158,9 @@ retryButton?.addEventListener("click",async()=>{
   const restored=await window.aetherRestoreChatState?.({conversationId:draft.conversationId,provider:draft.provider,model:draft.model,mode:draft.mode},true);
   if(restored===false){setStatus("The saved conversation could not be loaded. Your draft is still available; try again or start a new chat.",true);setRetryVisible(true);return;}
   if(chatForm)chatForm.dataset.draftId=draft.id;
-  writeDraft({...draft,failed:false});setRetryVisible(false);
+  // Keep the failed marker until the retry succeeds so the submitted-draft
+  // handler can reuse this draft's idempotency key.
+  writeDraft({...draft,failed:true,idempotencyKey:draft.idempotencyKey||draft.id});setRetryVisible(false);
   chatForm?.requestSubmit();
  }catch(error){setStatus(error.message||"The saved draft could not be restored.",true);setRetryVisible(true);}
  finally{retryButton.disabled=false;}
