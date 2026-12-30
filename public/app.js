@@ -102,7 +102,7 @@ async function loadUsage(){
  const u=await api("/api/usage"),used=Number(u.used||0),inFlight=Number(u.inFlight||0),dailyLimit=u.dailyLimit??null;
  const requestText=dailyLimit===null?`${used} completed today · no request cap`:`${used} / ${dailyLimit} requests today`;
  const costText=u.costLimitUsd!==null&&u.costLimitUsd!==undefined?` · est. $${Number(u.estimatedCostUsd||0).toFixed(4)} / $${Number(u.costLimitUsd).toFixed(2)}`:` · est. $${Number(u.estimatedCostUsd||0).toFixed(4)}`;
- document.querySelector("#usage-label").textContent=requestText+costText+(inFlight?` · ${inFlight} in flight`:"");
+ document.querySelector("#usage-label").textContent=requestText+costText+(inFlight?` · ${inFlight} in flight`:"")+(u.softLimitReached?" · soft budget threshold reached":"");
  const budgetForm=document.querySelector("#budget-form");
  if(budgetForm&&!budgetForm.contains(document.activeElement)){
   budgetForm.elements.dailyRequestLimit.value=u.dailyLimit??"";
@@ -254,7 +254,9 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
    const researchResults=Array.isArray(data.research?.results)?data.research.results:[],liveSources=Array.isArray(data.liveData?.sources)?data.liveData.sources:[],providersUsed=Array.isArray(data.research?.providersUsed)?data.research.providersUsed:[];
    try{
     appendMessage("assistant",data.reply,(data.provider||"AETHER")+" · "+(data.model||"model")+(data.capability?.label?" · "+data.capability.label:"")+(providersUsed.length?" · Web research: "+providersUsed.join(", "):"")+(data.research?.invalidCitationCount?" · "+data.research.invalidCitationCount+" unsupported citation label(s) flagged":"")+(liveSources.length?" · Live data: "+[...new Set(liveSources.map(source=>source?.provider).filter(Boolean))].join(", "):""),researchResults);
-    status(data.research?.error?data.research.error:(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received."),requestState.mode==="deep"&&!data.qualityPass);
+    const budgetWarning=data.usage?.softLimitReached?" · Soft daily budget threshold reached.":"";
+    const statusText=data.research?.error||(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received.");
+    status(statusText+budgetWarning,requestState.mode==="deep"&&!data.qualityPass);
    }catch{status("The response was saved, but it could not be displayed. Open the conversation to reload it.",true);}
   }
   // A background reply can create a conversation even after the user changes

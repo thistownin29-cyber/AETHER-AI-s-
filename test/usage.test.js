@@ -24,12 +24,20 @@ test("usage snapshots separate completed work from in-flight reservations",async
  assert.equal(snapshot.estimatedCostUsd,0.25);assert.equal(snapshot.reservedCostUsd,0.1);assert.equal(snapshot.averageLatencyMs,125);
 });
 
+test("usage snapshots expose soft budget threshold warnings",async()=>{
+ const db={query:async sql=>sql.includes("usage_budgets")?{rows:[{daily_request_limit:10,daily_cost_limit_usd:null,hard_limit:false,soft_limit_percent:50}],rowCount:1}:{rows:[{requests:6,in_flight:0}],rowCount:1}};
+ const snapshot=await getUsageSnapshot("user-1",db);
+ assert.equal(snapshot.hardLimit,false);assert.equal(snapshot.softLimitReached,true);
+});
+
 test("completion records actual tokens and the selected provider cost",async()=>{
- let update;
- const reservation={id:"usage-1",userId:"user-1",provider:"openai",model:"test-model",inputTokens:100,outputAllowanceTokens:50,rates:{inputPerMillion:2,outputPerMillion:5}};
- const db={query:async(sql,params)=>{update=params;return {rows:[{}],rowCount:1};}};
- await completeUsage(reservation,{outputText:"answer",inputTokens:1_000_000,outputTokens:2_000_000,provider:"openai",model:"test-model",latencyMs:25},db);
- assert.equal(update[3],1_000_000);assert.equal(update[4],2_000_000);assert.equal(update[5],2_000_000);assert.equal(update[6],12);assert.equal(update[7],25);
+ for(const rates of [{inputPerMillion:2,outputPerMillion:5},{openai:{inputPerMillion:2,outputPerMillion:5}}]){
+  let update;
+  const reservation={id:"usage-1",userId:"user-1",provider:"openai",model:"test-model",inputTokens:100,outputAllowanceTokens:50,rates};
+  const db={query:async(sql,params)=>{update=params;return {rows:[{}],rowCount:1};}};
+  await completeUsage(reservation,{outputText:"answer",inputTokens:1_000_000,outputTokens:2_000_000,provider:"openai",model:"test-model",latencyMs:25},db);
+  assert.equal(update[3],1_000_000);assert.equal(update[4],2_000_000);assert.equal(update[5],2_000_000);assert.equal(update[6],12);assert.equal(update[7],25);
+ }
 });
 
 test("hard request budgets reject before inserting a reservation",async t=>{

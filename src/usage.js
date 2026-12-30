@@ -142,12 +142,17 @@ export async function reserveUsage({userId,conversationId=null,provider,model,in
  finally{client.release();}
 }
 
+function ratesForCompletion(rates,provider){
+ if(rates&&typeof rates==="object"&&!Array.isArray(rates)&&("inputPerMillion" in rates||"outputPerMillion" in rates))return ratesForProvider({[provider]:rates},provider);
+ return ratesForProvider(rates,provider);
+}
+
 export async function completeUsage(reservation,{outputText,inputTokens,outputTokens:suppliedOutputTokens,provider,model,latencyMs,rates={}},db=pool){
  const hasOutput=outputText!==null&&outputText!==undefined;
  const actualInputTokens=inputTokens===null||inputTokens===undefined?reservation.inputTokens:Math.max(0,Math.floor(Number(inputTokens)||0));
  const actualOutputTokens=suppliedOutputTokens!==null&&suppliedOutputTokens!==undefined?Math.max(0,Math.floor(Number(suppliedOutputTokens)||0)):hasOutput?estimateTokens(outputText):0;
  const costOutputTokens=(suppliedOutputTokens===null||suppliedOutputTokens===undefined)&&!hasOutput?reservation.outputAllowanceTokens:actualOutputTokens;
- const providerRates=reservation.rates||ratesForProvider(rates,provider||reservation.provider);
+ const providerRates=ratesForCompletion(reservation.rates||rates,provider||reservation.provider);
  const cost=estimateTokenCost(actualInputTokens,costOutputTokens,providerRates||{});
  const latency=latencyMs===null||latencyMs===undefined?null:Number.isFinite(Number(latencyMs))?Math.max(0,Math.round(Number(latencyMs))):null;
  const result=await db.query(`UPDATE usage_events SET status='completed',provider=$2,model=$3,input_tokens=$4,output_tokens=$5,estimated_output_tokens=$6,estimated_cost_usd=$7,latency_ms=$8,completed_at=now()

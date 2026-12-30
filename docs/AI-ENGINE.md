@@ -59,7 +59,8 @@ This adapter makes AETHER's inference layer independent of a commercial AI API, 
 7. Keep Ollama's unauthenticated API private; never expose port 11434 directly to the public internet.
 8. Deploy AETHER over HTTPS, keep `APP_ORIGIN` exact, and configure trusted proxy hops correctly. Use Auto select for AETHER Core; external providers require explicit manual selection.
 ## Endpoints
-- `GET /api/providers` — list supported providers and connection state.\n- `GET /api/providers/models?provider=openrouter` — retrieve the connected account’s current model catalog.
+- `GET /api/providers` — list supported providers and connection state.
+- `GET /api/providers/models?provider=openrouter` — retrieve the connected account’s current model catalog.
 - `POST /api/providers` — connect one provider: `{"provider":"openai","apiKey":"..."}`.
 - `DELETE /api/providers/:provider` — remove a provider connection.
 - `POST /api/chat` — send a message: `{"message":"Hello","provider":"auto"}`. Auto uses only AETHER Core. Manual selection accepts `aether`, `openai`, `anthropic`, `gemini`, or `openrouter`; optional `model` overrides the provider default. Send an `Idempotency-Key` header to make retries durable; identical completed requests replay the saved response, while changed content or an active duplicate is rejected.
@@ -84,7 +85,9 @@ The default chat mode is Unified Intelligence. AETHER keeps one assistant identi
 
 - Engineering emphasizes repository/source-of-truth handling, security, backward compatibility, and honest test reporting.
 - Research emphasizes freshness, evidence, source citations when browsing is available, and no fabricated research.
-- Unified chat can retrieve explicit current US stock quotes when a user includes a ticker such as `$TSLA` and Finnhub is configured. It can retrieve requested NBA, NFL, MLB, NHL, EPL, and MLS odds or scores when The Odds API is configured. These calls are user-triggered, on-demand snapshots; no background polling, trades, or wagers are performed. If a provider is not configured or fails, the model is explicitly told not to invent live data. Sports odds default to the provider's US bookmaker data region; this is not the user's location or a claim that a bookmaker is locally available or lawful.\n- Sports analytics emphasizes supplied matchup/statistical data, sample sizes, current injury/lineup freshness, and no invented live odds or guaranteed outcomes.\n- Markets and probability emphasizes explicit assumptions, risk calculations, fees/slippage, uncertainty, and no fabricated quotes or backtest results.
+- Unified chat can retrieve explicit current US stock quotes when a user includes a ticker such as `$TSLA` and Finnhub is configured. It can retrieve requested NBA, NFL, MLB, NHL, EPL, and MLS odds or scores when The Odds API is configured. These calls are user-triggered, on-demand snapshots; no background polling, trades, or wagers are performed. If a provider is not configured or fails, the model is explicitly told not to invent live data. Sports odds default to the provider's US bookmaker data region; this is not the user's location or a claim that a bookmaker is locally available or lawful.
+- Sports analytics emphasizes supplied matchup/statistical data, sample sizes, current injury/lineup freshness, and no invented live odds or guaranteed outcomes.
+- Markets and probability emphasizes explicit assumptions, risk calculations, fees/slippage, uncertainty, and no fabricated quotes or backtest results.
 - Creative emphasizes audience, requested format, originality, and usable deliverables.
 - Execution planning emphasizes dependencies, measurable completion, risk, and explicit approval for external or irreversible actions.
 - Analysis emphasizes assumptions, calculations, comparisons, and uncertainty.
