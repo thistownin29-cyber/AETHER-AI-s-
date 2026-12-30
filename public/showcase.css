@@ -110,6 +110,10 @@
 .showcase-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(1240px,calc(100% - 64px));margin:0 auto;padding:24px 0 30px;border-top:1px solid var(--aether-design-line)!important;color:#71849a;font-size:10px}
 .showcase-footer a{color:#9db1c5;text-decoration:none}
 .showcase-footer a:hover{color:var(--aether-design-mint)}
+@media(max-width:1379px){
+ /* Keep the decorative orbit inside the shell on tablet and small desktops. */
+ .showcase-orbit{right:0}
+}
 @media(max-width:1000px){
  .showcase-hero{grid-template-columns:minmax(0,1fr) minmax(340px,.85fr);gap:42px}
  .showcase-hero h1{font-size:clamp(52px,6.5vw,70px)!important}
