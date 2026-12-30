@@ -5,6 +5,7 @@ const chatInput=document.querySelector("#chat-input");
 const retryButton=document.querySelector("#retry-chat");
 const conversationRoot=document.querySelector("#conversation-list");
 let volatileDraft=null;
+const clearedDraftIds=new Set();
 function draftKey(){
  const accountId=document.body.dataset.accountId?.trim();
  const email=((document.querySelector("#account-email")?.textContent||"guest").trim().toLowerCase())||"guest";
@@ -80,11 +81,17 @@ function restoreDraft(){
 // request context cannot depend on module listener registration order.
 window.addEventListener("aether:chat-submitted",event=>{
  const saved=saveSubmittedDraft(event.detail||{});
- if(saved){event.detail.draftId=saved.draft.id;event.detail.persistent=saved.persistent;}
+ if(saved){
+  clearedDraftIds.delete(saved.draft.id);
+  event.detail.draftId=saved.draft.id;event.detail.persistent=saved.persistent;
+ }
  setRetryVisible(false);
 });
 window.addEventListener("aether:chat-failed",event=>{
  const detail=event.detail||{},previous=readDraft();
+ // A response can succeed before a late failure event is delivered. Never
+ // recreate a cleared draft from that stale event.
+ if(detail.draftId&&clearedDraftIds.has(detail.draftId)){detail.stale=true;return;}
  if(detail.draftId&&previous&&previous.id!==detail.draftId){detail.stale=true;return;}
  const draft=normalizeDraft({
   id:detail.draftId||previous?.id||createDraftId(),
@@ -102,10 +109,12 @@ window.addEventListener("aether:chat-failed",event=>{
  setRetryVisible(true);
 });
 window.addEventListener("aether:chat-succeeded",event=>{
- const id=event.detail?.draftId,current=readDraft();
- // Never clear a newer draft if another request has already replaced it.
- if(id&&current&&current.id!==id)return;
- if(id)clearDraft(id);
+ const id=event.detail?.draftId;
+ if(id){
+  clearedDraftIds.add(id);
+  // clearDraft still protects a newer draft if another request replaced it.
+  clearDraft(id);
+ }
  if(!readDraft()){setRetryVisible(false);if(chatForm)delete chatForm.dataset.draftId;}
 });
 window.addEventListener("aether:workspace-hidden",()=>{

@@ -14,9 +14,10 @@ test("retains the submitted message and its request context",()=>{
  assert.equal(draft.failed,true);
 });
 
-test("rejects empty and oversized draft messages",()=>{
+test("rejects empty drafts but preserves oversized text for recovery",()=>{
  assert.equal(normalizeDraft({message:"   "}),null);
- assert.equal(normalizeDraft({message:"x".repeat(12001)}),null);
+ const oversized=normalizeDraft({message:"x".repeat(12001)});
+ assert.equal(oversized.message.length,12001);
  assert.equal(normalizeDraft({message:42}),null);
 });
 

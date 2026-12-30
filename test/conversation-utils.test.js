@@ -15,10 +15,15 @@ test("rejects titles over 80 characters",()=>{
  assert.equal(normalizeConversationTitle("x".repeat(81)),null);
 });
 
-test("rejects control characters in conversation titles",()=>{
+test("trims surrounding whitespace before validating control characters",()=>{
+ assert.equal(normalizeConversationTitle("bad\n"),"bad");
+ assert.equal(normalizeConversationTitle("bad\t"),"bad");
+ assert.equal(normalizeConversationTitle("  Launch plan\n"),"Launch plan");
+});
+
+test("rejects control characters inside conversation titles",()=>{
  assert.equal(normalizeConversationTitle("bad\ntitle"),null);
  assert.equal(normalizeConversationTitle("bad\u0000title"),null);
- assert.equal(normalizeConversationTitle("bad\n"),null);
  assert.equal(normalizeConversationTitle("bad\u0085title"),null);
  assert.equal(normalizeConversationTitle("bad\u2028title"),null);
 });

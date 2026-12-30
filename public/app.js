@@ -1,5 +1,5 @@
 const authView=document.querySelector("#auth-view"),workspaceView=document.querySelector("#workspace-view"),form=document.querySelector("#auth-form"),message=document.querySelector("#auth-message"),submit=document.querySelector("#submit"),submitLabel=document.querySelector("#submit-label"),password=document.querySelector("#password"),title=document.querySelector("#auth-title"),subtitle=document.querySelector("#auth-subtitle"),logoutButton=document.querySelector("#logout");
-let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0;
+let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0,historyLoad=null;
 function setSidebarOpen(open){const sidebar=document.querySelector("#chat-sidebar"),backdrop=document.querySelector("#sidebar-backdrop"),toggle=document.querySelector("#sidebar-toggle");if(!sidebar)return;const mobile=window.matchMedia("(max-width: 850px)").matches;isSidebarOpen=Boolean(open)&&mobile;const isOpen=isSidebarOpen;sidebar.classList.toggle("drawer-open",isOpen);backdrop?.classList.toggle("hidden",!isOpen);backdrop?.setAttribute("aria-hidden",String(!isOpen));backdrop?.setAttribute("tabindex",isOpen?"0":"-1");toggle?.setAttribute("aria-expanded",String(isOpen));toggle?.setAttribute("aria-label",isOpen?"Close navigation":"Open navigation");document.body.classList.toggle("sidebar-is-open",isOpen);if(isOpen)document.querySelector("#sidebar-close")?.focus({preventScroll:true});else if(mobile)toggle?.focus({preventScroll:true});}
 function activateSection(sectionId){const allowed=["dashboard-section","chat-section","agents-section","projects-section","coding-section","library-section","connections-section","jarvis-section","settings-section","trading-section","intelligence-section","tools-directory-section","sports-section","video-gallery-section","trends-section","owner-section"];if(!allowed.includes(sectionId))return;for(const id of allowed){const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==sectionId);}document.body.classList.toggle("aether-chat-active",sectionId==="chat-section");document.querySelectorAll("#chat-sidebar [data-section]").forEach(button=>{const active=button.dataset.section===sectionId;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");setSidebarOpen(false);document.body.classList.remove("model-sheet-open");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");}
 document.querySelectorAll("[data-section]").forEach(button=>button.addEventListener("click",()=>activateSection(button.dataset.section)));
@@ -100,19 +100,24 @@ async function loadCeo(){
  }catch(e){status(e.message,true);}
 }
 async function loadWorkspace(){try{await Promise.all([loadProviders(),loadConversations(),loadUsage(),loadJarvis(),loadCeo(),loadResearchProviderStatus()]);}catch(e){status(e.message,true);}}
-async function openConversation(id){
+function openConversation(id){
  chatRequest++;resetChatComposer();currentConversation=id;
  const request=++historyRequest,root=document.querySelector("#chat-messages");root.replaceChildren();root.innerHTML='<div class="empty-chat">Loading conversation…</div>';
- try{
-  const data=await api("/api/conversations/"+encodeURIComponent(id));
-  if(request!==historyRequest)return false;
-  if(!data?.conversation||!Array.isArray(data.messages))throw new Error("The conversation history returned an invalid response. Please try again.");
-  const messages=data.messages.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string");
-  currentConversation=id;root.replaceChildren();
-  if(!messages.length)root.innerHTML='<div class="empty-chat">This conversation has no displayable messages.</div>';
-  for(const m of messages)appendMessage(m.role,m.content,m.provider?m.provider+" · "+m.model:"");
-  return true;
- }catch(e){if(request===historyRequest){currentConversation=null;status(e.message,true);}return false;}
+ const promise=(async()=>{
+  try{
+   const data=await api("/api/conversations/"+encodeURIComponent(id));
+   if(request!==historyRequest)return false;
+   if(!data?.conversation||!Array.isArray(data.messages))throw new Error("The conversation history returned an invalid response. Please try again.");
+   const messages=data.messages.filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string");
+   currentConversation=id;root.replaceChildren();
+   if(!messages.length)root.innerHTML='<div class="empty-chat">This conversation has no displayable messages.</div>';
+   for(const m of messages)appendMessage(m.role,m.content,m.provider?m.provider+" · "+m.model:"");
+   return true;
+  }catch(e){if(request===historyRequest){currentConversation=null;status(e.message,true);}return false;}
+ })();
+ historyLoad={id,promise};
+ promise.then(()=>{if(historyLoad?.promise===promise)historyLoad=null;},()=>{if(historyLoad?.promise===promise)historyLoad=null;});
+ return promise;
 }
 window.aetherOpenConversation=openConversation;
 function newConversation(){chatRequest++;historyRequest++;currentConversation=null;resetChatComposer();setCoreSetupVisible(false);const input=document.querySelector("#chat-input");if(input){input.value="";input.style.height="auto";}const root=document.querySelector("#chat-messages");root.innerHTML='<div class="empty-chat">Start a new conversation with AETHER.</div>';status("");}
@@ -123,7 +128,26 @@ document.querySelector("#provider-form").addEventListener("submit",async event=>
 document.querySelector("#chat-form").addEventListener("submit",async event=>{
  event.preventDefault();
  const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat"),messageText=input.value.trim();
- if(!messageText)return;
+ if(!messageText||button.disabled)return;
+ const conversationAtSubmit=currentConversation,historyRequestAtSubmit=historyRequest;
+ const pendingHistory=historyLoad?.id===conversationAtSubmit?historyLoad.promise:null;
+ if(pendingHistory){
+  // Let the existing history render first, then append the new exchange. This
+  // avoids cancelling the load and hiding earlier messages.
+  input.readOnly=true;button.disabled=true;status("Loading conversation…");
+  const loaded=await pendingHistory.catch(()=>false);
+  if(historyRequest!==historyRequestAtSubmit){
+   resetChatComposer();
+   status("The conversation changed. Your message was not sent.",true);
+   return;
+  }
+  if(!loaded||currentConversation!==conversationAtSubmit){
+   if(!input.value)input.value=messageText;
+   resizeComposer();resetChatComposer();
+   status("The conversation could not be loaded. Your message is still in the composer.",true);
+   return;
+  }
+ }
  const requestNumber=++chatRequest;historyRequest++;
  const requestState={conversationId:currentConversation,provider:document.querySelector("#provider-select").value,model:document.querySelector("#model-id").value.trim()||undefined,mode:document.querySelector("#work-mode").value};
  const submittedEvent=new CustomEvent("aether:chat-submitted",{detail:{...requestState,message:messageText}});
@@ -159,8 +183,10 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
     appendMessage("assistant",data.reply,(data.provider||"AETHER")+" · "+(data.model||"model")+(data.capability?.label?" · "+data.capability.label:"")+(providersUsed.length?" · Web research: "+providersUsed.join(", "):"")+(data.research?.invalidCitationCount?" · "+data.research.invalidCitationCount+" unsupported citation label(s) flagged":"")+(liveSources.length?" · Live data: "+[...new Set(liveSources.map(source=>source?.provider).filter(Boolean))].join(", "):""),researchResults);
     status(data.research?.error?data.research.error:(requestState.mode==="deep"?(data.qualityPass?"Deep Work complete · reviewed.":"Answer ready · review pass unavailable."):"Response received."),requestState.mode==="deep"&&!data.qualityPass);
    }catch{status("The response was saved, but it could not be displayed. Open the conversation to reload it.",true);}
-   void Promise.all([loadConversations(),loadUsage()]).catch(()=>{});
   }
+  // A background reply can create a conversation even after the user changes
+  // views, so refresh the sidebar independently of the current chat request.
+  void Promise.all([loadConversations(),loadUsage()]).catch(()=>{});
  }finally{if(requestNumber===chatRequest){resetChatComposer();input.focus();}}
 });
 document.querySelector("#gateway-search-form")?.addEventListener("submit",async event=>{event.preventDefault();const query=document.querySelector("#gateway-search-query").value.trim(),button=event.submitter,statusEl=document.querySelector("#gateway-search-status"),root=document.querySelector("#gateway-search-results");if(!query)return;button.disabled=true;root.replaceChildren();statusEl.classList.remove("error");statusEl.textContent="Searching configured providers…";try{const data=await api("/api/research/search",{method:"POST",body:JSON.stringify({query,count:8})});statusEl.textContent="Found "+data.results.length+" unique sources · "+data.providersUsed.join(", ")+(data.failures.length?" · Some providers unavailable":"");for(const source of data.results){const row=document.createElement("article");row.className="research-result";const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title;const snippet=document.createElement("p");snippet.textContent=source.snippet;const meta=document.createElement("small");meta.textContent=source.provider+" · "+(source.publishedAt||"Publication date unavailable")+" · Retrieved "+new Date(source.retrievedAt).toLocaleString();row.append(link,snippet,meta);root.append(row);}if(!data.results.length)statusEl.textContent="No usable sources returned. "+(data.failures.map(x=>x.provider+": "+x.message).join("; ")||"Try another query.");}catch(error){statusEl.textContent=error.message;statusEl.classList.add("error");}finally{button.disabled=false;}});

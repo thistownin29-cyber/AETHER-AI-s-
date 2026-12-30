@@ -10,7 +10,9 @@ export function createDraftId(){
 export function normalizeDraft(value){
  if(!value||typeof value!=="object"||typeof value.message!=="string")return null;
  const message=value.message.trim();
- if(!message||message.length>12000)return null;
+ // Keep recovered text even when it exceeds the composer limit. The server
+ // still validates submissions; discarding here would silently lose the draft.
+ if(!message)return null;
  const conversationId=value.conversationId===null||value.conversationId===undefined||value.conversationId===""?null:(typeof value.conversationId==="string"&&UUID_RE.test(value.conversationId)?value.conversationId:null);
  const provider=PROVIDERS.has(value.provider)?value.provider:"auto";
  const mode=MODES.has(value.mode)?value.mode:"unified";

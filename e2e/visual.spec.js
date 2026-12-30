@@ -151,3 +151,125 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await expect(page.locator("#chat-input")).toBeEnabled();
   await expect(page.locator("#chat-input")).toHaveValue("");
 });
+
+test("sending during a history load preserves earlier messages", async ({page}) => {
+  await page.setViewportSize(viewports.desktop);
+  await mockAetherApi(page);
+  let releaseHistory;
+  let markHistoryRequested;
+  const historyRequested = new Promise(resolve => { markHistoryRequested = resolve; });
+  const historyGate = new Promise(resolve => { releaseHistory = resolve; });
+  await page.route("**/api/conversations/design-preview", async route => {
+    markHistoryRequested();
+    await historyGate;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversation: {id: previewConversation.id, title: previewConversation.title},
+        messages: previewConversation.messages
+      })
+    });
+  });
+  await page.route("**/api/chat", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversationId: previewConversation.id,
+        reply: "Response after loading",
+        provider: "AETHER",
+        model: "preview"
+      })
+    });
+  });
+  await page.goto("/");
+  await page.locator("#workspace-view").waitFor({state: "visible"});
+  const conversation = page.locator(".conversation-open").first();
+  await conversation.waitFor({state: "attached"});
+  await conversation.click();
+  await historyRequested;
+  await page.locator("#chat-input").fill("Send while history is loading");
+  await page.locator("#send-chat").click();
+  releaseHistory();
+
+  await expect(page.locator("#chat-messages .chat-message.assistant").first()).toContainText("calmer interface");
+  await expect(page.locator("#chat-messages .chat-message.assistant").last()).toContainText("Response after loading");
+  await expect(page.locator("#chat-messages .chat-message.user").last()).toContainText("Send while history is loading");
+  await expect(page.locator("#chat-messages .chat-message")).toHaveCount(4);
+});
+
+test("a late failure event cannot restore a completed draft", async ({page}) => {
+  await page.setViewportSize(viewports.desktop);
+  await mockAetherApi(page, {withConversation: false});
+  await page.route("**/api/chat", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversationId: previewConversation.id,
+        reply: "Completed response",
+        provider: "AETHER",
+        model: "preview"
+      })
+    });
+  });
+  await page.goto("/");
+  await openPreviewConversation(page, {withConversation: false});
+  await page.evaluate(() => {
+    window.__previewDraftIds = [];
+    window.addEventListener("aether:chat-submitted", event => window.__previewDraftIds.push(event.detail.draftId));
+  });
+  await page.locator("#chat-input").fill("Complete this request");
+  await page.locator("#send-chat").click();
+  await expect(page.locator("#chat-messages .chat-message.assistant").last()).toContainText("Completed response");
+  await expect(page.locator("#chat-status")).toHaveText("Response received.");
+  const draftId = await page.evaluate(() => window.__previewDraftIds.at(-1));
+  expect(draftId).toBeTruthy();
+
+  await page.evaluate(id => {
+    const state = window.aetherChatState();
+    window.dispatchEvent(new CustomEvent("aether:chat-failed", {
+      detail: {...state, message: "Late failure", draftId: id}
+    }));
+  }, draftId);
+  await expect(page.locator("#retry-chat")).toBeHidden();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.endsWith(":chat-draft")))).toEqual([]);
+});
+
+test("a background reply refreshes the conversation sidebar", async ({page}) => {
+  await page.setViewportSize(viewports.desktop);
+  await mockAetherApi(page, {withConversation: false});
+  let conversations = [];
+  await page.route("**/api/conversations", async route => {
+    await route.fulfill({status: 200, contentType: "application/json", body: JSON.stringify({conversations})});
+  });
+  let releaseChat;
+  let markChatRequested;
+  const chatRequested = new Promise(resolve => { markChatRequested = resolve; });
+  const chatGate = new Promise(resolve => { releaseChat = resolve; });
+  await page.route("**/api/chat", async route => {
+    markChatRequested();
+    await chatGate;
+    conversations = [{id: previewConversation.id, title: "Background conversation"}];
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        conversationId: previewConversation.id,
+        reply: "Background response",
+        provider: "AETHER",
+        model: "preview"
+      })
+    });
+  });
+  await page.goto("/");
+  await openPreviewConversation(page, {withConversation: false});
+  await page.locator("#chat-input").fill("Background reply");
+  await page.locator("#send-chat").click();
+  await chatRequested;
+  await page.locator("#new-chat").click();
+  releaseChat();
+
+  await expect(page.locator("#conversation-list .conversation-open")).toHaveText("Background conversation");
+});
