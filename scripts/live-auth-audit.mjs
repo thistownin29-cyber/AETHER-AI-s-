@@ -4,12 +4,13 @@ import {mkdir,readdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
+const auditModel=process.env.LIVE_AUTH_AUDIT_MODEL?.trim()||null;
 const out=process.env.LIVE_AUTH_AUDIT_OUT||join(process.cwd(),'test-results','live-auth-audit');
 const viewports={desktop:{width:1440,height:1000},tablet:{width:834,height:1112},mobile:{width:390,height:844}};
 await mkdir(out,{recursive:true});
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
-const report={base,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
+const report={base,modelOverride:auditModel,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
 let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null;
 
 function assert(value,message){if(!value)throw new Error(message);}
@@ -160,7 +161,13 @@ try{
   currentViewport='desktop';
   await page.setViewportSize(viewports.desktop);
   await openSection('chat-section');
+  if(auditModel){
+   const modelInput=page.locator('#model-id');
+   if(await modelInput.isVisible())await modelInput.fill(auditModel);
+   else await modelInput.evaluate((element,model)=>{element.value=model;element.dispatchEvent(new Event('input',{bubbles:true}));},auditModel);
+  }
   await check('desktop','AI chat returns a generated response',async()=>{
+   if(auditModel)assert(await page.locator('#model-id').inputValue()===auditModel,'model override was cleared before sending; refusing to test the wrong model');
    await page.locator('#chat-input').fill('Reply with a short confirmation that the live audit chat is working.');
    const responsePromise=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/chat'&&response.request().method()==='POST',{timeout:120000});
    await page.locator('#send-chat').click();
@@ -168,7 +175,7 @@ try{
    const data=await response.json().catch(()=>null);
    conversationId=typeof data?.conversationId==='string'?data.conversationId:null;
    if(!response.ok()){
-    const details={httpStatus:response.status(),upstreamStatus:Number(data?.upstreamStatus)||null,code:data?.code||null};
+    const details={httpStatus:response.status(),upstreamStatus:Number(data?.upstreamStatus)||null,code:data?.code||null,modelOverride:auditModel};
     const message=`AI request returned HTTP ${response.status()}: ${data?.error||'unreadable response'}`;
     if(blockedProviderError(response,data))throw blockedError(message,details);
     throw new Error(message);
@@ -176,7 +183,7 @@ try{
    assert(typeof data?.reply==='string'&&data.reply.trim(),'AI response did not contain a non-empty reply');
    await page.locator('#chat-messages .chat-message.assistant').last().waitFor({state:'visible',timeout:30000});
    await screenshot('live-auth-desktop-ai-chat.png');
-   return {httpStatus:response.status(),conversationCreated:Boolean(conversationId),replyLength:data.reply.length};
+   return {httpStatus:response.status(),conversationCreated:Boolean(conversationId),replyLength:data.reply.length,modelOverride:auditModel,responseModel:data.model||null};
   });
 
   if(conversationId){
@@ -236,18 +243,21 @@ try{
 report.finishedAt=new Date().toISOString();
 report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,blocked:report.checks.filter(item=>item.status==='blocked').length,consoleErrors:report.consoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,httpErrors:report.httpErrors.length};
 report.aiGenerationVerified=report.checks.some(item=>item.name==='AI chat returns a generated response'&&item.status==='passed');
+report.defaultAiGenerationVerified=report.aiGenerationVerified&&!auditModel;
 await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
 const screenshots=(await readdir(out)).filter(name=>name.endsWith('.png')).sort();
 const accountNote=report.accountCreated?'A random temporary test account was created through the registration UI. Credentials and tokens are not included in this report. The app has no account-deletion endpoint; logout and generated-conversation cleanup were attempted.':'No test account was created. Credentials and tokens are not included in this report.';
 // The inference object is whitelisted above and contains no model URL or bearer token.
 const inferenceNote=report.inference?JSON.stringify(report.inference):'Not captured.';
-const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
+const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,`Model override: ${auditModel||'site default'}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
 for(const item of report.checks){
  const details=item.status==='blocked'&&item.details?` — ${JSON.stringify(item.details)}`:'';
  lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}${details}`);
 }
 const providerNote=report.aiGenerationVerified
- ? 'AI generation passed in this run.'
+ ? auditModel
+  ? `AI generation passed with explicit model override ${auditModel}; the site default remains unverified.`
+  : 'AI generation passed in this run.'
  : report.summary.blocked
  ? 'Blocked checks are not passes. The inference provider or its configuration prevented AI generation, so AI generation remains unverified until the provider is remediated and this check passes.'
  : 'AI generation was not verified; see the failed checks above.';

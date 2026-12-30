@@ -2,6 +2,11 @@ name: Authenticated live site audit
 
 on:
   workflow_dispatch:
+    inputs:
+      model:
+        description: Optional model ID override for the AI chat check; leave empty to use the site default
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ jobs:
         run: node scripts/live-auth-audit.mjs
         env:
           LIVE_BASE_URL: https://aether-ai-s.onrender.com
+          LIVE_AUTH_AUDIT_MODEL: ${{ inputs.model }}
       - name: Print authenticated audit report
         if: always()
         run: |
