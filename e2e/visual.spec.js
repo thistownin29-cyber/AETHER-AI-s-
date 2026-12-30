@@ -186,6 +186,8 @@ test("billing failure keeps the draft and offers explicit AETHER Core recovery",
   await page.locator("#chat-setup-link").click();
   await expect(page.locator("#intelligence-section")).toBeVisible();
   await expect(page.locator("#provider-select")).toHaveValue("auto");
+  await expect(page.locator("#aether-core-setup")).toHaveAttribute("open", "");
+  await expect(page.locator("#aether-core-setup summary")).toBeFocused();
   await page.locator('.side-nav [data-section="chat-section"]').click();
   await expect(page.locator("#retry-chat")).toBeVisible();
   await expect(page.locator("#chat-input")).toHaveValue(message);

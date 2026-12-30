@@ -57,7 +57,7 @@ function status(text,error=false){const el=document.querySelector("#chat-status"
 function setCoreSetupVisible(visible,recovery=""){
  const button=document.querySelector("#chat-setup-link");if(!button)return;
  button.hidden=!visible;button.dataset.recovery=recovery;
- button.textContent=recovery==="billing"?"Configure AETHER Core · Auto ↗":"Open free local setup ↗";
+ button.textContent=recovery==="billing"?"Configure AETHER Core · Auto ↗":recovery==="provider"?"Manage provider ↗":"Open free local setup ↗";
 }
 function appendMessage(role,content,meta="",sources=[]){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";let displayContent=content,resolvedSources=Array.isArray(sources)?sources:[];if(role==="assistant"){const parts=content.split(/\nSources\n/);if(parts.length>1){displayContent=parts.shift();if(!resolvedSources.length)resolvedSources=parts.join("\n").split("\n").map(line=>{const match=line.match(/^\[S\d+\]\s+(.+?)\s+—\s+(https:\/\/\S+)$/);return match?{title:match[1],url:match[2],provider:"source"}:null;}).filter(Boolean);}}const body=document.createElement("p");body.textContent=displayContent;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}if(role==="assistant"&&resolvedSources.length){const section=document.createElement("section");section.className="chat-sources";const heading=document.createElement("strong");heading.textContent="Research sources";section.append(heading);for(const source of resolvedSources){if(!source||typeof source.url!=="string")continue;try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title+" · "+(source.provider||"source")+(source.publishedAt?" · "+source.publishedAt:"");section.append(link);}catch{}}if(section.childElementCount>1)item.append(section);}root.append(item);root.scrollTop=root.scrollHeight;return item;}
 let providerDefaults={},modelCatalogRequest=0;
@@ -128,7 +128,21 @@ function newConversation(){chatRequest++;historyRequest++;currentConversation=nu
 document.querySelector("#login-tab").addEventListener("click",()=>setMode("login"));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register"));
 form.addEventListener("submit",async event=>{event.preventDefault();showMessage("");setBusy(true);const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};try{const data=await api(mode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});accessToken=data.accessToken;showWorkspace(data.user);form.reset();}catch(error){showMessage(error.message);setBusy(false);}});
 logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
-document.querySelector("#provider-form").addEventListener("submit",async event=>{event.preventDefault();const button=event.submitter,statusEl=document.querySelector("#provider-status"),apiKey=document.querySelector("#provider-key").value,consent=document.querySelector("#provider-consent").checked;if(!consent){statusEl.textContent="Please review the disclosure and approve this provider connection.";return;}button.disabled=true;statusEl.textContent="Verifying key and recording your permission…";try{await api("/api/providers",{method:"POST",body:JSON.stringify({provider:document.querySelector("#connect-provider").value,apiKey,consent:true})});document.querySelector("#provider-key").value="";document.querySelector("#provider-consent").checked=false;statusEl.textContent="Provider connected. Your permission is recorded and can be revoked at any time.";await loadProviders();}catch(e){statusEl.textContent=e.message;}finally{button.disabled=false;}});
+document.querySelector("#provider-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const providerForm=event.currentTarget,button=event.submitter||providerForm.querySelector('button[type="submit"]'),statusEl=document.querySelector("#provider-status"),keyInput=document.querySelector("#provider-key"),consentInput=document.querySelector("#provider-consent"),apiKey=keyInput.value;
+ statusEl.classList.remove("error");
+ try{
+  if(!consentInput.checked){statusEl.textContent="Please review the disclosure and approve this provider connection.";statusEl.classList.add("error");return;}
+  if(button)button.disabled=true;
+  statusEl.textContent="Verifying key and recording your permission…";
+  await api("/api/providers",{method:"POST",body:JSON.stringify({provider:document.querySelector("#connect-provider").value,apiKey,consent:true})});
+  consentInput.checked=false;
+  statusEl.textContent="Provider connected. Your permission is recorded and can be revoked at any time.";
+  await loadProviders();
+ }catch(error){statusEl.textContent=error.message;statusEl.classList.add("error");}
+ finally{keyInput.value="";if(button)button.disabled=false;}
+});
 document.querySelector("#chat-form").addEventListener("submit",async event=>{
  event.preventDefault();
  const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat"),messageText=input.value.trim();
@@ -169,12 +183,13 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
    if(isCurrent){pendingMessage.remove();if(!input.value){input.value=messageText;resizeComposer();}}
    const coreSetup=e.code==="AETHER_CORE_NOT_CONFIGURED"||e.code==="AETHER_CORE_UNREACHABLE";
    const billingRecovery=e.code==="PROVIDER_BILLING_EXHAUSTED";
-   if(isCurrent)setCoreSetupVisible(coreSetup||billingRecovery,billingRecovery?"billing":"");
+   const providerRecovery=e.code==="PROVIDER_AUTH_FAILED"||e.code==="PROVIDER_RATE_LIMITED";
+   if(isCurrent)setCoreSetupVisible(coreSetup||billingRecovery||providerRecovery,billingRecovery?"billing":providerRecovery?"provider":"");
    const failureEvent=new CustomEvent("aether:chat-failed",{detail:{...requestState,message:messageText,draftId}});
    window.dispatchEvent(failureEvent);
    if(isCurrent&&!failureEvent.detail.stale){
     const draftNote=failureEvent.detail.draftId?(failureEvent.detail.persistent?" Draft saved in this browser; use Retry saved message.":" Draft retained for this tab; browser storage could not save it."):"";
-    status(e.message+draftNote+(coreSetup?" Open the free local setup panel below.":billingRecovery?" Open AETHER Core setup to use Auto, then retry your saved message.":""),true);
+    status(e.message+draftNote+(coreSetup?" Open the free local setup panel below.":billingRecovery?" Open AETHER Core setup to use Auto, then retry your saved message.":providerRecovery?" Open AI Connections to review the provider.":""),true);
    }
    return;
   }
@@ -228,9 +243,17 @@ composerInput?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event
 document.querySelector("#chat-search")?.addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();document.querySelectorAll("#conversation-list .conversation-row").forEach(row=>{const title=row.querySelector(".conversation-open")?.textContent?.toLowerCase()||"";row.hidden=Boolean(q)&&!title.includes(q);});});
 document.querySelector("#new-chat").addEventListener("click",newConversation);
 document.querySelector("#chat-setup-link")?.addEventListener("click",event=>{
- const button=event.currentTarget,billing=button.dataset.recovery==="billing";
- setCoreSetupVisible(false);activateSection("intelligence-section");
+ const button=event.currentTarget,recovery=button.dataset.recovery,billing=recovery==="billing";
+ setCoreSetupVisible(false);
+ if(recovery==="provider"){
+  activateSection("connections-section");
+  document.querySelector("#connect-provider")?.focus();
+  return;
+ }
+ activateSection("intelligence-section");
  if(billing){const selector=document.querySelector("#provider-select");if(selector){selector.value="auto";selector.dispatchEvent(new Event("change",{bubbles:true}));}}
+ const setup=document.querySelector("#aether-core-setup");
+ if(setup){setup.open=true;setup.scrollIntoView({block:"start"});setup.querySelector("summary")?.focus({preventScroll:true});}
 });
 
 const jarvisForm=document.querySelector("#jarvis-form");

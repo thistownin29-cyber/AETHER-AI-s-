@@ -3,7 +3,7 @@ import {prepareChatHandoff} from "./chat-handoff.js?v=20261230-ai-audit-2";
 const $=s=>document.querySelector(s);
 const email=()=>($("#account-email")?.textContent||"guest").trim().toLowerCase()||"guest";
 const storeKey=name=>"aether:"+email()+":"+name;
-const read=(name)=>{try{return JSON.parse(localStorage.getItem(storeKey(name))||"[]");}catch{return[];}};
+const read=(name)=>{try{const value=JSON.parse(localStorage.getItem(storeKey(name))||"[]");return Array.isArray(value)?value:[];}catch{return[];}};
 const write=(name,value)=>{try{localStorage.setItem(storeKey(name),JSON.stringify(value));return true;}catch{return false;}};
 const id=()=>crypto.randomUUID?.()||String(Date.now())+Math.random();
 const status=(selector,message,error=false)=>{const el=$(selector);if(el){el.textContent=message;el.classList.toggle("error",error);}};
@@ -96,7 +96,73 @@ function renderVaultGraph(){
 }
 function markdownForNote(note){const title=String(note.title||"Untitled").replace(/\n/g," ").trim(),date=note.updatedAt||note.createdAt||new Date().toISOString();return "---\ntitle: "+JSON.stringify(title)+"\ndate: "+JSON.stringify(date)+"\nsource: aether-vault\n---\n\n"+String(note.content||"").trim()+"\n";}
 $("#vault-export")?.addEventListener("click",()=>{const notes=read("knowledge-vault");if(!notes.length){status("#vault-status","There are no notes to export.",true);return;}const files=notes.map(n=>({name:(String(n.title||"note").replace(/[^a-z0-9-_]+/gi,"-").replace(/^-|-$/g,"").slice(0,70)||"note")+".md",content:markdownForNote(n)}));const bundle=files.map(f=>"<!-- "+f.name+" -->\n"+f.content).join("\n\n---\n\n");const blob=new Blob([bundle],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="aether-vault-export.md";a.click();URL.revokeObjectURL(url);status("#vault-status",notes.length+" Markdown notes exported.");});
-$("#vault-import")?.addEventListener("change",async event=>{const files=[...event.currentTarget.files||[]];if(!files.length)return;let imported=0;for(const file of files){if(file.size>500000){status("#vault-status",file.name+" is larger than the 500 KB import limit.",true);continue;}try{let content=await file.text(),title=file.name.replace(/\.(md|markdown)$/i,"");const frontmatter=content.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);if(frontmatter){const match=frontmatter[1].match(/^title:\s*(?:"([^"]+)"|'([^']+)'|(.+))$/m);if(match)title=(match[1]||match[2]||match[3]||title).trim();content=content.slice(frontmatter[0].length);}const noteContent=content.trim();if(!noteContent)continue;let note;if(window.aetherApi){const result=await window.aetherApi("/api/knowledge",{method:"POST",body:JSON.stringify({title:title.slice(0,100),content:noteContent.slice(0,8000)})});const n=result.note;note={id:n.id,title:n.title,content:n.content,createdAt:n.created_at||new Date().toISOString(),updatedAt:n.updated_at};}else note={id:id(),title:title.slice(0,100),content:noteContent.slice(0,8000),createdAt:new Date().toISOString()};const notes=read("knowledge-vault").filter(n=>n.title.toLowerCase()!==note.title.toLowerCase());notes.unshift(note);write("knowledge-vault",notes);imported++;}catch(error){status("#vault-status","Import stopped: "+error.message,true);break;}}renderVault();renderVaultGraph();status("#vault-status",imported+" Markdown note"+(imported===1?"":"s")+" imported.");event.currentTarget.value="";});
+function vaultTitleKey(title){return String(title||"").trim().toLowerCase();}
+function parseVaultMarkdown(fileName,text){
+ let content=String(text||"").replace(/^\uFEFF/,""),title=String(fileName||"note").split(/[\\/]/).pop()||"note";
+ title=title.replace(/\.(md|markdown)$/i,"").trim()||"Untitled";
+ const frontmatter=content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+ if(frontmatter){
+  const match=frontmatter[1].match(/^title:[ \t]*(?:"([^"]+)"|'([^']+)'|(.+?))[ \t]*\r?$/m);
+  const value=(match?.[1]||match?.[2]||match?.[3]||"").trim();
+  if(value)title=value;
+  content=content.slice(frontmatter[0].length);
+ }
+ title=title.replace(/[\r\n\t]/g," ").trim()||"Untitled";
+ const noteContent=content.trim();
+ return {title:title.slice(0,100),content:noteContent.slice(0,8000),truncated:noteContent.length>8000,empty:!noteContent};
+}
+async function importVaultFiles(input){
+ const files=[...input.files||[]];
+ if(!files.length)return;
+ const cloud=typeof window.aetherApi==="function";
+ const knownTitles=new Set(read("knowledge-vault").map(n=>vaultTitleKey(n.title)).filter(Boolean));
+ let imported=0,skipped=0,duplicates=0,shortened=0,oversized=0,cacheWarnings=0,failed=false,failureMessage="";
+ try{
+  for(const file of files){
+   if(!/\.(md|markdown)$/i.test(file.name)){skipped++;continue;}
+   if(file.size>500000){skipped++;oversized++;continue;}
+   try{
+    const parsed=parseVaultMarkdown(file.name,await file.text());
+    if(parsed.empty){skipped++;continue;}
+    const titleKey=vaultTitleKey(parsed.title);
+    if(knownTitles.has(titleKey)){duplicates++;skipped++;continue;}
+    if(parsed.truncated)shortened++;
+    let note;
+    if(cloud){
+     const result=await window.aetherApi("/api/knowledge",{method:"POST",body:JSON.stringify({title:parsed.title,content:parsed.content})});
+     const n=result?.note;
+     if(!n||typeof n.id!=="string"||typeof n.title!=="string"||typeof n.content!=="string")throw new Error("The server returned an invalid note response.");
+     note={id:n.id,title:n.title,content:n.content,createdAt:n.created_at||new Date().toISOString(),updatedAt:n.updated_at||new Date().toISOString()};
+    }else{
+     const now=new Date().toISOString();
+     note={id:id(),title:parsed.title,content:parsed.content,createdAt:now,updatedAt:now};
+    }
+    const storedTitleKey=vaultTitleKey(note.title),notes=read("knowledge-vault");
+    const next=[note,...notes.filter(n=>String(n.id)!==String(note.id)&&vaultTitleKey(n.title)!==storedTitleKey)];
+    if(!write("knowledge-vault",next)){
+     if(cloud)cacheWarnings++;
+     else throw new Error("Local vault storage is full; the note was not imported.");
+    }
+    knownTitles.add(storedTitleKey);
+    imported++;
+   }catch(error){failed=true;failureMessage=error.message;break;}
+  }
+ }finally{
+  renderVault();renderVaultGraph();
+  const messages=[imported+" Markdown note"+(imported===1?"":"s")+" imported"];
+  if(skipped)messages.push(skipped+" skipped");
+  if(duplicates)messages.push(duplicates+" duplicate"+(duplicates===1?"":"s"));
+  if(oversized)messages.push(oversized+" over 500 KB");
+  if(shortened)messages.push(shortened+" shortened to 8,000 characters");
+  if(cacheWarnings)messages.push(cacheWarnings+" saved to your account but not cached locally");
+  if(failureMessage)messages.push("Import stopped: "+failureMessage);
+  status("#vault-status",messages.join(" · "),failed||cacheWarnings>0);
+  input.value="";
+ }
+}
+for(const selector of ["#vault-import","#vault-folder-import"]){
+ $(selector)?.addEventListener("change",event=>{void importVaultFiles(event.currentTarget);});
+}
 $("#vault-graph-toggle")?.addEventListener("click",event=>{const root=$("#vault-graph"),open=root.classList.toggle("hidden")===false;event.currentTarget.setAttribute("aria-expanded",String(open));event.currentTarget.textContent=open?"Hide knowledge graph":"Knowledge graph";if(open)renderVaultGraph();});
 
 $("#research-form")?.addEventListener("submit",event=>{event.preventDefault();const url=safePublicUrl($("#research-url").value.trim());if(!url){status("#research-status","Enter a valid public HTTP(S) URL. Local/private network addresses are not accepted.",true);return;}if(!$("#research-permission").checked){status("#research-status","Confirm that you have permission to use this page.",true);return;}const items=read("research-queue");items.unshift({id:id(),url,goal:$("#research-goal").value.trim(),createdAt:new Date().toISOString()});if(!write("research-queue",items)){status("#research-status","Could not save the research queue. Browser storage may be full.",true);return;}event.currentTarget.reset();status("#research-status","URL saved. No page has been crawled or sent anywhere yet.");renderResearch();});
