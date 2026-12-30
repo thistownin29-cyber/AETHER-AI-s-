@@ -200,4 +200,5 @@ aetherTestButton?.addEventListener("click",async()=>{
  }
 });
 window.addEventListener("aether:workspace-ready",()=>{renderVault();renderVaultGraph();renderResearch();void syncVault();void loadVaultMemoryPreference();void loadAetherCoreStatus();});
-document.addEventListener("DOMContentLoaded",()=>{renderVault();renderVaultGraph();renderResearch();void loadVaultMemoryPreference();});
+document.addEventListener("DOMContentLoaded",()=>{renderVault();renderVaultGraph();renderResearch();});
+// Cloud preferences are account-scoped and are loaded by workspace-ready above.

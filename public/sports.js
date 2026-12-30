@@ -77,4 +77,5 @@ $("#sports-form")?.addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 window.addEventListener("aether:workspace-ready",loadSports);
-document.addEventListener("DOMContentLoaded",loadSports);
+// Cloud sports data is account-scoped. Load it only after authentication;
+// the signed-out landing page must not probe protected endpoints.

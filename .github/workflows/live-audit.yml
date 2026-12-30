@@ -28,11 +28,84 @@ jobs:
         run: |
           if [ -f test-results/live-audit/report.md ]; then cat test-results/live-audit/report.md; fi
           if [ -f test-results/live-audit/report.json ]; then cat test-results/live-audit/report.json; fi
-      - name: Upload screenshots and report
+      - name: Upload complete audit archive
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-audit-${{ github.run_id }}
           path: test-results/live-audit/
+          archive: true
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload Markdown report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/report.md
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/report.json
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload desktop signed-out screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-desktop-signed-out.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload desktop showcase screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-desktop-showcase.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload tablet signed-out screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-tablet-signed-out.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload tablet showcase screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-tablet-showcase.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload mobile signed-out screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-mobile-signed-out.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload mobile showcase screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-mobile-showcase.png
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload authentication error screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: test-results/live-audit/live-desktop-auth-error.png
+          archive: false
           if-no-files-found: warn
           retention-days: 14
