@@ -58,7 +58,7 @@ export async function listModels(req,res){
 async function verifyProviderKey(provider,apiKey){
  const endpoints={
   openai:{url:"https://api.openai.com/v1/models",headers:{Authorization:"Bearer "+apiKey}},
-  anthropic:{url:"https://api.anthropic.com/v1/models",headers:{"x-api-key":apiKey,"anthropic-version":"2026-10-21"}},
+  anthropic:{url:"https://api.anthropic.com/v1/models",headers:{"x-api-key":apiKey,"anthropic-version":"2023-06-01"}},
   gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}},
   openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}}
  };

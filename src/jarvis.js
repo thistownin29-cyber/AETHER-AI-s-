@@ -146,7 +146,7 @@ export async function previewCall(req,res){
  const id=randomUUID(),message="Hello. This is "+(row.assistant_name||"AETHER")+", your AI assistant. This is the test call you requested. You can turn off phone calls at any time in your AETHER settings. Goodbye.";
  await pool.query("INSERT INTO notification_jobs(id,user_id,channel,category,title,body,scheduled_at,status,idempotency_key) VALUES($1,$2,'voice','test','AETHER test call',$3,now(),'pending',$4)",[id,req.user.id,message,id]);
  try{
-  const xml='<Response><Say language="'+String(row.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+message+'</Say><Hangup/></Response>';
+  const xml='<Response><Say language="'+String(row.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+xmlEscape(message)+'</Say><Hangup/></Response>';
   const call=await twilioPost("Calls.json",{To:decryptDestination(row.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
   await pool.query("UPDATE notification_jobs SET status='sent',sent_at=now() WHERE id=$1",[id]);
   await pool.query("INSERT INTO notification_delivery_events(job_id,provider,provider_message_id,status) VALUES($1,'twilio',$2,'queued')",[id,call.sid||null]);

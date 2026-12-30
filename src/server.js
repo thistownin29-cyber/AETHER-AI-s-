@@ -42,11 +42,15 @@ function trusted(req,res,next){if(req.get("origin")!==config.APP_ORIGIN)return r
 const schema=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)}).strict();
 function validate(req,res,next){const p=schema.safeParse(req.body);if(!p.success)return res.status(400).json({error:"Enter a valid email and password between 12 and 128 characters."});req.validated=p.data;next();}
 app.get("/health",async(_req,res)=>{try{await pool.query("SELECT 1");res.json({status:"ok",database:"connected"});}catch{res.status(503).json({status:"unavailable"});}});
-app.post("/api/auth/register",authLimit,trusted,validate,register);
-app.post("/api/auth/login",authLimit,trusted,validate,login);
-app.post("/api/auth/refresh",refreshLimit,trusted,refresh);
-app.post("/api/auth/logout",trusted,logout);
+app.post("/api/auth/register",authLimit,trusted,validate,wrap(register));
+app.post("/api/auth/login",authLimit,trusted,validate,wrap(login));
+app.post("/api/auth/refresh",refreshLimit,trusted,wrap(refresh));
+app.post("/api/auth/logout",trusted,wrap(logout));
 app.get("/api/auth/me",authenticate,me);
+app.get("/api/ceo/claim-status",authenticate,(req,res)=>{
+ const claimEligible=Boolean(config.CEO_EMAIL&&config.CEO_SETUP_TOKEN&&req.user.role!=="ceo"&&req.user.email.trim().toLowerCase()===config.CEO_EMAIL);
+ res.json({claimEligible});
+});
 app.post("/api/ceo/claim",authenticate,trusted,authLimit,wrap(claimCeo));
 app.get("/api/ceo/status",authenticate,(req,res)=>{if(req.user.role!=="ceo")return res.status(403).json({error:"CEO access required."});res.json({role:"ceo",email:req.user.email,ownerOnly:true});});
 app.get("/api/aether/status",authenticate,wrap(async(_req,res)=>res.json(await probeAetherCore())));

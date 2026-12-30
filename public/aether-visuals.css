@@ -396,3 +396,66 @@ body:has(#workspace-view:not(.hidden)) .shell{display:block!important;width:100%
  #chat-section .chat-form textarea{font-size:16px!important}
 }
 @media(prefers-reduced-motion:reduce){#workspace-view>.aether-sidebar.chat-sidebar{transition:none!important}}
+
+
+/* AETHER workspace structure and modal-sheet safety fix (2026-12-29).
+   Keep every workspace section inside .workspace-main and make the model
+   tools a single, explicitly opened sheet instead of a second chat column. */
+#workspace-view .workspace-main{
+ margin:0!important;width:100%!important;max-width:none!important;min-width:0!important;
+ height:auto!important;overflow:visible!important;
+}
+#workspace-view .section-view.hidden,
+#workspace-view #chat-section.hidden{display:none!important}
+#workspace-view #chat-section .chat-layout{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ width:100%!important;max-width:1500px!important;min-width:0!important;margin:0 auto!important;
+}
+#workspace-view #chat-section .chat-panel{
+ display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;min-width:0!important;
+}
+#workspace-view #chat-section .ai-module{display:none!important}
+#workspace-view,
+#workspace-view .workspace-main,
+#workspace-view #chat-section,
+#workspace-view #chat-section .chat-layout{
+ transform:none!important;filter:none!important;animation:none!important;isolation:auto!important;
+}
+#workspace-view #chat-section{z-index:auto!important;will-change:auto!important;contain:none!important}
+#model-sheet-backdrop{
+ display:none!important;position:fixed!important;inset:0!important;z-index:1290!important;
+ width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:rgba(0,0,0,.62)!important;pointer-events:none!important;
+}
+body.model-sheet-open #model-sheet-backdrop{display:block!important;pointer-events:auto!important}
+body.model-sheet-open #workspace-view #chat-section .ai-module{
+ display:flex!important;position:fixed!important;inset:auto!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;z-index:1300!important;
+ width:min(460px,calc(100vw - 28px))!important;max-width:460px!important;min-width:0!important;
+ height:auto!important;max-height:min(82dvh,760px)!important;min-height:0!important;margin:0!important;
+ padding:18px!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ pointer-events:auto!important;visibility:visible!important;
+}
+body.model-sheet-open #workspace-view #chat-section .ai-module #model-sheet-close{
+ position:relative!important;z-index:1301!important;display:grid!important;pointer-events:auto!important;
+}
+@media(max-width:850px){
+ body.workspace-active{height:auto!important;min-height:100dvh!important;overflow-x:clip!important;overflow-y:auto!important}
+ body.workspace-active .shell:has(#workspace-view:not(.hidden)),
+ #workspace-view:not(.hidden),
+ #workspace-view .workspace-main{height:auto!important;min-height:100dvh!important;overflow:visible!important}
+ #workspace-view>.aether-sidebar.chat-sidebar{visibility:hidden!important;pointer-events:none!important;transform:translateX(-110%)!important}
+ #workspace-view>.aether-sidebar.chat-sidebar.drawer-open{visibility:visible!important;pointer-events:auto!important;transform:translateX(0)!important}
+ #workspace-view #sidebar-backdrop:not(.hidden){display:block!important;pointer-events:auto!important}
+ #workspace-view #sidebar-toggle{font-size:0!important;line-height:0!important}
+ #workspace-view #sidebar-toggle::before{content:"•••"!important;display:block!important;font-size:18px!important;line-height:1!important;letter-spacing:2px!important}
+ #workspace-view #sidebar-toggle::after{content:none!important}
+ #workspace-view #chat-section .chat-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ #workspace-view #chat-section .chat-panel{height:auto!important;min-height:calc(100dvh - 150px)!important;overflow:visible!important}
+ #workspace-view #chat-section .chat-messages{max-height:55dvh!important}
+ body.model-sheet-open #workspace-view #chat-section .ai-module{
+  left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
+  width:min(460px,calc(100vw - 28px))!important;max-width:460px!important;
+  transform:translate(-50%,-50%)!important;
+ }
+}

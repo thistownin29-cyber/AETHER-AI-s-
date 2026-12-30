@@ -26,9 +26,14 @@ test("probes the separate Cloudflare model catalog with bearer authentication",a
  assert.equal(observed.authorization,"Bearer test-cloudflare-token");
 });
 
-test("lists Cloudflare model IDs from the result catalog format",async()=>{
- const client=createAetherCoreClient(settings,async()=>new Response(JSON.stringify(catalog),{status:200}));
+test("lists Cloudflare model IDs from the exact configured catalog URL",async()=>{
+ let observed;
+ const client=createAetherCoreClient(settings,async url=>{
+  observed=url;
+  return new Response(JSON.stringify(catalog),{status:200});
+ });
  const models=await client.listModels();
+ assert.equal(observed,settings.AETHER_MODEL_CATALOG_URL);
  assert.deepEqual(models.map(model=>model.id),[
   "@cf/meta/llama-3.2-3b-instruct",
   "@cf/qwen/qwen3-30b-a3b-fp8"

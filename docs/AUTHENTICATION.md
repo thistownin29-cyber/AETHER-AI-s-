@@ -24,7 +24,7 @@
 ## Setup
 1. Install Node.js 22+ and PostgreSQL 14+.
 2. Copy `.env.example` to `.env`, generate a random JWT secret of at least 32 bytes, and configure DATABASE_URL, JWT_ISSUER, JWT_AUDIENCE, and exact APP_ORIGIN.
-3. Apply schema: `psql "$DATABASE_URL" -f db/schema.sql`.
+3. Run `npm run migrate` to apply all five ordered migrations: `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, `db/ceo-schema.sql`, and `db/intelligence-schema.sql`.
 4. Run `npm install && npm run dev`. API defaults to port 3000.
 
 ## Endpoints
