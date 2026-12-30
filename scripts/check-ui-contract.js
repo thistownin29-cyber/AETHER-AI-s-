@@ -1,6 +1,7 @@
 import {readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
+import {hasLiveDataChatResponse} from "./ui-contract-utils.js";
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const [html,app,workspace,coding,codeSecurity,server,styles,premium,visuals,chat,providers,aetherCore,aetherCoreClient,orchestrator,trading,research,sec,marketData,sportsData,sportsUi,toolsDirectory,liveData,chatIntelligence,intelligence]=await Promise.all([
@@ -132,7 +133,7 @@ const aetherMarkers=["requestAetherCore","AETHER_MODEL_BASE_URL","AETHER_MODEL_T
 const missingAetherMarkers=aetherMarkers.filter(marker=>!(aetherCore+"\\n"+aetherCoreClient).includes(marker));
 const aetherChatEnabled=chat.includes('"aether"')&&providers.includes('automatic?["aether"]:[requestedProvider]')&&server.includes('"/api/aether/status"')&&providers.includes("External AI providers are never used automatically.")&&server.includes('app.get("/api/providers/models",authenticate,providerLimit,wrap(listModels))');
 const taskModelRoutingUi=app.includes('input.placeholder=provider==="aether"?"Automatic task model · optional override"')&&app.includes('if(provider!=="aether")input.value=');
-const liveDataChatEnabled=chat.includes("retrieveLiveChatData")&&chat.includes("liveData:liveData.sources")&&liveData.includes("getMarketQuote")&&liveData.includes("getSportsOdds")&&liveData.includes("getSportsScores")&&chatIntelligence.includes("detectLiveDataIntent")&&app.includes("liveSources.length");
+const liveDataChatEnabled=chat.includes("retrieveLiveChatData")&&chat.includes("liveData:liveData.sources")&&liveData.includes("getMarketQuote")&&liveData.includes("getSportsOdds")&&liveData.includes("getSportsScores")&&chatIntelligence.includes("detectLiveDataIntent")&&hasLiveDataChatResponse(app);
 const aetherGenerationTestEnabled=server.includes('"/api/aether/test"')&&aetherCore.includes("testAetherCore")&&html.includes('id="aether-core-test"')&&intelligence.includes("aetherTestButton")&&intelligence.includes('"/api/aether/test"');
 const freeLocalSetupEnabled=html.includes('id="chat-setup-link"')&&html.includes("Free local setup · Ollama or vLLM")&&app.includes("AETHER_CORE_NOT_CONFIGURED")&&app.includes("error.code=typeof data.code")&&intelligence.includes("FREE LOCAL SETUP REQUIRED")&&providers.includes("AETHER_CORE_NOT_CONFIGURED")&&chat.includes('error.code.startsWith("AETHER_CORE_")');
 const chatReliabilityEnabled=html.includes('id="retry-chat"')&&html.includes('src="/chat-reliability.js?v=20261230-chat-reliability-1"')&&app.includes("aether:chat-submitted")&&app.includes("aether:chat-failed")&&app.includes("aether:chat-succeeded")&&chatReliability.includes("aether:chat-submitted")&&chatReliability.includes("aether:chat-failed")&&chatReliability.includes("aether:workspace-hidden")&&chatReliability.includes("localStorage")&&chatReliability.includes("conversation-export")&&chatReliability.includes("conversation-rename")&&chatReliabilityUtils.includes("conversationMarkdown")&&server.includes('app.put("/api/conversations/:id"')&&chat.includes("normalizeConversationTitle")&&chat.includes("WHERE id=$2 AND user_id=$3")&&chat.includes("req.user.id");

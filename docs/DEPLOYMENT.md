@@ -19,7 +19,7 @@
    - Optional `ODDS_API_KEY` to enable the separate Sports Intelligence workspace for provider-listed schedules, selected scores and bookmaker odds. Obtain a key from The Odds API and keep it server-side. Odds/score calls consume plan credits; no continuous polling is enabled.
 4. In the Railway web service Settings → Deploy, set **Pre-deploy Command** to `npm run migrate`. This runs the ordered, idempotent SQL migrations before the web process starts. It applies `db/schema.sql`, `db/ai-schema.sql`, `db/jarvis-schema.sql`, `db/ceo-schema.sql`, and `db/intelligence-schema.sql`. A failed migration stops deployment.
 5. Set the health check path to `/health`. Keep `JARVIS_SCHEDULER_ENABLED=false` initially.
-6. Deploy. Confirm the deployment is healthy and `GET /health` returns HTTP 200 with `{"status":"ok","database":"connected"}`.
+6. Deploy. Confirm the deployment is healthy and `GET /health` returns HTTP 200 with `{"status":"ok","database":"connected"}`. Database failures intentionally keep `/health` at 503; server logs include a bounded, credential-redacted error code/message for diagnosis.
 7. Open the public HTTPS URL, create the CEO account using the configured email and a strong password, then claim CEO access with the one-time setup token. Remove `CEO_SETUP_TOKEN` from Railway variables immediately afterward and redeploy.
 8. Connect an AI provider using an API key you own. Test a new conversation and reload the page to verify session restoration and saved history.
 

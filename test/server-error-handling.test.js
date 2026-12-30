@@ -40,7 +40,9 @@ test("authentication database failures return safe JSON and leave the server ali
   stdio:["ignore","pipe","pipe"]
  });
  // Keep output bounded and never print environment values or request bodies.
- child.stdout.resume();child.stderr.resume();
+ let stderr="";
+ child.stdout.resume();
+ child.stderr.on("data",chunk=>{stderr=(stderr+chunk.toString()).slice(-16000);});
  try{
   await waitForHttp(child,origin);
   const post=async(path,cookie=false)=>{
@@ -59,6 +61,11 @@ test("authentication database failures return safe JSON and leave the server ali
   const health=await fetch(origin+"/health");
   assert.equal(health.status,503);
   assert.deepEqual(await health.json(),{status:"unavailable"});
+  const logDeadline=Date.now()+2000;
+  while(!stderr.includes("Health check database query failed")&&Date.now()<logDeadline)await new Promise(resolve=>setTimeout(resolve,25));
+  assert.match(stderr,/Health check database query failed/);
+  assert.match(stderr,/ECONNREFUSED/);
+  assert.equal(stderr.includes("aether:aether"),false,"Health logs must not expose database credentials");
   assert.equal(child.exitCode,null,"The server must remain alive after database errors.");
  }finally{
   if(child.exitCode===null){const exited=once(child,"exit");child.kill("SIGKILL");await exited;}

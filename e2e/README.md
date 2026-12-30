@@ -35,6 +35,6 @@ Commit the reviewed baseline images together with the related design change. Tes
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an existing Chromium executable.
 - `PLAYWRIGHT_CHROMIUM_ARGS` supplies comma- or whitespace-separated Chromium arguments.
 
-The configured viewport is 1440×1000, with separate 390×844 mobile snapshots. Reduced motion is enabled to keep captures deterministic. The suite covers authentication, the standalone design showcase, desktop and mobile workspaces, the mobile drawer, workspace navigation, model tools, and failed-chat draft retry. Visual tests also reject horizontal overflow.
+The configured viewport is 1440×1000, with separate 390×844 mobile snapshots. Reduced motion is enabled to keep captures deterministic. The suite covers authentication, the standalone design showcase, desktop and mobile workspaces, the mobile drawer, workspace navigation, model tools, failed-chat draft retry, history-load/send races, late failure events, and background conversation refreshes. Visual tests also reject horizontal overflow.
 
 These are local browser regression checks, not a production deployment test. Keep account credentials and provider secrets out of the fixtures.
