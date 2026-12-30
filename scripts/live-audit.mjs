@@ -19,6 +19,7 @@ async function layout(page){
   innerWidth,
   scrollWidth:document.documentElement.scrollWidth,
   overflow:document.documentElement.scrollWidth>innerWidth+1,
+  overflowingElements:document.documentElement.scrollWidth>innerWidth+1?[...document.querySelectorAll('body *')].map(el=>{const r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:String(el.className||''),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)};}).filter(el=>el.right>innerWidth+1||el.left < -1).slice(0,20):[],
   authVisible:!!document.querySelector('#auth-view')&&!document.querySelector('#auth-view').classList.contains('hidden'),
   workspaceHidden:!!document.querySelector('#workspace-view')&&document.querySelector('#workspace-view').classList.contains('hidden'),
   brokenImages:[...document.images].filter(image=>image.complete&&image.naturalWidth===0).map(image=>image.currentSrc||image.src),
@@ -69,16 +70,21 @@ try{
    await screenshot(page,`live-${name}-signed-out.png`);
 
    await check(name,'showcase navigation loads and returns',async()=>{
-    await page.locator('a.showcase-link').first().click();
-    await page.waitForURL('**/showcase.html',{timeout:30000});
-    await page.locator('#showcase-title').waitFor({state:'visible'});
-    const showcase=await layout(page);
-    assert(!showcase.overflow,'showcase horizontal overflow');
-    assert(showcase.brokenImages.length===0,'showcase broken images: '+showcase.brokenImages.join(', '));
-    await screenshot(page,`live-${name}-showcase.png`);
-    await page.goBack({waitUntil:'domcontentloaded'});
-    await page.locator('#auth-view').waitFor({state:'visible'});
-    return {showcaseTitle:showcase.title,overflow:showcase.overflow};
+    try{
+     await page.locator('a.showcase-link').first().click();
+     await page.waitForURL('**/showcase.html',{timeout:30000});
+     await page.locator('#showcase-title').waitFor({state:'visible'});
+     const showcase=await layout(page);
+     await screenshot(page,`live-${name}-showcase.png`);
+     assert(!showcase.overflow,'showcase horizontal overflow: '+JSON.stringify(showcase.overflowingElements));
+     assert(showcase.brokenImages.length===0,'showcase broken images: '+showcase.brokenImages.join(', '));
+     return {showcaseTitle:showcase.title,overflow:showcase.overflow,overflowingElements:showcase.overflowingElements};
+    }finally{
+     if(new URL(page.url()).pathname==='/showcase.html'){
+      await page.goBack({waitUntil:'domcontentloaded'});
+      await page.locator('#auth-view').waitFor({state:'visible'});
+     }
+    }
    });
 
    await check(name,'authentication tabs switch correctly',async()=>{

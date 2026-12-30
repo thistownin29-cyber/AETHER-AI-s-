@@ -44,6 +44,26 @@ for (const [name, viewport] of Object.entries(viewports)) {
   });
 }
 
+test("showcase tablet layout does not overflow", async ({page}) => {
+  await page.setViewportSize({width: 834, height: 1112});
+  await page.goto("/showcase.html");
+  await expect(page.locator("#showcase-title")).toBeVisible();
+  await expectNoOverflow(page);
+});
+
+test("signed-out landing does not probe account-scoped APIs", async ({page}) => {
+  const protectedRequests = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (["/api/knowledge/preferences", "/api/sports/status"].includes(path)) protectedRequests.push(path);
+  });
+  await mockSignedOutApi(page);
+  await page.goto("/");
+  await expect(page.locator("#auth-view")).toBeVisible();
+  await page.waitForTimeout(250);
+  expect(protectedRequests).toEqual([]);
+});
+
 test("@visual desktop workspace keeps one clean shell and readable conversation", async ({page}) => {
   await page.setViewportSize(viewports.desktop);
   const errors = [];
