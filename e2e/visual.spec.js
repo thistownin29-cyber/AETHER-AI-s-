@@ -17,7 +17,7 @@ async function expectNoOverflow(page) {
 
 async function screenshot(page, name) {
   await settle(page);
-  await expect(page).toHaveScreenshot(name, {fullPage: true, animations: "disabled", maxDiffPixels: 100});
+  await expect(page).toHaveScreenshot(name, {fullPage: true, animations: "disabled", maxDiffPixels: 100, threshold: 0.01});
 }
 
 for (const [name, viewport] of Object.entries(viewports)) {
@@ -80,7 +80,16 @@ test("@visual mobile chat and drawer remain usable without overflow", async ({pa
   await screenshot(page, "workspace-mobile-drawer.png");
   await page.locator('.side-nav [data-section="dashboard-section"]').click();
   await expect(page.locator("#dashboard-section")).toBeVisible();
+  await expect(page.locator("#chat-section")).toBeHidden();
   await expect(page.locator("#chat-sidebar")).toBeHidden();
+  const incorrectlyVisible = await page.locator(".section-view.hidden").evaluateAll(sections =>
+    sections.filter(section => getComputedStyle(section).display !== "none").map(section => section.id)
+  );
+  expect(incorrectlyVisible).toEqual([]);
+  const header = await page.locator(".workspace-head").boundingBox();
+  const dashboard = await page.locator("#dashboard-section").boundingBox();
+  expect(Math.abs(dashboard.y - (header.y + header.height))).toBeLessThan(1);
+  expectNoOverflow(page);
   expect(errors).toEqual([]);
 });
 
@@ -150,6 +159,36 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await expect(page.locator("#retry-chat")).toBeHidden();
   await expect(page.locator("#chat-input")).toBeEnabled();
   await expect(page.locator("#chat-input")).toHaveValue("");
+});
+
+test("billing failure keeps the draft and offers explicit AETHER Core recovery", async ({page}) => {
+  await page.setViewportSize(viewports.desktop);
+  await mockAetherApi(page, {withConversation: false});
+  await page.route("**/api/chat", async route => {
+    await route.fulfill({
+      status: 402,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: "OpenAI reports that its API credit balance or billing limit is exhausted.",
+        code: "PROVIDER_BILLING_EXHAUSTED"
+      })
+    });
+  });
+  await page.goto("/");
+  await openPreviewConversation(page, {withConversation: false});
+  const message = "Keep this billing-failed draft safe.";
+  await page.locator("#chat-input").fill(message);
+  await page.locator("#send-chat").click();
+  await expect(page.locator("#chat-status")).toContainText("billing limit");
+  await expect(page.locator("#chat-setup-link")).toBeVisible();
+  await expect(page.locator("#chat-setup-link")).toHaveText("Configure AETHER Core · Auto ↗");
+  await expect(page.locator("#chat-input")).toHaveValue(message);
+  await page.locator("#chat-setup-link").click();
+  await expect(page.locator("#intelligence-section")).toBeVisible();
+  await expect(page.locator("#provider-select")).toHaveValue("auto");
+  await page.locator('.side-nav [data-section="chat-section"]').click();
+  await expect(page.locator("#retry-chat")).toBeVisible();
+  await expect(page.locator("#chat-input")).toHaveValue(message);
 });
 
 test("sending during a history load preserves earlier messages", async ({page}) => {
