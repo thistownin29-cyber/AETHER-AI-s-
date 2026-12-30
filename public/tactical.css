@@ -1,0 +1,411 @@
+/* Tactical deck: an additive layer over the existing workspace shell. */
+body.tactical-deck {
+  --tactical-emerald: #3ef2b2;
+  --tactical-cyan: #67e8f9;
+  --tactical-violet: #c4b5fd;
+  --tactical-ink: #050607;
+}
+body.tactical-deck .workspace-main {
+  position: relative;
+  isolation: isolate;
+}
+/* Reserve a real dock lane instead of covering the composer. */
+body.workspace-active.tactical-deck #workspace-view .workspace-main {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+}
+.tactical-stage,
+.tactical-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tactical-stage {
+  overflow: hidden;
+  z-index: 0;
+  contain: layout paint;
+}
+.tactical-overlay {
+  z-index: 3;
+}
+.tactical-stage::before,
+.tactical-stage::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) left top / 28px 1px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) left top / 1px 28px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) right top / 28px 1px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) right top / 1px 28px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) left bottom / 28px 1px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) left bottom / 1px 28px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) right bottom / 28px 1px no-repeat,
+    linear-gradient(var(--tactical-emerald), var(--tactical-emerald)) right bottom / 1px 28px no-repeat;
+  opacity: .42;
+}
+.tactical-stage::after {
+  inset: 0;
+  background-image: linear-gradient(rgba(103,232,249,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(103,232,249,.025) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 72%);
+  opacity: .7;
+}
+.tactical-word {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  color: rgba(196,181,253,.2);
+  font-size: clamp(70px, 13vw, 210px);
+  font-weight: 800;
+  letter-spacing: -.075em;
+  line-height: .8;
+  white-space: nowrap;
+  filter: blur(6px);
+  text-shadow: 0 0 45px rgba(62,242,178,.12);
+  user-select: none;
+}
+#tactical-orb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+.hud-box {
+  pointer-events: auto;
+  color: #d1fae5;
+  background: rgba(5,12,12,.92);
+  border: 1px solid rgba(103,232,249,.28);
+  box-shadow: 0 0 24px rgba(62,242,178,.08), inset 0 0 20px rgba(196,181,253,.025);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.hud-box::before,
+.hud-box::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--tactical-emerald);
+  border-style: solid;
+  opacity: .8;
+}
+.hud-box::before {
+  left: -1px;
+  top: -1px;
+  border-width: 1px 0 0 1px;
+}
+.hud-box::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+}
+.tactical-card {
+  position: absolute;
+  right: 42px;
+  top: 86px;
+  width: 220px;
+  padding: 13px 15px;
+  pointer-events: none;
+  font: 9px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .09em;
+}
+.tactical-card .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--tactical-emerald);
+  border-bottom: 1px solid rgba(103,232,249,.16);
+  padding-bottom: 9px;
+  margin-bottom: 8px;
+}
+.status-dot::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--tactical-emerald);
+  box-shadow: 0 0 8px var(--tactical-emerald);
+}
+.spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 7px 0;
+  color: #71827b;
+}
+.spec-row strong {
+  color: #a7f3d0;
+  font-weight: 500;
+}
+.orbit-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, color .2s, transform .2s;
+}
+.orbit-node:hover,
+.orbit-node:focus-visible {
+  outline: none;
+  color: var(--tactical-emerald);
+  border-color: var(--tactical-emerald);
+  box-shadow: 0 0 20px rgba(62,242,178,.2);
+  transform: scale(1.08);
+}
+.node-glyph {
+  font-size: 14px;
+  line-height: 1;
+}
+.node-1 { left: 8px; top: 26%; }
+.node-2 { left: 8px; bottom: 24%; }
+.node-3 { right: 8px; top: 26%; }
+.node-4 { right: 8px; bottom: 24%; }
+.tactical-header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 13px;
+  padding: 4px 7px;
+  border: 1px solid rgba(62,242,178,.22);
+  border-radius: 5px;
+  color: #8ff0c8;
+  background: rgba(62,242,178,.055);
+  font: 8px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .1em;
+  white-space: nowrap;
+}
+.tactical-header-status i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--tactical-emerald);
+  box-shadow: 0 0 7px var(--tactical-emerald);
+}
+.tactical-dock {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 5px;
+  background: rgba(5,12,12,.96);
+  border: 1px solid rgba(62,242,178,.28);
+  box-shadow: 0 10px 40px rgba(0,0,0,.4), 0 0 20px rgba(62,242,178,.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.tactical-unit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  color: #71827b;
+  background: transparent;
+  font: 8px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .07em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tactical-unit:hover,
+.tactical-unit:focus-visible,
+.tactical-unit.active {
+  outline: none;
+  color: #d1fae5;
+  background: rgba(62,242,178,.1);
+}
+.tactical-unit b {
+  color: #4b5e56;
+  font-weight: 400;
+}
+.tactical-unit .dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 6px currentColor;
+}
+/* Tactical color treatment is scoped to the signed-in workspace. */
+body.workspace-active.tactical-deck #workspace-view .aether-sidebar.chat-sidebar {
+  background: linear-gradient(180deg,rgba(6,18,16,.98),rgba(7,10,17,.99)) !important;
+  border-right-color: rgba(62,242,178,.22) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-brand,
+body.workspace-active.tactical-deck #workspace-view .workspace-title strong {
+  color: #eafff5 !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-brand b {
+  color: #67e8f9 !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-mark,
+body.workspace-active.tactical-deck #workspace-view .avatar {
+  background: linear-gradient(145deg,#a7f3d0,#67e8f9) !important;
+  color: #06130f !important;
+  box-shadow: 0 0 25px rgba(62,242,178,.2) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-profile,
+body.workspace-active.tactical-deck #workspace-view .side-search {
+  border-color: rgba(62,242,178,.2) !important;
+  background: rgba(62,242,178,.045) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-label {
+  color: #8fa89e !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-nav .app-nav-item {
+  color: #9eb5aa !important;
+  border-color: transparent !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-nav .app-nav-item > span {
+  color: #67e8f9 !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-nav .app-nav-item:hover {
+  color: #eafff5 !important;
+  border-color: rgba(62,242,178,.22) !important;
+  background: rgba(62,242,178,.07) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .side-nav .app-nav-item.active {
+  color: #eafff5 !important;
+  border-color: rgba(62,242,178,.32) !important;
+  background: linear-gradient(100deg,rgba(62,242,178,.17),rgba(103,232,249,.07)) !important;
+  box-shadow: inset 2px 0 #3ef2b2,0 8px 26px rgba(62,242,178,.08) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .workspace-head {
+  background: linear-gradient(100deg,rgba(5,20,17,.97),rgba(8,12,20,.97)) !important;
+  border-bottom-color: rgba(62,242,178,.24) !important;
+}
+body.workspace-active.tactical-deck #workspace-view .workspace-head .icon-button,
+body.workspace-active.tactical-deck #workspace-view .workspace-head .pill-toggle {
+  color: #d1fae5 !important;
+  border-color: rgba(62,242,178,.26) !important;
+  background: rgba(62,242,178,.055) !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-panel,
+body.workspace-active.tactical-deck #workspace-view #chat-section .ai-module {
+  border-color: rgba(62,242,178,.28) !important;
+  background: linear-gradient(155deg,rgba(6,20,17,.8),rgba(7,10,18,.9)) !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.05) !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-messages {
+  border-color: rgba(62,242,178,.2) !important;
+  background: radial-gradient(ellipse at 50% 0%,rgba(62,242,178,.07),transparent 58%),rgba(3,10,12,.3) !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .empty-chat {
+  border-color: rgba(62,242,178,.3) !important;
+  background: rgba(62,242,178,.045) !important;
+  color: #b7d8c9 !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-form {
+  border-color: rgba(62,242,178,.36) !important;
+  background: linear-gradient(135deg,rgba(6,20,17,.94),rgba(7,10,18,.97)) !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .composer-wrap,
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-form,
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-status {
+  max-width: 760px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section #send-chat {
+  background: linear-gradient(135deg,#a7f3d0,#67e8f9) !important;
+  color: #06130f !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-message.assistant {
+  background: linear-gradient(145deg,rgba(10,30,25,.94),rgba(10,16,24,.96)) !important;
+  border-color: rgba(62,242,178,.2) !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-message.user {
+  background: linear-gradient(135deg,rgba(20,105,78,.38),rgba(20,65,83,.3)) !important;
+  border-color: rgba(103,232,249,.32) !important;
+}
+/* Put the decorative canvas between the chat surface and its content. */
+body.tactical-deck.tactical-chat .tactical-stage { z-index: 1; }
+body.workspace-active.tactical-deck #workspace-view #chat-section {
+  z-index: auto !important;
+  isolation: auto !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-panel {
+  z-index: auto !important;
+  isolation: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.workspace-active.tactical-deck #workspace-view #chat-section .chat-panel > * {
+  position: relative !important;
+  z-index: 2 !important;
+}
+body.tactical-deck:not(.tactical-chat) .tactical-card,
+body.tactical-deck:not(.tactical-chat) .orbit-node,
+body.model-sheet-open .tactical-overlay {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .tactical-card { display: none; }
+}
+@media (max-width: 760px) {
+  .orbit-node,
+  .tactical-header-status { display: none; }
+  .tactical-word { top: 33%; font-size: 22vw; }
+  #tactical-orb { opacity: .75; }
+  .tactical-dock {
+    left: 12px;
+    right: 12px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    transform: none;
+    width: auto;
+    max-width: none;
+    overflow-x: auto;
+    justify-content: center;
+  }
+  .tactical-unit {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 5px;
+    font-size: 7px;
+  }
+  .tactical-unit > span:nth-child(2) {
+    overflow: hidden;
+    font-size: 0;
+    text-overflow: ellipsis;
+  }
+  .tactical-unit > span:nth-child(2)::after {
+    content: attr(data-short);
+    font-size: 7px;
+    letter-spacing: .07em;
+  }
+  .tactical-unit b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tactical-stage,
+  .tactical-stage *,
+  .tactical-overlay *,
+  .tactical-dock * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+html.reduce-motion .tactical-stage *,
+html.reduce-motion .tactical-overlay *,
+html.reduce-motion .tactical-dock * {
+  animation: none !important;
+  transition: none !important;
+}
