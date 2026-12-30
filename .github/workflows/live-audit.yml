@@ -23,6 +23,11 @@ jobs:
         run: node scripts/live-audit.mjs
         env:
           LIVE_BASE_URL: https://aether-ai-s.onrender.com
+      - name: Print audit report
+        if: always()
+        run: |
+          if [ -f test-results/live-audit/report.md ]; then cat test-results/live-audit/report.md; fi
+          if [ -f test-results/live-audit/report.json ]; then cat test-results/live-audit/report.json; fi
       - name: Upload screenshots and report
         if: always()
         uses: actions/upload-artifact@v4
