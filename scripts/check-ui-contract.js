@@ -102,7 +102,7 @@ const localAssets=[
  ...html.matchAll(/<script[^>]+src="([^"]+)"/g),
  ...html.matchAll(/<link[^>]+href="([^"]+\.css(?:\?[^"]*)?)"/g)
 ].map(match=>match[1]).filter(path=>path.startsWith("/"));
-localAssets.push("/code-security.js","/decision-engine.js","/chat-reliability-utils.js");
+localAssets.push("/code-security.js","/decision-engine.js","/chat-reliability-utils.js","/chat-handoff.js");
 const missingAssets=[];
 for(const asset of new Set(localAssets)){
  const file=asset.split("?")[0].replace(/^\/+/,"");

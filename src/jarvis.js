@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {pool} from "./db.js";
 import {config} from "./config.js";
+import {briefingConsentAllows} from "./jarvis-consent.js";
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from "node:crypto";
 
 const categories=["reminders","project_updates","important_alerts","calendar","weather","news","security","custom"];
@@ -85,16 +86,16 @@ function twilioReady(){return Boolean(config.TWILIO_ACCOUNT_SID&&config.TWILIO_A
 function encryptionKey(){if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Phone-number encryption is not configured."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");}
 function encryptDestination(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encryptionKey(),iv);const data=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return [iv.toString("base64"),cipher.getAuthTag().toString("base64"),data.toString("base64")].join(".");}
 function decryptDestination(value){const [iv,tag,data]=value.split(".");const decipher=createDecipheriv("aes-256-gcm",encryptionKey(),Buffer.from(iv,"base64"));decipher.setAuthTag(Buffer.from(tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(data,"base64")),decipher.final()]).toString("utf8");}
-async function twilioPost(path,params){
+export async function twilioPost(path,params){
  const auth=Buffer.from(config.TWILIO_API_KEY_SID+":"+config.TWILIO_API_KEY_SECRET).toString("base64");
- const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+config.TWILIO_ACCOUNT_SID+"/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
+ const response=await fetch("https://api.twilio.com/2010-04-01/Accounts/"+config.TWILIO_ACCOUNT_SID+"/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),redirect:"error"});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(data.message||"Telephony provider request failed."),{status:502});
  return data;
 }
-async function twilioVerifyPost(path,params){
+export async function twilioVerifyPost(path,params){
  const auth=Buffer.from(config.TWILIO_API_KEY_SID+":"+config.TWILIO_API_KEY_SECRET).toString("base64");
- const response=await fetch("https://verify.twilio.com/v2/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000)});
+ const response=await fetch("https://verify.twilio.com/v2/"+path,{method:"POST",headers:{Authorization:"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params),signal:AbortSignal.timeout(20000),redirect:"error"});
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(data.message||"Phone verification provider request failed."),{status:502});
  return data;
@@ -182,10 +183,11 @@ async function claimBriefings(){
  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 }
 async function deliverBriefing(job){
- const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.language,p.voice_provider,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
+ const initialJob=await pool.query("SELECT status FROM notification_jobs WHERE id=$1 AND user_id=$2",[job.id,job.user_id]);
+ const q=await pool.query("SELECT c.destination_encrypted,c.verified_at,c.enabled,c.revoked_at,p.briefing_enabled,p.timezone,p.quiet_hours_enabled,p.quiet_start,p.quiet_end,p.max_calls_per_day,p.max_calls_per_week,p.locale,p.language,p.voice_provider,p.categories,p.assistant_name,p.personality,p.custom_personality,p.tone "+
  "FROM notification_channel_consents c JOIN assistant_preferences p ON p.user_id=c.user_id WHERE c.user_id=$1 AND c.channel=$2",[job.user_id,job.channel]);
  const settings=q.rows[0];
- if(!settings?.enabled||(job.channel==="voice"&&(!settings.verified_at||settings.voice_provider!=="twilio"))||!settings.briefing_enabled){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
+ if(!briefingConsentAllows({channel:job.channel,consent:settings,jobStatus:initialJob.rows[0]?.status})){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
  const clock=localClock(settings.timezone),toMinutes=v=>{const [h,m]=String(v).slice(0,5).split(":").map(Number);return h*60+m;};
  if(settings.quiet_hours_enabled&&inQuietHours(clock,toMinutes(settings.quiet_start),toMinutes(settings.quiet_end))){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1",[job.id]);return;}
  if(job.channel==="voice"){
@@ -203,16 +205,16 @@ async function deliverBriefing(job){
    const generated=await (await import("./providers.js")).generateReply(job.user_id,"auto",undefined,messages);
    spoken=String(generated.text).replace(/\s+/g," ").slice(0,1200);
   }
-  const consentCheck=await pool.query("SELECT enabled,verified_at FROM notification_channel_consents WHERE user_id=$1 AND channel=$2",[job.user_id,job.channel]);
+  const consentCheck=await pool.query("SELECT c.enabled,c.revoked_at,c.verified_at,c.destination_encrypted,p.briefing_enabled,p.voice_provider FROM notification_channel_consents c LEFT JOIN assistant_preferences p ON p.user_id=c.user_id WHERE c.user_id=$1 AND c.channel=$2",[job.user_id,job.channel]);
   const jobCheck=await pool.query("SELECT status FROM notification_jobs WHERE id=$1",[job.id]);
-  if(!consentCheck.rows[0]?.enabled||(job.channel==="voice"&&!consentCheck.rows[0]?.verified_at)||jobCheck.rows[0]?.status!=="processing"){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
+  if(!briefingConsentAllows({channel:job.channel,consent:consentCheck.rows[0],jobStatus:jobCheck.rows[0]?.status})){await pool.query("UPDATE notification_jobs SET status='cancelled' WHERE id=$1 AND status='processing'",[job.id]);return;}
   if(job.channel==="in_app"){
    await pool.query("UPDATE notification_jobs SET body=$2,status='sent',sent_at=now() WHERE id=$1",[job.id,spoken]);
    await pool.query("INSERT INTO notification_delivery_events(job_id,provider,status) VALUES($1,'internal','delivered')",[job.id]);return;
   }
   const body="Hello. This is "+(settings.assistant_name||"AETHER")+" with your scheduled briefing. "+spoken;
   const xml='<Response><Say language="'+String(settings.locale||"en-US").replace(/[^a-zA-Z0-9-]/g,"")+'">'+xmlEscape(body)+'</Say><Hangup/></Response>';
-  const call=await twilioPost("Calls.json",{To:decryptDestination(settings.destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
+  const call=await twilioPost("Calls.json",{To:decryptDestination(consentCheck.rows[0].destination_encrypted),From:config.TWILIO_CALLER_ID,Twiml:xml});
   await pool.query("UPDATE notification_jobs SET body=$2,status='sent',sent_at=now() WHERE id=$1",[job.id,body]);
   await pool.query("INSERT INTO notification_delivery_events(job_id,provider,provider_message_id,status) VALUES($1,'twilio',$2,'queued')",[job.id,call.sid||null]);
  }catch(e){await pool.query("UPDATE notification_jobs SET status='failed' WHERE id=$1",[job.id]);console.error("AETHER JARVIS briefing delivery failed:",e.message);}

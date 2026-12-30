@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="/aether-visuals.css?v=20261229-layout-structure-fix-3">
   <link rel="stylesheet" href="/design-system.css?v=20261230-design-1">
   <link rel="stylesheet" href="/obsidian.css?v=20261230-obsidian-cinematic-4">
-  <script defer src="/aether-visuals.js?v=20261230-cinematic-1"></script>
+  <link rel="stylesheet" href="/tactical.css?v=20261230-tactical-3">
+  <link rel="stylesheet" href="/galaxy.css?v=20261230-galaxy-2">
+  <script defer src="/aether-visuals.js?v=20261230-cinematic-2"></script>
   <script type="module" src="/chat-reliability.js?v=20261230-chat-reliability-1"></script>
-  <script type="module" src="/app.js?v=20261230-chat-reliability-1"></script>
-  <script type="module" src="/workspace.js?v=20261229-layout-structure-fix-1"></script>
-  <script type="module" src="/intelligence.js?v=20261230-free-local-setup-1"></script><script type="module" src="/coding.js?v=20261226-secure-context-3"></script><script type="module" src="/trading.js?v=20261226-multi-strategy-1"></script><script type="module" src="/tools-directory.js?v=20261226-catalog-1"></script><script type="module" src="/sports.js?v=20261226-sports-1"></script>
+  <script type="module" src="/app.js?v=20261230-ai-audit-2"></script>
+  <script type="module" src="/workspace.js?v=20261230-ai-audit-2"></script>
+  <script type="module" src="/intelligence.js?v=20261230-ai-audit-2"></script><script type="module" src="/coding.js?v=20261226-secure-context-3"></script><script type="module" src="/trading.js?v=20261226-multi-strategy-1"></script><script type="module" src="/tools-directory.js?v=20261226-catalog-1"></script><script type="module" src="/sports.js?v=20261226-sports-1"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -143,7 +145,7 @@
             <label>Preferred speaking speed <span class="inline-value" id="speaking-rate-value">1.0×</span><input name="speakingRate" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
             <label>Timezone<input name="timezone" maxlength="80" value="UTC" placeholder="e.g. America/Mexico_City"></label>
             <label class="check-setting"><input name="briefingEnabled" type="checkbox"> Enable daily briefing</label>
-            <p class="wide muted briefing-disclosure">Scheduled briefings use your recent AETHER chat history and your connected AI provider to prepare a private in-app summary or spoken phone update, depending on which channel you enable. Provider usage charges may apply. AETHER does not monitor outside services unless you connect and authorize them. Voice ID and speaking-speed preferences are saved, but current Twilio calls use Twilio’s supported default speech voice; selectable voice catalogs are a later step.</p>
+            <p class="wide muted briefing-disclosure">Scheduled briefings use your recent AETHER chat history and your configured AETHER Core model (Auto select) to prepare a private in-app summary or spoken phone update, depending on which channel you enable. AETHER Core hosting may incur costs; external providers are not used automatically. AETHER does not monitor outside services unless you connect and authorize them. Voice ID and speaking-speed preferences are saved, but current Twilio calls use Twilio’s supported default speech voice; selectable voice catalogs are a later step.</p>
             <label>Briefing time<input name="briefingTime" type="time" value="08:00"></label>
             <fieldset class="wide category-settings"><legend>Briefing days</legend><label><input type="checkbox" name="briefingDays" value="1" checked> Mon</label><label><input type="checkbox" name="briefingDays" value="2" checked> Tue</label><label><input type="checkbox" name="briefingDays" value="3" checked> Wed</label><label><input type="checkbox" name="briefingDays" value="4" checked> Thu</label><label><input type="checkbox" name="briefingDays" value="5" checked> Fri</label><label><input type="checkbox" name="briefingDays" value="6"> Sat</label><label><input type="checkbox" name="briefingDays" value="0"> Sun</label></fieldset>
             <label>Quiet hours start<input name="quietStart" type="time" value="21:00"></label>
@@ -291,5 +293,7 @@
     </section>
   </main>
   <footer><span>© 2026 AETHER AI</span><span>Built for a more connected intelligence.</span></footer>
+  <script defer src="/tactical.js?v=20261230-tactical-3"></script>
+  <script defer src="/galaxy.js?v=20261230-galaxy-2"></script>
 </body>
 </html>

@@ -154,4 +154,5 @@
   window.addEventListener("pagehide", stop, {once: true});
   window.addEventListener("pageshow", start);
   motionPreference?.addEventListener?.("change", event => event.matches ? stop() : start());
+  window.aetherField = {start, stop, canvas};
 })();

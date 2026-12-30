@@ -25,7 +25,7 @@
 
 ## Optional JARVIS phone calls
 
-Scheduled in-app briefings and voice calls are separate from the core chat workspace. Keep the scheduler disabled until the migrations and app are verified. In-app scheduled briefings require an enabled schedule, explicit in-app channel consent, and a connected AI provider. Outbound calls additionally require explicit voice consent, a verified destination, and Twilio server-side configuration: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID`, and `TWILIO_CALLER_ID`. Never enable calling without the account owner's explicit authorization. The global daily call cap defaults to 50.
+Scheduled in-app briefings and voice calls are separate from the core chat workspace. Keep the scheduler disabled until the migrations and app are verified. In-app scheduled briefings require an enabled schedule, explicit in-app channel consent, and a configured, reachable AETHER Core model (Auto select; external providers are not used automatically). Outbound calls additionally require explicit voice consent, a verified destination, and Twilio server-side configuration: `TWILIO_ACCOUNT_SID`, `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`, `TWILIO_VERIFY_SERVICE_SID`, and `TWILIO_CALLER_ID`. Never enable calling without the account owner's explicit authorization. The global daily call cap defaults to 50.
 
 ## Security and operating notes
 
