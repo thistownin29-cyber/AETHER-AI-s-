@@ -1,5 +1,9 @@
 import {isSensitiveFile,redactSecrets} from "./code-security.js";
 const q = (s) => document.querySelector(s);
+const previewNonce = () => {
+ const value=q('meta[name="aether-csp-nonce"]')?.content?.trim()||'';
+ return /^[a-f0-9]{64}$/i.test(value)?value:'';
+};
 const storeKey = () => 'aether:coding-studio:' + (q('#account-email').textContent.trim().toLowerCase() || 'guest');
 let projects = [], currentProject = null, currentFile = null, aiAnswer = '', previewTimer = null, codingConversationId = null;
 function newProject(name) { return { id: String(Date.now()) + Math.random(), name, files: [{name:'index.html',content:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AETHER project</title><link rel="stylesheet" href="style.css"></head><body><main><h1>Hello AETHER</h1><p>Your project starts here.</p></main><script src="app.js"></script></body></html>'},{name:'style.css',content:'body{font:18px system-ui;background:#101827;color:white;padding:40px}h1{color:#72f5c1}'},{name:'app.js',content:'console.log("AETHER ready")'}] }; }
@@ -35,7 +39,7 @@ function runPreview(){
  html=html.replace(/<link\b(?=[^>]*\bhref=["'](?:\.\/)?style\.css["'])[^>]*>/gi,'');
  html=html.replace(/<script\b(?=[^>]*\bsrc=["'](?:\.\/)?app\.js["'])[^>]*>\s*<\/script>/gi,'');
  const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'\">";
- const styles='<style>'+css+'</style>',scripts='<script>'+js+'</script>';
+ const styles='<style>'+css+'</style>',nonce=previewNonce(),scripts=`<script${nonce?` nonce="${nonce}"`:''}>${js}</script>`;
  if(/<head\b[^>]*>/i.test(html))html=html.replace(/<head\b[^>]*>/i,m=>m+policy+styles);
  else html=policy+styles+html;
  if(/<\/body>/i.test(html))html=html.replace(/<\/body>/i,scripts+'</body>');
