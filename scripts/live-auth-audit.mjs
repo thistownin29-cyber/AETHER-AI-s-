@@ -61,13 +61,14 @@ async function waitForWorkspace(){
 async function captureInferenceStatus(){
  try{
   const result=await page.evaluate(async()=>{
-   const response=await fetch('/api/aether/status',{credentials:'same-origin'});
-   const body=await response.json().catch(()=>null);
-   return {httpStatus:response.status(),body};
+   try{
+    if(typeof window.aetherApi!=='function')throw new Error('Authenticated API helper is unavailable.');
+    return {httpStatus:200,body:await window.aetherApi('/api/aether/status')};
+   }catch(error){return {httpStatus:error.status||null,body:{error:error.message,code:error.code}};}
   });
   const source=result.body&&typeof result.body==='object'?result.body:{};
   // Whitelist non-secret diagnostics; never record the model URL or bearer token.
-  report.inference={httpStatus:result.httpStatus,configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired};
+  report.inference={httpStatus:result.httpStatus,configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired,error:source.error||null};
  }catch(error){report.inference={error:error.message};}
 }
 async function openDrawer(){
