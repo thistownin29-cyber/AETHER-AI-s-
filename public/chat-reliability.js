@@ -42,6 +42,23 @@ function clearDraft(id){
  try{localStorage.removeItem(key);}catch{}
  if(volatileDraft?.key===key)volatileDraft=null;
 }
+function updateFailedDraftContext(detail){
+ const previous=readDraft();
+ // Provider changes made while a request is in flight belong to that request.
+ // Once it has failed, an explicit picker/recovery change should be the context
+ // used by the next retry, not the context of the request that just failed.
+ if(!previous?.failed)return;
+ const draft=normalizeDraft({
+  ...previous,
+  provider:detail.provider||previous.provider,
+  // Model IDs are provider-specific. In particular, never carry an OpenAI
+  // model into Auto/AETHER Core recovery.
+  model:detail.model,
+  failed:true
+ });
+ if(draft)writeDraft(draft);
+}
+window.addEventListener("aether:chat-provider-changed",event=>updateFailedDraftContext(event.detail||{}));
 function setStatus(text,error=false){
  const el=document.querySelector("#chat-status");if(!el)return;
  el.textContent=text;el.classList.toggle("error",error);

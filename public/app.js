@@ -233,7 +233,13 @@ async function loadModelCatalog(provider){
   if(provider!=="aether"){const option=document.createElement("option");option.value=providerDefaults[provider]||"";option.label="Provider default (catalog unavailable)";list.append(option);}
  }
 }
-document.querySelector("#provider-select").addEventListener("change",event=>{loadModelCatalog(event.target.value);});
+document.querySelector("#provider-select").addEventListener("change",event=>{
+ const provider=event.target.value;
+ loadModelCatalog(provider);
+ // A failed draft must follow an explicit provider change. Otherwise Retry
+ // restores the failed provider and its provider-specific model from storage.
+ window.dispatchEvent(new CustomEvent("aether:chat-provider-changed",{detail:{provider,model:undefined}}));
+});
 document.querySelector("#topTrendsBtn")?.addEventListener("click",()=>activateSection("trends-section"));
 document.querySelector("#closeTrendsBtn")?.addEventListener("click",()=>activateSection("chat-section"));
 const composerInput=document.querySelector("#chat-input");
@@ -251,7 +257,13 @@ document.querySelector("#chat-setup-link")?.addEventListener("click",event=>{
   return;
  }
  activateSection("intelligence-section");
- if(billing){const selector=document.querySelector("#provider-select");if(selector){selector.value="auto";selector.dispatchEvent(new Event("change",{bubbles:true}));}}
+ if(billing){
+  const selector=document.querySelector("#provider-select");
+  if(selector){selector.value="auto";selector.dispatchEvent(new Event("change",{bubbles:true}));}
+  // Also notify when Auto was already selected (including after a refresh),
+  // so an older saved external-provider context cannot survive recovery.
+  window.dispatchEvent(new CustomEvent("aether:chat-provider-changed",{detail:{provider:"auto",model:undefined}}));
+ }
  const setup=document.querySelector("#aether-core-setup");
  if(setup){setup.open=true;setup.scrollIntoView({block:"start"});setup.querySelector("summary")?.focus({preventScroll:true});}
 });
