@@ -17,6 +17,7 @@ const [base,remote,caddy,envExample,gitignore,windowsSetup,shellSetup,core,clien
  readFile(join(root,"src/config.js"),"utf8"),
  readFile(join(root,"src/aether-core-utils.js"),"utf8")
 ]);
+const anthropicVersions=[...providers.matchAll(/anthropic-version["']?\]?\s*(?::|=)\s*["']([^"']+)["']/g)].map(match=>match[1]);
 const checks=[
  [base.includes('"127.0.0.1:11434:11434"'),"Ollama must bind to loopback only."],
  [remote.includes("cloudflare/cloudflared")&&remote.includes("- tunnel")&&remote.includes("- --no-autoupdate")&&remote.includes("- --url")&&remote.includes("- http://caddy:8080"),"Quick Tunnel must forward to the internal Caddy proxy."],
@@ -32,7 +33,7 @@ const checks=[
  [shellSetup.includes("openssl rand -hex 32")&&shellSetup.includes("/dev/urandom")&&shellSetup.includes("ollama pull qwen3.5:4b"),"macOS/Linux setup must generate a cryptographic token and install the starter model."],
  [shellSetup.includes("logs -f cloudflared")&&!shellSetup.includes("echo \"$TOKEN\""),"macOS/Linux setup must show tunnel logs without printing the secret token."],
  [client.includes('redirect:"error"')&&client.includes("readJsonLimited(response,1_000_000)")&&client.includes("readJsonLimited(response,4_000_000)")&&providers.includes('redirect:"error"')&&providers.includes('fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"})'),"Inference and external-provider requests must reject redirects so authorization headers cannot be forwarded to another host."],
- [(providers.match(/2023-06-01/g)||[]).length===3&&!providers.includes("2026-10-21"),"All three Anthropic API call sites must use anthropic-version 2023-06-01."],
+ [anthropicVersions.length===3&&anthropicVersions.every(version=>version==="2023-06-01"),"All three Anthropic API call sites must use anthropic-version 2023-06-01."],
  [config.includes("isSecureAetherModelUrl")&&utils.includes('url.protocol==="https:"')&&utils.includes("localHost"),"Remote inference endpoints must use HTTPS; plain HTTP is allowed only for loopback development."]
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);
