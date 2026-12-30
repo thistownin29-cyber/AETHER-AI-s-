@@ -54,7 +54,11 @@ async function api(path,options={},retry=true){
 window.aetherApi=api;
 async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch(error){const reason=/invalid or expired|expired.*sign in/i.test(error?.message||"")?"Your session expired. Please sign in again.":"";showAuth(reason);}}
 function status(text,error=false){const el=document.querySelector("#chat-status");el.textContent=text;el.classList.toggle("error",error);}
-function setCoreSetupVisible(visible){const button=document.querySelector("#chat-setup-link");if(button)button.hidden=!visible;}
+function setCoreSetupVisible(visible,recovery=""){
+ const button=document.querySelector("#chat-setup-link");if(!button)return;
+ button.hidden=!visible;button.dataset.recovery=recovery;
+ button.textContent=recovery==="billing"?"Configure AETHER Core · Auto ↗":"Open free local setup ↗";
+}
 function appendMessage(role,content,meta="",sources=[]){const root=document.querySelector("#chat-messages");root.querySelector(".empty-chat")?.remove();const item=document.createElement("article");item.className="chat-message "+role;const who=document.createElement("strong");who.textContent=role==="user"?"You":"AETHER";let displayContent=content,resolvedSources=Array.isArray(sources)?sources:[];if(role==="assistant"){const parts=content.split(/\nSources\n/);if(parts.length>1){displayContent=parts.shift();if(!resolvedSources.length)resolvedSources=parts.join("\n").split("\n").map(line=>{const match=line.match(/^\[S\d+\]\s+(.+?)\s+—\s+(https:\/\/\S+)$/);return match?{title:match[1],url:match[2],provider:"source"}:null;}).filter(Boolean);}}const body=document.createElement("p");body.textContent=displayContent;item.append(who,body);if(meta){const small=document.createElement("small");small.textContent=meta;item.append(small);}if(role==="assistant"&&resolvedSources.length){const section=document.createElement("section");section.className="chat-sources";const heading=document.createElement("strong");heading.textContent="Research sources";section.append(heading);for(const source of resolvedSources){if(!source||typeof source.url!=="string")continue;try{const url=new URL(source.url);if(url.protocol!=="https:")continue;const link=document.createElement("a");link.href=url.toString();link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title+" · "+(source.provider||"source")+(source.publishedAt?" · "+source.publishedAt:"");section.append(link);}catch{}}if(section.childElementCount>1)item.append(section);}root.append(item);root.scrollTop=root.scrollHeight;return item;}
 let providerDefaults={};
 async function loadProviders(){const data=await api("/api/providers"),root=document.querySelector("#provider-list"),selector=document.querySelector("#provider-select");root.replaceChildren();providerDefaults={};for(const p of data.providers){providerDefaults[p.id]=p.defaultModel;const option=selector.querySelector('option[value="'+p.id+'"]');if(option)option.disabled=!p.connected;const row=document.createElement("div");row.className="provider-row";const info=document.createElement("span"),name=document.createElement("strong"),state=document.createElement("small");name.textContent=p.label;state.textContent=p.isNative?(p.connected?"Model catalog reachable · server-managed":p.setupRequired?"Free local setup required · Ollama/vLLM":p.configured?"Model configured · host unreachable":"Independent model not configured"):p.connected?"Connected · permission active":p.hasKey?"Saved key · permission needed":"Not connected";info.append(name,state);row.append(info);if(p.hasKey){const remove=document.createElement("button");remove.type="button";remove.className="text-button";remove.textContent=p.connected?"Disconnect & revoke":"Remove saved key";remove.addEventListener("click",async()=>{try{await api("/api/providers/"+p.id,{method:"DELETE"});await loadProviders();}catch(e){document.querySelector("#provider-status").textContent=e.message;}});row.append(remove);}root.append(row);}if(selector.value!=="auto"&&selector.selectedOptions[0]?.disabled)selector.value="auto";if(selector.value!=="auto")loadModelCatalog(selector.value);}
@@ -164,12 +168,13 @@ document.querySelector("#chat-form").addEventListener("submit",async event=>{
    const isCurrent=requestNumber===chatRequest;
    if(isCurrent){pendingMessage.remove();if(!input.value){input.value=messageText;resizeComposer();}}
    const coreSetup=e.code==="AETHER_CORE_NOT_CONFIGURED"||e.code==="AETHER_CORE_UNREACHABLE";
-   if(isCurrent)setCoreSetupVisible(coreSetup);
+   const billingRecovery=e.code==="PROVIDER_BILLING_EXHAUSTED";
+   if(isCurrent)setCoreSetupVisible(coreSetup||billingRecovery,billingRecovery?"billing":"");
    const failureEvent=new CustomEvent("aether:chat-failed",{detail:{...requestState,message:messageText,draftId}});
    window.dispatchEvent(failureEvent);
    if(isCurrent&&!failureEvent.detail.stale){
     const draftNote=failureEvent.detail.draftId?(failureEvent.detail.persistent?" Draft saved in this browser; use Retry saved message.":" Draft retained for this tab; browser storage could not save it."):"";
-    status(e.message+draftNote+(coreSetup?" Open the free local setup panel below.":""),true);
+    status(e.message+draftNote+(coreSetup?" Open the free local setup panel below.":billingRecovery?" Open AETHER Core setup to use Auto, then retry your saved message.":""),true);
    }
    return;
   }
@@ -217,7 +222,11 @@ composerInput?.addEventListener("input",resizeComposer);
 composerInput?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();document.querySelector("#chat-form")?.requestSubmit();}});
 document.querySelector("#chat-search")?.addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();document.querySelectorAll("#conversation-list .conversation-row").forEach(row=>{const title=row.querySelector(".conversation-open")?.textContent?.toLowerCase()||"";row.hidden=Boolean(q)&&!title.includes(q);});});
 document.querySelector("#new-chat").addEventListener("click",newConversation);
-document.querySelector("#chat-setup-link")?.addEventListener("click",()=>{setCoreSetupVisible(false);activateSection("intelligence-section");});
+document.querySelector("#chat-setup-link")?.addEventListener("click",event=>{
+ const button=event.currentTarget,billing=button.dataset.recovery==="billing";
+ setCoreSetupVisible(false);activateSection("intelligence-section");
+ if(billing){const selector=document.querySelector("#provider-select");if(selector){selector.value="auto";selector.dispatchEvent(new Event("change",{bubbles:true}));}}
+});
 
 const jarvisForm=document.querySelector("#jarvis-form");
 function setJarvisStatus(text,error=false){const el=document.querySelector("#jarvis-status");el.textContent=text;el.classList.toggle("error",error);}

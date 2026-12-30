@@ -118,7 +118,7 @@ export async function chat(req,res){
    await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2 AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id=$1)",[id,req.user.id]).catch(()=>{});
   }
   console.error("Chat request failed:",error.message);
-  const code=typeof error.code==="string"&&error.code.startsWith("AETHER_CORE_")?error.code:undefined;
+  const code=typeof error.code==="string"&&(error.code.startsWith("AETHER_CORE_")||error.code==="PROVIDER_BILLING_EXHAUSTED")?error.code:undefined;
   res.status(error.status||500).json({error:error.status?error.message:"AETHER couldn't complete that request. Please try again.",...(code?{code}:{})});
  }
 }
