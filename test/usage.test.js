@@ -7,7 +7,7 @@ Object.assign(process.env,{
  JWT_AUDIENCE:"aether-ai-test",APP_ORIGIN:"http://127.0.0.1:3000",CREDENTIAL_ENCRYPTION_KEY:"0".repeat(64)
 });
 const {pool}=await import("../src/db.js");
-const {estimateTokenCost,getUsageSnapshot,ratesForProvider,reserveUsage,usageRatesFromEnv}=await import("../src/usage.js");
+const {completeUsage,estimateTokenCost,getUsageSnapshot,ratesForProvider,reserveUsage,usageRatesFromEnv}=await import("../src/usage.js");
 after(()=>pool.end());
 
 test("cost estimates use configured per-million token rates",()=>{
@@ -22,6 +22,14 @@ test("usage snapshots separate completed work from in-flight reservations",async
  const snapshot=await getUsageSnapshot("user-1",db);
  assert.equal(snapshot.used,3);assert.equal(snapshot.inFlight,1);assert.equal(snapshot.remaining,6);
  assert.equal(snapshot.estimatedCostUsd,0.25);assert.equal(snapshot.reservedCostUsd,0.1);assert.equal(snapshot.averageLatencyMs,125);
+});
+
+test("completion records actual tokens and the selected provider cost",async()=>{
+ let update;
+ const reservation={id:"usage-1",userId:"user-1",provider:"openai",model:"test-model",inputTokens:100,outputAllowanceTokens:50,rates:{inputPerMillion:2,outputPerMillion:5}};
+ const db={query:async(sql,params)=>{update=params;return {rows:[{}],rowCount:1};}};
+ await completeUsage(reservation,{outputText:"answer",inputTokens:1_000_000,outputTokens:2_000_000,provider:"openai",model:"test-model",latencyMs:25},db);
+ assert.equal(update[3],1_000_000);assert.equal(update[4],2_000_000);assert.equal(update[5],2_000_000);assert.equal(update[6],12);assert.equal(update[7],25);
 });
 
 test("hard request budgets reject before inserting a reservation",async t=>{

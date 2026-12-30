@@ -141,7 +141,7 @@ async function performChat(req,res,receipt){
    await completeUsage(reservation,{outputText:answer.text,inputTokens:answerUsage.inputTokens,outputTokens:answerUsage.outputTokens,provider:answer.provider,model:answer.model,latencyMs:generationLatency,rates},client);
    const usage=await getUsageSnapshot(req.user.id,client);
    response={...responseBase,usage,latencyMs:Date.now()-startedAt,idempotencyKey:receipt.key,idempotentReplay:false};
-   await completeChatReceipt({userId:req.user.id,key:receipt.key,requestHash:receipt.requestHash,response},client);
+   await completeChatReceipt({userId:req.user.id,key:receipt.key,requestHash:receipt.requestHash,claimToken:receipt.claimToken,response},client);
    await client.query("COMMIT");
   }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
   finally{client.release();}
@@ -149,7 +149,7 @@ async function performChat(req,res,receipt){
  }catch(error){
   if(reservation)await cancelUsage(reservation).catch(()=>{});
   if(createdConversation&&id)await pool.query("DELETE FROM conversations WHERE id=$1 AND user_id=$2 AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id=$1)",[id,req.user.id]).catch(()=>{});
-  await failChatReceipt({userId:req.user.id,key:receipt.key,requestHash:receipt.requestHash,errorCode:typeof error.code==="string"?error.code.slice(0,80):null}).catch(()=>{});
+  await failChatReceipt({userId:req.user.id,key:receipt.key,requestHash:receipt.requestHash,claimToken:receipt.claimToken,errorCode:typeof error.code==="string"?error.code.slice(0,80):null}).catch(()=>{});
   return sendChatError(res,error);
  }
  res.json(response);

@@ -16,9 +16,10 @@ export function newIdempotencyKey(value){
 }
 
 export async function claimChatReceipt({userId,key,requestHash},db=pool){
- const inserted=await db.query(`INSERT INTO chat_request_receipts(user_id,idempotency_key,request_hash,status)
-  VALUES($1,$2,$3,'processing') ON CONFLICT(user_id,idempotency_key) DO NOTHING RETURNING user_id,idempotency_key,request_hash,status`,[userId,key,requestHash]);
- if(inserted.rowCount)return {action:"process",key,requestHash};
+ const claimToken=randomUUID();
+ const inserted=await db.query(`INSERT INTO chat_request_receipts(user_id,idempotency_key,request_hash,claim_token,status)
+  VALUES($1,$2,$3,$4,'processing') ON CONFLICT(user_id,idempotency_key) DO NOTHING RETURNING user_id,idempotency_key,request_hash,status`,[userId,key,requestHash,claimToken]);
+ if(inserted.rowCount)return {action:"process",key,requestHash,claimToken};
  for(let attempt=0;attempt<3;attempt++){
   const found=await db.query("SELECT user_id,idempotency_key,request_hash,status,response_json,updated_at FROM chat_request_receipts WHERE user_id=$1 AND idempotency_key=$2",[userId,key]);
   const receipt=found.rows[0];
@@ -29,26 +30,28 @@ export async function claimChatReceipt({userId,key,requestHash},db=pool){
    return {action:"replay",key,requestHash,response:receipt.response_json};
   }
   if(receipt.status==="failed"){
-   const claimed=await db.query(`UPDATE chat_request_receipts SET status='processing',error_code=NULL,updated_at=now(),completed_at=NULL
-    WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='failed' RETURNING user_id`,[userId,key,requestHash]);
-   if(claimed.rowCount)return {action:"process"};
+   const retryToken=randomUUID();
+   const claimed=await db.query(`UPDATE chat_request_receipts SET status='processing',claim_token=$4,error_code=NULL,updated_at=now(),completed_at=NULL
+    WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='failed' RETURNING user_id`,[userId,key,requestHash,retryToken]);
+   if(claimed.rowCount)return {action:"process",key,requestHash,claimToken:retryToken};
    continue;
   }
-  const reclaimed=await db.query(`UPDATE chat_request_receipts SET updated_at=now()
-   WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='processing' AND updated_at<now()-interval '${PROCESSING_LEASE_SECONDS} seconds' RETURNING user_id`,[userId,key,requestHash]);
-  if(reclaimed.rowCount)return {action:"process"};
+  const reclaimToken=randomUUID();
+  const reclaimed=await db.query(`UPDATE chat_request_receipts SET claim_token=$4,updated_at=now()
+   WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='processing' AND updated_at<now()-interval '${PROCESSING_LEASE_SECONDS} seconds' RETURNING user_id`,[userId,key,requestHash,reclaimToken]);
+  if(reclaimed.rowCount)return {action:"process",key,requestHash,claimToken:reclaimToken};
   throw receiptError("This chat request is already processing. Retry the saved message shortly.","IDEMPOTENCY_IN_PROGRESS");
  }
  throw receiptError("This chat request is already processing. Retry the saved message shortly.","IDEMPOTENCY_IN_PROGRESS");
 }
 
-export async function completeChatReceipt({userId,key,requestHash,response},db=pool){
+export async function completeChatReceipt({userId,key,requestHash,claimToken,response},db=pool){
  const result=await db.query(`UPDATE chat_request_receipts SET status='completed',response_json=$4,error_code=NULL,updated_at=now(),completed_at=now()
-  WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='processing' RETURNING user_id`,[userId,key,requestHash,JSON.stringify(response)]);
+  WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND claim_token=$5 AND status='processing' RETURNING user_id`,[userId,key,requestHash,JSON.stringify(response),claimToken]);
  if(!result.rowCount)throw Object.assign(new Error("The chat request receipt is no longer active."),{status:409,code:"IDEMPOTENCY_RECEIPT_EXPIRED"});
 }
 
-export async function failChatReceipt({userId,key,requestHash,errorCode=null},db=pool){
+export async function failChatReceipt({userId,key,requestHash,claimToken,errorCode=null},db=pool){
  await db.query(`UPDATE chat_request_receipts SET status='failed',error_code=$4,updated_at=now(),completed_at=NULL
-  WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND status='processing'`,[userId,key,requestHash,errorCode]);
+  WHERE user_id=$1 AND idempotency_key=$2 AND request_hash=$3 AND claim_token=$5 AND status='processing'`,[userId,key,requestHash,errorCode,claimToken]);
 }

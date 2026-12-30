@@ -6,7 +6,7 @@ Object.assign(process.env,{
  JWT_SECRET:"test-only-jwt-secret-with-at-least-32-characters",JWT_ISSUER:"http://127.0.0.1:3000",
  JWT_AUDIENCE:"aether-ai-test",APP_ORIGIN:"http://127.0.0.1:3000",CREDENTIAL_ENCRYPTION_KEY:"0".repeat(64)
 });
-const {claimChatReceipt,newIdempotencyKey}=await import("../src/chat-receipts.js");
+const {claimChatReceipt,completeChatReceipt,failChatReceipt,newIdempotencyKey}=await import("../src/chat-receipts.js");
 const {pool}=await import("../src/db.js");
 after(()=>pool.end());
 
@@ -28,6 +28,31 @@ test("a completed receipt replays its saved response",async()=>{
 test("a key cannot be reused for a different request",async()=>{
  const db={query:async sql=>sql.startsWith("INSERT INTO chat_request_receipts")?{rows:[],rowCount:0}:{rows:[{request_hash:"b".repeat(64),status:"completed",response_json:{reply:"old"}}],rowCount:1}};
  await assert.rejects(claimChatReceipt({userId,key,requestHash},db),error=>error.code==="IDEMPOTENCY_CONFLICT");
+});
+
+test("a stale lease claim cannot complete or fail a newer retry",async()=>{
+ let receipt={request_hash:requestHash,status:"processing",claim_token:"old-claim",response_json:null};
+ const db={query:async(sql,params=[])=>{
+  if(sql.startsWith("INSERT INTO chat_request_receipts"))return {rows:[],rowCount:0};
+  if(sql.startsWith("SELECT user_id"))return {rows:[receipt],rowCount:1};
+  if(sql.startsWith("UPDATE chat_request_receipts SET claim_token=$4")){receipt={...receipt,claim_token:params[3]};return {rows:[{}],rowCount:1};}
+  if(sql.startsWith("UPDATE chat_request_receipts SET status='completed'")){
+   if(params[4]!==receipt.claim_token||receipt.status!=="processing")return {rows:[],rowCount:0};
+   receipt={...receipt,status:"completed"};return {rows:[{}],rowCount:1};
+  }
+  if(sql.startsWith("UPDATE chat_request_receipts SET status='failed'")){
+   if(params[4]===receipt.claim_token)receipt={...receipt,status:"failed"};
+   return {rows:[],rowCount:0};
+  }
+  return {rows:[],rowCount:0};
+ }};
+ const claimed=await claimChatReceipt({userId,key,requestHash},db);
+ assert.equal(claimed.action,"process");assert.notEqual(claimed.claimToken,"old-claim");
+ await assert.rejects(completeChatReceipt({userId,key,requestHash,claimToken:"old-claim",response:{reply:"stale"}},db),error=>error.code==="IDEMPOTENCY_RECEIPT_EXPIRED");
+ await failChatReceipt({userId,key,requestHash,claimToken:"old-claim"},db);
+ assert.equal(receipt.status,"processing");
+ await completeChatReceipt({userId,key,requestHash,claimToken:claimed.claimToken,response:{reply:"new"}},db);
+ assert.equal(receipt.status,"completed");
 });
 
 test("an active receipt does not start a duplicate model request",async()=>{

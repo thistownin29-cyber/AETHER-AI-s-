@@ -27,6 +27,7 @@ test("password reset stores a hash and sends a single-use URL without exposing t
  const res=response();await requestPasswordReset({validated:{email:"person@example.com"}},res);
  assert.equal(res.statusCode,202);assert.ok(inserted);assert.ok(delivery);
  const text=delivery.body.text,raw=new URL(text.match(/https?:\/\/\S+/)[0]).searchParams.get("reset");
+ assert.ok(text.includes("\n\n"));assert.equal(text.includes("\\n"),false);
  assert.ok(raw);assert.equal(inserted[2],hash(raw));assert.notEqual(inserted[2],raw);assert.equal(delivery.body.to[0],"person@example.com");
 });
 

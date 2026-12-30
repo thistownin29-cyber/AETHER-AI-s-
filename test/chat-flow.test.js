@@ -31,14 +31,14 @@ async function query(sql,params=[]){
  if(text==="BEGIN"||text==="COMMIT"||text==="ROLLBACK"||text.startsWith("SELECT pg_advisory"))return {rows:[],rowCount:0};
  if(text.startsWith("INSERT INTO chat_request_receipts")){
   if(state.receipt)return {rows:[],rowCount:0};
-  state.receipt={user_id:params[0],idempotency_key:params[1],request_hash:params[2],status:"processing",response_json:null};return {rows:[state.receipt],rowCount:1};
+  state.receipt={user_id:params[0],idempotency_key:params[1],request_hash:params[2],claim_token:params[3],status:"processing",response_json:null};return {rows:[state.receipt],rowCount:1};
  }
  if(text.startsWith("SELECT user_id,idempotency_key,request_hash,status,response_json"))return {rows:state.receipt?[state.receipt]:[],rowCount:state.receipt?1:0};
  if(text.startsWith("UPDATE chat_request_receipts SET status='completed'")){
-  if(!state.receipt||state.receipt.status!=="processing")return {rows:[],rowCount:0};
+  if(!state.receipt||state.receipt.status!=="processing"||state.receipt.claim_token!==params[4])return {rows:[],rowCount:0};
   state.receipt={...state.receipt,status:"completed",response_json:JSON.parse(params[3])};return {rows:[state.receipt],rowCount:1};
  }
- if(text.startsWith("UPDATE chat_request_receipts SET status='failed'")){if(state.receipt)state.receipt.status="failed";return {rows:[],rowCount:0};}
+ if(text.startsWith("UPDATE chat_request_receipts SET status='failed'")){if(state.receipt?.claim_token===params[4])state.receipt.status="failed";return {rows:[],rowCount:0};}
  if(text.startsWith("INSERT INTO conversations")){state.conversation={id:conversationId,user_id:params[0]};return {rows:[{id:conversationId}],rowCount:1};}
  if(text.startsWith("SELECT id FROM conversations"))return {rows:state.conversation?[{id:conversationId}]:[],rowCount:state.conversation?1:0};
  if(text.startsWith("SELECT role,content FROM chat_messages"))return {rows:[],rowCount:0};
