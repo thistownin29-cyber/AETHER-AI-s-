@@ -14,6 +14,12 @@ test("retains the submitted message and its request context",()=>{
  assert.equal(draft.failed,true);
 });
 
+test("retains Cloudflare model IDs in saved request context",()=>{
+ const model="@cf/google/gemma-4-26b-a4b-it";
+ const draft=normalizeDraft({message:"Hello",model});
+ assert.equal(draft.model,model);
+});
+
 test("rejects empty drafts but preserves oversized text for recovery",()=>{
  assert.equal(normalizeDraft({message:"   "}),null);
  const oversized=normalizeDraft({message:"x".repeat(12001)});

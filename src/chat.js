@@ -31,7 +31,7 @@ export async function chat(req,res){
  if(!["auto","aether","openai","anthropic","gemini","openrouter"].includes(provider))return res.status(400).json({error:"Choose Auto, AETHER Core, OpenAI, Claude, Gemini, or OpenRouter."});
  if(!["standard","unified","deep"].includes(mode))return res.status(400).json({error:"Choose Unified, Standard, or Deep Work mode."});
  if(requestedConversationId!==undefined&&requestedConversationId!==null&&(!UUID_RE.test(String(requestedConversationId))))return res.status(400).json({error:"Invalid conversation ID."});
- if(model!==undefined&&(typeof model!=="string"||model.length>100||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(model)))return res.status(400).json({error:"Invalid model identifier."});
+ if(model!==undefined&&(typeof model!=="string"||model.length>100||! /^@?[a-zA-Z0-9._:/-]{1,100}$/.test(model)))return res.status(400).json({error:"Invalid model identifier."});
 
  let id=requestedConversationId||null;
  let createdConversation=false;

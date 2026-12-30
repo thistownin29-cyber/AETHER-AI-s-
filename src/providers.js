@@ -52,7 +52,7 @@ export async function listModels(req,res){
   if(!response.ok)throw Object.assign(new Error(data.error?.message||"Could not load this provider's model catalog."),{status:502});
   const rows=data.data||data.models||[];
   const models=rows.map(m=>({id:m.id||m.name?.replace(/^models\//,""),name:m.name||m.id,contextLength:m.context_length||null}))
-   .filter(m=>m.id&&/^[a-zA-Z0-9._:/-]{1,180}$/.test(m.id))
+   .filter(m=>m.id&&/^@?[a-zA-Z0-9._:/-]{1,180}$/.test(m.id))
    .sort((a,b)=>a.name.localeCompare(b.name)).slice(0,500);
   res.json({provider,models,source:"live provider catalog"});
  }catch(error){res.status(error.status||502).json({error:error.status?error.message:"The provider model catalog is temporarily unavailable."});}
@@ -121,7 +121,7 @@ export async function requestProvider(provider,apiKey,model,messages){
 export async function generateReply(userId,requestedProvider,requestedModel,messages,capability="general"){
  const automatic=requestedProvider==="auto";
  const order=automatic?["aether"]:[requestedProvider];
- if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
+ if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^@?[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
  let lastError=null,foundCredential=false;
  for(const provider of order){
   if(!providers[provider])continue;
