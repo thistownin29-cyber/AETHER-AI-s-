@@ -69,7 +69,7 @@ async function captureInferenceStatus(){
   });
   const source=result.body&&typeof result.body==='object'?result.body:{};
   // Whitelist non-secret diagnostics; never record the model URL or bearer token.
-  report.inference={httpStatus:result.httpStatus,configured:source.configured,model:source.model,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired,error:source.error||null};
+  report.inference={httpStatus:result.httpStatus,configured:source.configured,model:source.model,configuredModel:source.configuredModel,modelFallback:source.modelFallback,mode:source.mode,reachable:source.reachable,reason:source.reason,upstreamHttpStatus:source.httpStatus,setupRequired:source.setupRequired,error:source.error||null};
  }catch(error){report.inference={error:error.message};}
 }
 async function openDrawer(){
@@ -257,7 +257,9 @@ for(const item of report.checks){
 const providerNote=report.aiGenerationVerified
  ? auditModel
   ? `AI generation passed with explicit model override ${auditModel}; the site default remains unverified.`
-  : 'AI generation passed in this run.'
+  : report.inference?.modelFallback
+   ? `AI generation passed through the disclosed compatibility fallback ${report.inference.modelFallback.from} → ${report.inference.modelFallback.to}; update the Render default when possible.`
+   : 'AI generation passed in this run.'
  : report.summary.blocked
  ? 'Blocked checks are not passes. The inference provider or its configuration prevented AI generation, so AI generation remains unverified until the provider is remediated and this check passes.'
  : 'AI generation was not verified; see the failed checks above.';

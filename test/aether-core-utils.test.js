@@ -6,9 +6,21 @@ import {
  extractAetherChatText,
  extractAetherModels,
  selectAetherModel,
+ aetherModelFallback,
+ resolveAetherModel,
  isSecureAetherModelUrl,
  isSecureAetherCatalogUrl
 } from "../src/aether-core-utils.js";
+
+test("maps only the known retired default with explicit compatibility metadata",()=>{
+ const retired="@cf/qwen/qwen3-30b-a3b-fp8";
+ const compatible="@cf/google/gemma-4-26b-a4b-it";
+ assert.deepEqual(aetherModelFallback(retired),{from:retired,to:compatible,reason:"retired_2026-11-20"});
+ assert.equal(resolveAetherModel(retired),compatible);
+ assert.equal(resolveAetherModel(compatible),compatible);
+ assert.equal(resolveAetherModel("custom-model"),"custom-model");
+ assert.equal(aetherModelFallback(compatible),null);
+});
 
 test("normalizes an OpenAI-compatible model catalog endpoint",()=>{
  assert.equal(aetherModelCatalogUrl("http://127.0.0.1:11434/v1"),"http://127.0.0.1:11434/v1/models");

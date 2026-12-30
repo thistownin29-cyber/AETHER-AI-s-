@@ -55,6 +55,23 @@ test("sends AETHER chat completions to Cloudflare's compatible endpoint",async()
  assert.equal(observed.body.messages.at(-1).content,"Hello");
 });
 
+test("uses a disclosed compatible default but preserves explicit retired selections",async()=>{
+ const retired="@cf/qwen/qwen3-30b-a3b-fp8";
+ const calls=[];
+ const client=createAetherCoreClient({...settings,AETHER_MODEL_NAME:retired},async(url,options)=>{
+  calls.push(JSON.parse(options.body));
+  return new Response(JSON.stringify({choices:[{message:{content:"AETHER is online."}}]}),{status:200,headers:{"Content-Type":"application/json"}});
+ });
+ const status=client.status();
+ assert.equal(status.configuredModel,retired);
+ assert.equal(status.model,settings.AETHER_MODEL_NAME);
+ assert.deepEqual(status.modelFallback,{from:retired,to:settings.AETHER_MODEL_NAME,reason:"retired_2026-11-20"});
+ await client.request([{role:"user",content:"Use the default"}]);
+ assert.equal(calls[0].model,settings.AETHER_MODEL_NAME);
+ await client.request([{role:"user",content:"Use this exact selection"}],retired);
+ assert.equal(calls[1].model,retired);
+});
+
 test("reports a missing Core endpoint as actionable free local setup",async()=>{
  const client=createAetherCoreClient({AETHER_MODEL_NAME:"test-model"},async()=>{throw new Error("Network must not be used without an endpoint");});
  assert.equal(client.status().setupRequired,true);

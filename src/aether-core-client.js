@@ -1,4 +1,4 @@
-import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText,extractAetherModels} from "./aether-core-utils.js";
+import {aetherModelCatalogUrl,aetherChatCompletionsUrl,extractAetherChatText,extractAetherModels,aetherModelFallback,resolveAetherModel} from "./aether-core-utils.js";
 
 async function readJsonLimited(response,maxBytes){
  const declared=Number(response.headers.get("content-length")||0);
@@ -35,7 +35,9 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
  const modelBaseUrl=settings.AETHER_MODEL_BASE_URL;
  const modelApiKey=settings.AETHER_MODEL_API_KEY;
  const catalogUrl=settings.AETHER_MODEL_CATALOG_URL||aetherModelCatalogUrl(modelBaseUrl);
- const modelName=settings.AETHER_MODEL_NAME||"";
+ const configuredModelName=settings.AETHER_MODEL_NAME||"";
+ const modelName=resolveAetherModel(configuredModelName);
+ const modelFallback=aetherModelFallback(configuredModelName);
  const timeoutMs=Number(settings.AETHER_MODEL_TIMEOUT_MS)||60000;
  function status(){
   return {
@@ -43,6 +45,8 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
    label:"AETHER Core",
    configured:Boolean(modelBaseUrl),
    model:modelName,
+   configuredModel:configuredModelName,
+   modelFallback,
    profiles:{
     coding:settings.AETHER_MODEL_CODING||null,research:settings.AETHER_MODEL_RESEARCH||null,
     quant:settings.AETHER_MODEL_QUANT||null,sports:settings.AETHER_MODEL_SPORTS||null,
@@ -123,7 +127,7 @@ export function createAetherCoreClient(settings={},fetchImpl=globalThis.fetch){
   const started=Date.now();
   const reply=await request([{role:"user",content:"Reply with exactly AETHER_READY."}],modelName);
   const normalized=reply.trim().replace(/\s+/g," ");
-  return {ok:/^AETHER_READY[.!]?$/i.test(normalized),model:modelName,latencyMs:Date.now()-started,response:normalized.slice(0,160)};
+  return {ok:/^AETHER_READY[.!]?$/i.test(normalized),model:modelName,configuredModel:configuredModelName,modelFallback,latencyMs:Date.now()-started,response:normalized.slice(0,160)};
  }
  return {status,probe,listModels,request,test};
 }
