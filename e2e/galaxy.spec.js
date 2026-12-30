@@ -62,6 +62,13 @@ test("galaxy uses real navigation, physics controls, and safe chat handoffs", as
   await expect(page.locator("#chat-input")).toHaveValue("Keep this existing draft");
   await expect(page.locator("#chat-status")).toContainText("existing draft was preserved");
 
+  await page.locator("#chat-input").fill("   ");
+  await page.locator('.side-nav [data-section="dashboard-section"]').click();
+  await page.locator("#galaxy-command-input").fill("Whitespace must survive");
+  await page.locator("#galaxy-command-form").evaluate(form => form.requestSubmit());
+  await expect(page.locator("#chat-input")).toHaveValue("   ");
+  await page.locator("#chat-input").fill("Keep this existing draft");
+
   await page.locator('.side-nav [data-section="dashboard-section"]').click();
   await page.locator("#galaxy-chat-feed .galaxy-chat-open").click();
   await expect(page.locator("#chat-section")).toBeVisible();

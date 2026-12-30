@@ -538,7 +538,7 @@
     const chatInput = document.querySelector("#chat-input");
     const chatStatus = document.querySelector("#chat-status");
     if (!chatInput) return;
-    if (chatInput.value.trim()) {
+    if (chatInput.value) {
       if (chatStatus) {
         chatStatus.textContent = "Your existing draft was preserved. The galaxy command was not sent.";
         chatStatus.classList.remove("error");
