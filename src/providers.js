@@ -104,7 +104,7 @@ export async function requestProvider(provider,apiKey,model,messages){
  const data=await response.json().catch(()=>({}));
  if(!response.ok){
   const details=data.error||{},raw=String(details.message||data.message||"The AI provider rejected the request."),code=String(details.code||details.type||data.code||"").toLowerCase(),diagnostic=(code+" "+raw).toLowerCase();
-  if(/insufficient_quota|payment_required|billing|credit balance|out of credits|hard_limit/.test(diagnostic)){
+  if(response.status===402||/insufficient_quota|payment_required|billing|credit balance|out of credits|hard_limit/.test(diagnostic)){
    throw Object.assign(new Error(spec.label+" reports that its API credit balance or billing limit is exhausted. Add credits or resolve billing with that provider, then retry. AETHER itself does not charge message credits. To stay independent, configure AETHER Core and select Auto; external providers require explicit manual selection."),{status:402,code:"PROVIDER_BILLING_EXHAUSTED"});
   }
   if(response.status===429){

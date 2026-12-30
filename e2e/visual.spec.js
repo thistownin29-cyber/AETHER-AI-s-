@@ -181,21 +181,52 @@ test("a failed response restores its draft and a retry renders the answer", asyn
   await expect(page.locator("#chat-input")).toHaveValue("");
 });
 
-test("billing failure keeps the draft and offers explicit AETHER Core recovery", async ({page}) => {
+test("billing recovery retries the saved draft through AETHER Core", async ({page}) => {
   await page.setViewportSize(viewports.desktop);
-  await mockAetherApi(page, {withConversation: false});
-  await page.route("**/api/chat", async route => {
+  const recoveryProviders = [
+    {id: "aether", label: "AETHER Core", defaultModel: "local-model", isNative: true, connected: true, configured: true, reachable: true, setupRequired: false, hasKey: false},
+    {id: "openai", label: "OpenAI", defaultModel: "gpt-test", isNative: false, connected: true, configured: true, hasKey: true, consented: true}
+  ];
+  await mockAetherApi(page, {withConversation: false, providers: recoveryProviders});
+  await page.route("**/api/providers/models**", async route => {
     await route.fulfill({
-      status: 402,
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({models: [{id: "gpt-test", name: "Test OpenAI model"}]})
+    });
+  });
+  const chatRequests = [];
+  await page.route("**/api/chat", async route => {
+    const body = JSON.parse(route.request().postData() || "{}");
+    chatRequests.push(body);
+    if (chatRequests.length === 1 || body.provider !== "auto") {
+      await route.fulfill({
+        status: 402,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "OpenAI reports that its API credit balance or billing limit is exhausted.",
+          code: "PROVIDER_BILLING_EXHAUSTED"
+        })
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        error: "OpenAI reports that its API credit balance or billing limit is exhausted.",
-        code: "PROVIDER_BILLING_EXHAUSTED"
+        conversationId: previewConversation.id,
+        reply: "Recovered through AETHER Core.",
+        provider: "aether",
+        model: "local-model"
       })
     });
   });
   await page.goto("/");
   await openPreviewConversation(page, {withConversation: false});
+  await page.locator("#model-sheet-toggle").click();
+  await page.locator("#provider-select").selectOption("openai");
+  await page.locator("#model-id").fill("gpt-test");
+  await page.locator("#model-sheet-close").click();
   const message = "Keep this billing-failed draft safe.";
   await page.locator("#chat-input").fill(message);
   await page.locator("#send-chat").click();
@@ -208,9 +239,20 @@ test("billing failure keeps the draft and offers explicit AETHER Core recovery",
   await expect(page.locator("#provider-select")).toHaveValue("auto");
   await expect(page.locator("#aether-core-setup")).toHaveAttribute("open", "");
   await expect(page.locator("#aether-core-setup summary")).toBeFocused();
+  const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem("aether:design-preview:chat-draft")));
+  expect(savedDraft.provider).toBe("auto");
+  expect(savedDraft.model).toBeUndefined();
   await page.locator('.side-nav [data-section="chat-section"]').click();
   await expect(page.locator("#retry-chat")).toBeVisible();
   await expect(page.locator("#chat-input")).toHaveValue(message);
+  await page.locator("#retry-chat").click();
+  await expect(page.locator("#chat-messages .chat-message.assistant").last()).toContainText("Recovered through AETHER Core.");
+  expect(chatRequests).toHaveLength(2);
+  expect(chatRequests[0].provider).toBe("openai");
+  expect(chatRequests[0].model).toBe("gpt-test");
+  expect(chatRequests[1].provider).toBe("auto");
+  expect(chatRequests[1].model).toBeUndefined();
+  await expect(page.locator("#retry-chat")).toBeHidden();
 });
 
 test("sending during a history load preserves earlier messages", async ({page}) => {

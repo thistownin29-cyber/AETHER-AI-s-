@@ -102,6 +102,14 @@ test("provider billing failures remain actionable",async t=>{
  );
 });
 
+test("an HTTP 402 billing status remains actionable without an upstream message",async t=>{
+ mockFetch(t,jsonResponse({error:{}},402));
+ await assert.rejects(
+  requestProvider("openai","test-openai-key","gpt-test",messages),
+  error=>error.status===402&&error.code==="PROVIDER_BILLING_EXHAUSTED"
+ );
+});
+
 test("provider request rate limits carry a recovery code",async t=>{
  mockFetch(t,jsonResponse({error:{message:"slow down"}},429));
  await assert.rejects(
