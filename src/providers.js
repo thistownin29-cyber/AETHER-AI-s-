@@ -11,6 +11,8 @@ const providers={
  gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
  openrouter:{label:"OpenRouter (multi-provider)",defaultModel:"openai/gpt-4.1-mini",endpoint:"https://openrouter.ai/api/v1/chat/completions"}
 };
+const CORE_SETUP_MESSAGE="AETHER Core is not configured. For free AI, start Ollama or vLLM on your own machine/server, then set AETHER_MODEL_BASE_URL and AETHER_MODEL_NAME in the AETHER server environment. No personal API key is required for a local runtime. External AI providers are never used automatically. Open Intelligence → AETHER Core → Free local setup for the guide.";
+const coreSetupError=()=>Object.assign(new Error(CORE_SETUP_MESSAGE),{status:409,code:"AETHER_CORE_NOT_CONFIGURED"});
 const key=()=>{if(!config.CREDENTIAL_ENCRYPTION_KEY)throw Object.assign(new Error("Provider connections are not configured on this server."),{status:503});return Buffer.from(config.CREDENTIAL_ENCRYPTION_KEY,"hex");};
 function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key(),iv);const ciphertext=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);return {ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
@@ -19,7 +21,7 @@ export async function listProviders(req,res){
  const core=await probeAetherCore();
  const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);
  res.json({providers:providerInfo.map(p=>{
-  if(p.id==="aether")return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,description:core.description,reason:core.reason};
+  if(p.id==="aether")return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,setupRequired:core.reason==="not_configured",description:core.description,reason:core.reason};
   const row=q.rows.find(r=>r.provider===p.id);
   return {...p,hasKey:Boolean(row),consented:Boolean(row?.consented),connected:Boolean(row?.consented),configured:Boolean(row?.consented)};
  })});
@@ -29,7 +31,7 @@ export async function listModels(req,res){
  if(!providers[provider])return res.status(400).json({error:"Choose a supported provider."});
  if(provider==="aether"){
   const core=await probeAetherCore();
-  if(!core.reachable)return res.status(409).json({error:core.description+(core.reason==="not_configured"?"":" The configured model host is not reachable.")});
+  if(!core.reachable)return res.status(409).json({error:core.reason==="not_configured"?CORE_SETUP_MESSAGE:core.description+" Check that your Ollama or vLLM server is running and its HTTPS endpoint is reachable from the AETHER server.",code:core.reason==="not_configured"?"AETHER_CORE_NOT_CONFIGURED":"AETHER_CORE_UNREACHABLE"});
   try{
    const models=await listAetherModels();
    if(!models.some(item=>item.id===config.AETHER_MODEL_NAME))models.unshift({id:config.AETHER_MODEL_NAME,name:"Configured default · "+config.AETHER_MODEL_NAME,contextLength:null});
@@ -125,5 +127,6 @@ export async function generateReply(userId,requestedProvider,requestedModel,mess
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
  if(lastError)throw lastError;
- throw Object.assign(new Error(!foundCredential?(automatic?"AETHER Core is not configured or reachable yet. Connect a self-hosted Ollama or vLLM model host in the AETHER server settings. External AI providers are never used automatically.":"That provider is not connected. Add its API key and explicitly select it in Settings first."):"No selected provider could complete the request."),{status:409});
+ if(!foundCredential&&(automatic||requestedProvider==="aether"))throw coreSetupError();
+ throw Object.assign(new Error(!foundCredential?"That provider is not connected. Add its API key and explicitly select it in Settings first.":"No selected provider could complete the request."),{status:409});
 }

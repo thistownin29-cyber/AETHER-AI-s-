@@ -105,8 +105,8 @@ async function loadAetherCoreStatus(){
   const data=await window.aetherApi("/api/aether/status");
   const profiles=Object.entries(data.profiles||{}).filter(([,model])=>Boolean(model)).map(([lane,model])=>lane+": "+model);
   if(data.reachable){el.textContent="MODEL CATALOG REACHABLE · "+data.model+" · chat generation still needs a live smoke test"+(profiles.length?" · specialists: "+profiles.join(", "):" · specialist profiles use the default model");el.classList.remove("error");}
-  else if(data.configured){el.textContent="CONFIGURED · inference host is not reachable"+(data.reason? " · "+data.reason:"")+" · check endpoint/network";el.classList.add("error");}
-  else{el.textContent="NOT CONFIGURED · Add AETHER_MODEL_BASE_URL to the AETHER server environment to activate the native model";el.classList.add("error");}
+  else if(data.configured){el.textContent="MODEL HOST UNREACHABLE · Your Ollama or vLLM server is configured, but the AETHER server cannot reach it. Check that it is running and its authenticated HTTPS endpoint is accessible.";el.classList.add("error");}
+  else{el.textContent="FREE LOCAL SETUP REQUIRED · Start Ollama or vLLM on your own machine/server, then set AETHER_MODEL_BASE_URL and AETHER_MODEL_NAME on the AETHER server. No personal AI-provider key is needed for a local runtime. Open the guide below.";el.classList.add("error");}
  }catch(error){el.textContent="Could not check AETHER Core status: "+error.message;el.classList.add("error");}
 }
 const aetherTestButton=$("#aether-core-test");
