@@ -2,6 +2,7 @@ import {chromium} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdir,readdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,isHealthy,urlPath} from './audit-utils.mjs';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
 const auditModel=process.env.LIVE_AUTH_AUDIT_MODEL?.trim()||null;
@@ -10,7 +11,7 @@ const viewports={desktop:{width:1440,height:1000},tablet:{width:834,height:1112}
 await mkdir(out,{recursive:true});
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
-const report={base,modelOverride:auditModel,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
+const report={base,modelOverride:auditModel,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],expectedConsoleErrors:[],pageErrors:[],failedRequests:[],expectedFailedRequests:[],httpErrors:[],expectedHttpErrors:[],cleanup:[]};
 let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null,awaitingInitialRefresh=false;
 
 function assert(value,message){if(!value)throw new Error(message);}
@@ -31,12 +32,13 @@ async function responseError(response){
  return data?.error||`HTTP ${response.status()}`;
 }
 function expectedRefreshResponse(response){
- const isRefresh=new URL(response.url()).pathname==="/api/auth/refresh"&&response.request().method()==="POST";
+ const expected={path:'/api/auth/refresh',method:'POST',status:401};
+ const isRefresh=urlPath(response.url())===expected.path&&response.request().method()===expected.method;
  if(!isRefresh)return false;
- const expected=awaitingInitialRefresh&&response.status()===401;
+ const matches=isExpectedAuthResponse(response,expected,awaitingInitialRefresh);
  // Only the first refresh in the fresh signed-out context is expected to be 401.
  awaitingInitialRefresh=false;
- return expected;
+ return matches;
 }
 function blockedProviderError(response,data){
  const code=String(data?.code||'');
@@ -99,16 +101,35 @@ try{
  context=await browser.newContext({viewport:viewports.desktop,reducedMotion:'reduce'});
  page=await context.newPage();
  page.setDefaultTimeout(30000);
- page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({viewport:currentViewport,text:message.text(),location:message.location()});});
+ page.on('console',message=>{
+  if(message.type()!=='error')return;
+  const item={viewport:currentViewport,text:message.text(),location:message.location()};
+  if(isExpectedAuthConsoleError(message,{path:'/api/auth/refresh',status:401}))report.expectedConsoleErrors.push(item);
+  else report.consoleErrors.push(item);
+ });
  page.on('pageerror',error=>report.pageErrors.push({viewport:currentViewport,text:error.message}));
- page.on('requestfailed',request=>report.failedRequests.push({viewport:currentViewport,method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'}));
+ page.on('requestfailed',request=>{
+  const item={viewport:currentViewport,method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'};
+  if(item.failure==='net::ERR_ABORTED')report.expectedFailedRequests.push(item);
+  else report.failedRequests.push(item);
+ });
  // A signed-out visitor is expected to receive 401 from the initial refresh.
  // Session-restoration checks below still fail if an authenticated refresh fails.
- page.on('response',response=>{const expected=expectedRefreshResponse(response);if(response.status()>=400&&!expected)report.httpErrors.push({viewport:currentViewport,method:response.request().method(),url:response.url(),status:response.status()});});
+ page.on('response',response=>{
+  const expected=expectedRefreshResponse(response);
+  if(response.status()<400)return;
+  const item={viewport:currentViewport,method:response.request().method(),url:response.url(),status:response.status()};
+  if(expected)report.expectedHttpErrors.push(item);
+  else report.httpErrors.push(item);
+ });
 
  const health=await context.request.get(base+'/health',{timeout:60000});
  const healthBody=await health.json().catch(()=>null);
  report.health={status:health.status(),body:healthBody};
+ await check('desktop','health endpoint reports a connected database',async()=>{
+  assert(isHealthy(report.health),`health returned HTTP ${health.status()}: ${JSON.stringify(healthBody)}`);
+  return {httpStatus:health.status(),body:healthBody};
+ });
 
  // Credentials are generated in this process and are never written to the report or logs.
  email=`live-auth-${Date.now()}-${randomBytes(6).toString('hex')}@example.com`;
@@ -252,15 +273,16 @@ try{
 }
 
 report.finishedAt=new Date().toISOString();
-report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,blocked:report.checks.filter(item=>item.status==='blocked').length,consoleErrors:report.consoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,httpErrors:report.httpErrors.length};
+report.summary={passed:report.checks.filter(item=>item.status==='passed').length,failed:report.checks.filter(item=>item.status==='failed').length,blocked:report.checks.filter(item=>item.status==='blocked').length,consoleErrors:report.consoleErrors.length,expectedConsoleErrors:report.expectedConsoleErrors.length,pageErrors:report.pageErrors.length,failedRequests:report.failedRequests.length,expectedFailedRequests:report.expectedFailedRequests.length,httpErrors:report.httpErrors.length,expectedHttpErrors:report.expectedHttpErrors.length};
 report.aiGenerationVerified=report.checks.some(item=>item.name==='AI chat returns a generated response'&&item.status==='passed');
 report.defaultAiGenerationVerified=report.aiGenerationVerified&&!auditModel;
+report.auditPassed=isAuditPassed(report,{requireAi:true});
 await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
 const screenshots=(await readdir(out)).filter(name=>name.endsWith('.png')).sort();
 const accountNote=report.accountCreated?'A random temporary test account was created through the registration UI. Credentials and tokens are not included in this report. The app has no account-deletion endpoint; logout and generated-conversation cleanup were attempted.':'No test account was created. Credentials and tokens are not included in this report.';
 // The inference object is whitelisted above and contains no model URL or bearer token.
 const inferenceNote=report.inference?JSON.stringify(report.inference):'Not captured.';
-const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,`Model override: ${auditModel||'site default'}`,'',`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
+const lines=['# Live authenticated AETHER AI browser audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,`Model override: ${auditModel||'site default'}`,'',`Audit result: ${report.auditPassed?'PASS':'FAIL'}`,`Checks: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.blocked} blocked`,`Console errors: ${report.summary.consoleErrors}; expected console errors: ${report.summary.expectedConsoleErrors}; page errors: ${report.summary.pageErrors}; failed requests: ${report.summary.failedRequests}; expected failed requests: ${report.summary.expectedFailedRequests}; HTTP errors: ${report.summary.httpErrors}; expected HTTP errors: ${report.summary.expectedHttpErrors}`,'',accountNote,'','## Inference diagnostics','',inferenceNote,'','## Checks',''];
 for(const item of report.checks){
  const details=item.status==='blocked'&&item.details?` — ${JSON.stringify(item.details)}`:'';
  lines.push(`- **${item.status.toUpperCase()}** [${item.viewport}] ${item.name}${item.error?' — '+item.error:''}${details}`);
@@ -278,5 +300,5 @@ lines.push('','## Console errors','',...(report.consoleErrors.length?report.cons
 await writeFile(join(out,'report.md'),lines.join('\n'));
 console.log(JSON.stringify(report.summary,null,2));
 console.log('Report: '+join(out,'report.md'));
-// Blocked provider checks are reported explicitly but do not hide unexpected audit failures.
-if(report.summary.failed||report.summary.pageErrors)process.exitCode=1;
+// A blocked provider or any unexpected audit error is not a passing launch.
+if(!report.auditPassed)process.exitCode=1;

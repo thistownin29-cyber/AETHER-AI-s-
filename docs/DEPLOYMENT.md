@@ -42,9 +42,11 @@ gh workflow run live-audit.yml --ref main
 gh workflow run live-auth-audit.yml --ref main
 ```
 
-Use `gh run list --limit 5` to find the new run IDs and `gh run watch <run-id> --exit-status` to watch one. The authenticated audit creates a random temporary account; credentials are not written to its report, and the app has no account-deletion route. Logout and conversation cleanup are best-effort.
+Use `gh run list --limit 5` to find the new run IDs and `gh run watch <run-id> --exit-status` to watch one. Each audit workflow accepts an optional `base_url` input containing the public HTTPS origin to test; leave it empty for the Render default, or provide the Railway public app URL for a separate Railway run. Do not use the Railway dashboard URL as the app origin.
 
-A launch is fully verified only when health, signed-out checks, authenticated UI checks, and real AI generation all pass. A `blocked` AI result is not a pass and must remain visible in the report.
+The authenticated audit creates a random temporary account; credentials are not written to its report, and the app has no account-deletion route. Logout and conversation cleanup are best-effort.
+
+A launch is fully verified only when health, signed-out checks, authenticated UI checks, and real AI generation all pass. A `blocked` AI result is not a pass and must remain visible in the report. Each report includes an explicit `auditPassed` result and exits nonzero for unhealthy health checks, failed or blocked checks, unexpected browser/HTTP/request errors, missing required AI proof, or failed cleanup. Intentional signed-out refresh and invalid-login `401` responses are recorded separately as expected errors.
 
 ## Optional JARVIS phone calls
 
