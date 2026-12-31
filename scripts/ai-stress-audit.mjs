@@ -2,7 +2,7 @@ import {chromium} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,urlPath} from './audit-utils.mjs';
+import {createAuthErrorClassifier,isAuditPassed,isExpectedAuthResponse,urlPath} from './audit-utils.mjs';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
 const out=process.env.LIVE_STRESS_AUDIT_OUT||join(process.cwd(),'test-results','ai-stress');
@@ -15,12 +15,14 @@ const page=await context.newPage();
 page.setDefaultTimeout(30000);
 const report={base,startedAt:new Date().toISOString(),rounds,concurrency,accountCreated:false,health:null,requests:[],consoleErrors:[],expectedConsoleErrors:[],pageErrors:[],failedRequests:[],expectedFailedRequests:[],httpErrors:[],expectedHttpErrors:[],cleanup:[]};
 let awaitingInitialRefresh=false;
+const authErrors=createAuthErrorClassifier();
 const email=`stress-${Date.now()}-${randomBytes(6).toString('hex')}@example.com`;
 const password=`Aether!${randomBytes(24).toString('base64url')}`;
+page.on('framenavigated',frame=>{if(frame===page.mainFrame())authErrors.navigated();});
 page.on('console',message=>{
  if(message.type()!=='error')return;
  const item={text:message.text(),location:message.location()};
- if(isExpectedAuthConsoleError(message,{path:'/api/auth/refresh',status:401}))report.expectedConsoleErrors.push(item);
+ if(authErrors.console(message))report.expectedConsoleErrors.push(item);
  else report.consoleErrors.push(item);
 });
 page.on('pageerror',error=>report.pageErrors.push(error.message));
@@ -34,6 +36,7 @@ page.on('response',response=>{
  const isRefresh=urlPath(response.url())===expected.path&&response.request().method()===expected.method;
  const matches=isRefresh&&isExpectedAuthResponse(response,expected,awaitingInitialRefresh);
  if(isRefresh)awaitingInitialRefresh=false;
+ authErrors.response(response,matches);
  if(response.status()<400)return;
  const item={method:response.request().method(),url:response.url(),status:response.status()};
  if(matches)report.expectedHttpErrors.push(item);

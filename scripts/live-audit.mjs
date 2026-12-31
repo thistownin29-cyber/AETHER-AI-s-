@@ -1,7 +1,7 @@
 import {chromium} from '@playwright/test';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {isAuditPassed,isExpectedAuthConsoleError,isHealthy,urlPath} from './audit-utils.mjs';
+import {createAuthErrorClassifier,isAuditPassed,isHealthy,urlPath} from './audit-utils.mjs';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
 const out=process.env.LIVE_AUDIT_OUT||join(process.cwd(),'test-results','live-audit');
@@ -49,13 +49,12 @@ try{
   page.setDefaultTimeout(20000);
   const view={name,viewport};report.viewports.push(view);
   let initialRefreshResponseSeen=false,expectedInvalidLogin=false;
-  page.on('framenavigated',frame=>{if(frame===page.mainFrame())initialRefreshResponseSeen=false;});
+  const authErrors=createAuthErrorClassifier();
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame()){initialRefreshResponseSeen=false;authErrors.navigated();}});
   page.on('console',message=>{
    if(message.type()!=='error')return;
    const item={viewport:name,text:message.text(),location:message.location()};
-   const expectedRefresh=isExpectedAuthConsoleError(message,{path:'/api/auth/refresh',status:401});
-   const expectedLogin=isExpectedAuthConsoleError(message,{path:'/api/auth/login',status:401});
-   if(expectedRefresh||expectedLogin)report.expectedConsoleErrors.push(item);
+   if(authErrors.console(message))report.expectedConsoleErrors.push(item);
    else report.consoleErrors.push(item);
   });
   page.on('pageerror',error=>report.pageErrors.push({viewport:name,text:error.message}));
@@ -75,6 +74,7 @@ try{
     expected=response.status()===401;
     expectedInvalidLogin=false;
    }
+   authErrors.response(response,expected);
    if(response.status()<400)return;
    const item={viewport:name,method,url:response.url(),status:response.status()};
    if(expected)report.expectedHttpErrors.push(item);
