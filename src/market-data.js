@@ -1,3 +1,5 @@
+import {readTextLimited} from "./response-utils.js";
+
 const BASE="https://finnhub.io/api/v1";
 const TIMEOUT_MS=10000;
 const MAX_BODY=2_000_000;
@@ -16,10 +18,7 @@ function apiKey(){
 async function getJson(url,key){
  const response=await fetch(url,{headers:{Accept:"application/json","X-Finnhub-Token":key},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});
  if(!response.ok)throw Object.assign(new Error(response.status===429?"Market-data provider rate limit reached. Try again later.":response.status===403?"Market-data provider denied this request; check API plan and symbol coverage.":"Market-data provider returned HTTP "+response.status+"."),{status:response.status===429?503:502});
- const length=Number(response.headers.get("content-length")||0);
- if(length>MAX_BODY)throw new Error("Market-data response exceeded the size limit.");
- const body=await response.text();
- if(body.length>MAX_BODY)throw new Error("Market-data response exceeded the size limit.");
+ const body=await readTextLimited(response,MAX_BODY,"Market-data response exceeded the size limit.");
  try{return JSON.parse(body);}catch{throw new Error("Market-data provider returned invalid JSON.");}
 }
 function validNumber(value){return typeof value==="number"&&Number.isFinite(value);}

@@ -65,3 +65,25 @@ test("rejects empty or malformed market quote and candle responses",async t=>{
   if(previous===undefined)delete process.env.FINNHUB_API_KEY;else process.env.FINNHUB_API_KEY=previous;
  }
 });
+
+test("stops reading oversized market responses before the full body",async t=>{
+ const previous=process.env.FINNHUB_API_KEY;process.env.FINNHUB_API_KEY="finnhub-test-token";
+ let reads=0,cancelled=false;
+ const chunk=new TextEncoder().encode("🙂".repeat(600000));
+ t.mock.method(globalThis,"fetch",async()=>({
+  ok:true,status:200,headers:new Headers(),
+  body:{getReader(){return {
+   read:async()=>{reads++;return {done:false,value:chunk};},
+   cancel:async()=>{cancelled=true;},
+   releaseLock(){}
+  };}},
+  text:async()=>{throw new Error("The full response body should not be read.");}
+ }));
+ try{
+  await assert.rejects(getMarketQuote("ZZZZZ"),/size limit/);
+  assert.equal(reads,1);
+  assert.equal(cancelled,true);
+ }finally{
+  if(previous===undefined)delete process.env.FINNHUB_API_KEY;else process.env.FINNHUB_API_KEY=previous;
+ }
+});

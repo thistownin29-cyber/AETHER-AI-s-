@@ -1,4 +1,5 @@
 import {detectLiveDataIntent} from "./chat-intelligence.js";
+import {readTextLimited} from "./response-utils.js";
 
 const MAX_QUERY=500;
 const MAX_RESULTS=8;
@@ -49,10 +50,7 @@ function providerKeys(){
  };
 }
 async function readJson(response){
- const length=Number(response.headers.get("content-length")||0);
- if(length>1_000_000)throw new Error("Search provider response exceeded the size limit.");
- const body=await response.text();
- if(body.length>1_000_000)throw new Error("Search provider response exceeded the size limit.");
+ const body=await readTextLimited(response,1_000_000,"Search provider response exceeded the size limit.");
  try{return JSON.parse(body);}catch{throw new Error("Search provider returned invalid JSON.");}
 }
 async function requestBrave(query,count,key){
