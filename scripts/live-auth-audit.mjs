@@ -11,7 +11,7 @@ await mkdir(out,{recursive:true});
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
 const report={base,modelOverride:auditModel,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
-let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null;
+let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null,awaitingInitialRefresh=false;
 
 function assert(value,message){if(!value)throw new Error(message);}
 async function screenshot(name){if(!page)return;await page.screenshot({path:join(out,name),fullPage:true});}
@@ -29,6 +29,14 @@ async function check(viewport,name,fn){
 async function responseError(response){
  const data=await response.json().catch(()=>null);
  return data?.error||`HTTP ${response.status()}`;
+}
+function expectedRefreshResponse(response){
+ const isRefresh=new URL(response.url()).pathname==="/api/auth/refresh"&&response.request().method()==="POST";
+ if(!isRefresh)return false;
+ const expected=awaitingInitialRefresh&&response.status()===401;
+ // Only the first refresh in the fresh signed-out context is expected to be 401.
+ awaitingInitialRefresh=false;
+ return expected;
 }
 function blockedProviderError(response,data){
  const code=String(data?.code||'');
@@ -94,7 +102,9 @@ try{
  page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push({viewport:currentViewport,text:message.text(),location:message.location()});});
  page.on('pageerror',error=>report.pageErrors.push({viewport:currentViewport,text:error.message}));
  page.on('requestfailed',request=>report.failedRequests.push({viewport:currentViewport,method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'}));
- page.on('response',response=>{if(response.status()>=400)report.httpErrors.push({viewport:currentViewport,method:response.request().method(),url:response.url(),status:response.status()});});
+ // A signed-out visitor is expected to receive 401 from the initial refresh.
+ // Session-restoration checks below still fail if an authenticated refresh fails.
+ page.on('response',response=>{const expected=expectedRefreshResponse(response);if(response.status()>=400&&!expected)report.httpErrors.push({viewport:currentViewport,method:response.request().method(),url:response.url(),status:response.status()});});
 
  const health=await context.request.get(base+'/health',{timeout:60000});
  const healthBody=await health.json().catch(()=>null);
@@ -103,6 +113,7 @@ try{
  // Credentials are generated in this process and are never written to the report or logs.
  email=`live-auth-${Date.now()}-${randomBytes(6).toString('hex')}@example.com`;
  password=`Aether!${randomBytes(24).toString('base64url')}`;
+ awaitingInitialRefresh=true;
  await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:60000});
  await page.locator('#auth-view').waitFor({state:'visible',timeout:30000});
  await page.locator('#register-tab').click();
