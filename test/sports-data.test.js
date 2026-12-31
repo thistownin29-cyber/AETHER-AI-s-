@@ -53,3 +53,23 @@ test("retrieves normalized odds and event scores",async t=>{
   await assert.rejects(getSportsScores("basketball_nba",4),{status:400});
  }finally{if(previous===undefined)delete process.env.ODDS_API_KEY;else process.env.ODDS_API_KEY=previous;}
 });
+
+test("stops reading oversized sports responses before the full body",async t=>{
+ const previous=process.env.ODDS_API_KEY;process.env.ODDS_API_KEY="sports-test-secret";
+ let reads=0,cancelled=false;
+ const chunk=new TextEncoder().encode("🙂".repeat(1300000));
+ t.mock.method(globalThis,"fetch",async()=>({
+  ok:true,status:200,headers:new Headers(),
+  body:{getReader(){return {
+   read:async()=>{reads++;return {done:false,value:chunk};},
+   cancel:async()=>{cancelled=true;},
+   releaseLock(){}
+  };}},
+  text:async()=>{throw new Error("The full response body should not be read.");}
+ }));
+ try{
+  await assert.rejects(getSportsScores("basketball_nba",2),/size limit/);
+  assert.equal(reads,1);
+  assert.equal(cancelled,true);
+ }finally{if(previous===undefined)delete process.env.ODDS_API_KEY;else process.env.ODDS_API_KEY=previous;}
+});

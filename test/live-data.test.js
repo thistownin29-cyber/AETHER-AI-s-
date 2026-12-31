@@ -66,3 +66,20 @@ test("asks for missing ticker and league instead of making up live data",async()
  assert.match(result.context,/Ask which sport or league they mean/);
  assert.equal(result.sources.length,0);
 });
+
+test("does not add a market ticker prompt to sports or news requests",async t=>{
+ const oldFinnhub=process.env.FINNHUB_API_KEY,oldOdds=process.env.ODDS_API_KEY;
+ t.after(()=>{
+  if(oldFinnhub===undefined)delete process.env.FINNHUB_API_KEY;else process.env.FINNHUB_API_KEY=oldFinnhub;
+  if(oldOdds===undefined)delete process.env.ODDS_API_KEY;else process.env.ODDS_API_KEY=oldOdds;
+ });
+ delete process.env.FINNHUB_API_KEY;
+ delete process.env.ODDS_API_KEY;
+ t.mock.method(globalThis,"fetch",async()=>{throw new Error("Unexpected external request");});
+ const sports=await retrieveLiveChatData("What are the latest NBA scores?");
+ assert.doesNotMatch(sports.context||"",/ticker/i);
+ assert.match(sports.context||"",/Do not invent odds/);
+ const news=await retrieveLiveChatData("Show the latest news about AI");
+ assert.equal(news.context,null);
+ assert.deepEqual(news.failures,[]);
+});

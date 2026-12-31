@@ -60,4 +60,13 @@ test("requests a league clarification when sports data intent has no supported l
  const result=detectLiveDataIntent("Show the latest scores");
  assert.equal(result.sportsDataRequested,true);
  assert.equal(result.sportsKey,null);
+ assert.equal(result.marketIntent,false);
+});
+
+test("does not treat freshness alone as a market quote request",()=>{
+ for(const message of ["What are the latest NBA scores?","Show the latest news about AI","What is the latest version of Node.js?"]){
+  const result=detectLiveDataIntent(message);
+  assert.equal(result.marketIntent,false,message);
+  assert.equal(result.marketRequested,false,message);
+ }
 });

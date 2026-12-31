@@ -156,6 +156,11 @@ test("still researches live market or sports questions when research is explicit
  assert.equal(shouldSearchResearch("Search the web for current NBA odds and compare sources"),true);
 });
 
+test("routes latest news and version requests to research",()=>{
+ assert.equal(shouldSearchResearch("Show the latest news about AI"),true);
+ assert.equal(shouldSearchResearch("What is the latest version of Node.js?"),true);
+});
+
 test("bounds streamed research responses by bytes before reading the full body",async t=>{
  let reads=0,cancelled=false;
  const chunk=new TextEncoder().encode("🙂".repeat(300000));

@@ -1,3 +1,5 @@
+import {readTextLimited} from "./response-utils.js";
+
 const BASE="https://api.the-odds-api.com/v4";
 const TIMEOUT_MS=12000;
 const MAX_BODY=5_000_000;
@@ -16,9 +18,7 @@ function sportKey(value){
 async function getJson(url,key){
  const response=await fetch(url,{headers:{Accept:"application/json","x-api-key":key},signal:AbortSignal.timeout(TIMEOUT_MS),redirect:"error"});
  if(!response.ok)throw Object.assign(new Error(response.status===401?"Sports provider rejected the API key.":response.status===429?"Sports provider rate limit reached. Check your plan quota.":response.status===422?"The selected sport, market or region is not supported by the provider.":"Sports provider returned HTTP "+response.status+"."),{status:response.status===429?503:response.status===401?503:502});
- const length=Number(response.headers.get("content-length")||0);
- if(length>MAX_BODY)throw new Error("Sports data response exceeded the size limit.");
- const body=await response.text();if(body.length>MAX_BODY)throw new Error("Sports data response exceeded the size limit.");
+ const body=await readTextLimited(response,MAX_BODY,"Sports data response exceeded the size limit.");
  try{return {data:JSON.parse(body),quota:{remaining:response.headers.get("x-requests-remaining"),used:response.headers.get("x-requests-used"),last:response.headers.get("x-requests-last")}};}catch{throw new Error("Sports provider returned invalid JSON.");}
 }
 export function sportsDataStatus(){
