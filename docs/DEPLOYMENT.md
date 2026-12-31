@@ -46,7 +46,7 @@ Use `gh run list --limit 5` to find the new run IDs and `gh run watch <run-id> -
 
 The authenticated audit creates a random temporary account; credentials are not written to its report, and the app has no account-deletion route. Logout and conversation cleanup are best-effort.
 
-A launch is fully verified only when health, signed-out checks, authenticated UI checks, and real AI generation all pass. A `blocked` AI result is not a pass and must remain visible in the report. Each report includes an explicit `auditPassed` result and exits nonzero for unhealthy health checks, failed or blocked checks, unexpected browser/HTTP/request errors, missing required AI proof, or failed cleanup. Intentional signed-out refresh and invalid-login `401` responses are recorded separately as expected errors.
+A launch is fully verified only when health, signed-out checks, authenticated UI checks, and real AI generation all pass. A `blocked` AI result is not a pass and must remain visible in the report. Each report includes an explicit `auditPassed` result and exits nonzero for unhealthy health checks, failed or blocked checks, unexpected browser/HTTP/request errors, missing required AI proof, or failed cleanup. Intentional signed-out refresh and invalid-login `401` responses are recorded separately as expected errors only when matched to that exact response; later authenticated refresh or reload failures remain failures. The authenticated audit also checks protected endpoints after logout and includes cleanup results in its report.
 
 ## Optional JARVIS phone calls
 

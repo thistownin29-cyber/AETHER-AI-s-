@@ -2,7 +2,7 @@ import {chromium} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdir,readdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,isHealthy,urlPath} from './audit-utils.mjs';
+import {createAuthErrorClassifier,isAuditPassed,isExpectedAuthResponse,isHealthy,urlPath} from './audit-utils.mjs';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
 const auditModel=process.env.LIVE_AUTH_AUDIT_MODEL?.trim()||null;
@@ -13,6 +13,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']});
 const report={base,modelOverride:auditModel,startedAt:new Date().toISOString(),accountCreated:false,health:null,inference:null,checks:[],consoleErrors:[],expectedConsoleErrors:[],pageErrors:[],failedRequests:[],expectedFailedRequests:[],httpErrors:[],expectedHttpErrors:[],cleanup:[]};
 let context,page,currentViewport='desktop',email,password,registered=false,conversationId=null,awaitingInitialRefresh=false;
+const authErrors=createAuthErrorClassifier();
 
 function assert(value,message){if(!value)throw new Error(message);}
 async function screenshot(name){if(!page)return;await page.screenshot({path:join(out,name),fullPage:true});}
@@ -101,10 +102,11 @@ try{
  context=await browser.newContext({viewport:viewports.desktop,reducedMotion:'reduce'});
  page=await context.newPage();
  page.setDefaultTimeout(30000);
+ page.on('framenavigated',frame=>{if(frame===page.mainFrame())authErrors.navigated();});
  page.on('console',message=>{
   if(message.type()!=='error')return;
   const item={viewport:currentViewport,text:message.text(),location:message.location()};
-  if(isExpectedAuthConsoleError(message,{path:'/api/auth/refresh',status:401}))report.expectedConsoleErrors.push(item);
+  if(authErrors.console(message))report.expectedConsoleErrors.push(item);
   else report.consoleErrors.push(item);
  });
  page.on('pageerror',error=>report.pageErrors.push({viewport:currentViewport,text:error.message}));
@@ -117,6 +119,7 @@ try{
  // Session-restoration checks below still fail if an authenticated refresh fails.
  page.on('response',response=>{
   const expected=expectedRefreshResponse(response);
+  authErrors.response(response,expected);
   if(response.status()<400)return;
   const item={viewport:currentViewport,method:response.request().method(),url:response.url(),status:response.status()};
   if(expected)report.expectedHttpErrors.push(item);
@@ -255,6 +258,15 @@ try{
    report.cleanup.push({type:'session',status:'logged-out'});
    return {authVisible:true};
   });
+
+  await check('desktop','logout protects authenticated endpoints',async()=>{
+   const protectedPaths=['/api/auth/me','/api/conversations'];
+   for(const path of protectedPaths){
+    const response=await context.request.get(base+path);
+    assert(response.status()===401,`${path} returned HTTP ${response.status()} after logout`);
+   }
+   return {protectedPaths,httpStatus:401};
+  });
  }else{
   report.checks.push({viewport:'desktop',name:'authenticated workspace and AI checks',status:'failed',error:'Registration did not complete; dependent checks were not run.'});
  }
@@ -264,10 +276,21 @@ try{
 }finally{
  // Best-effort cleanup if an earlier check stopped the UI flow partway through.
  if(page&&registered){
+  if(conversationId){
+   try{
+    const result=await page.evaluate(async id=>{try{await window.aetherApi('/api/conversations/'+encodeURIComponent(id),{method:'DELETE'});return 'deleted';}catch(error){return error.message;}},conversationId);
+    if(result!=='deleted')throw new Error(result);
+    report.cleanup.push({type:'conversation',status:'deleted'});
+    conversationId=null;
+   }catch(error){report.cleanup.push({type:'conversation',status:'failed',error:String(error.message).slice(0,240)});}
+  }
   try{
-   if(conversationId)await page.evaluate(async id=>{try{await window.aetherApi('/api/conversations/'+encodeURIComponent(id),{method:'DELETE'});}catch{}},conversationId);
-   if(await page.locator('#workspace-view').isVisible())await page.locator('#logout').click({timeout:5000});
-  }catch{}
+   if(await page.locator('#workspace-view').isVisible()){
+    await page.locator('#logout').click({timeout:5000});
+    await page.locator('#auth-view').waitFor({state:'visible',timeout:5000});
+    report.cleanup.push({type:'session',status:'logged-out'});
+   }
+  }catch(error){report.cleanup.push({type:'session',status:'failed',error:String(error.message).slice(0,240)});}
  }
  await browser.close();
 }
@@ -296,7 +319,7 @@ const providerNote=report.aiGenerationVerified
  : report.summary.blocked
  ? 'Blocked checks are not passes. The inference provider or its configuration prevented AI generation, so AI generation remains unverified until the provider is remediated and this check passes.'
  : 'AI generation was not verified; see the failed checks above.';
-lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Screenshots','',...(screenshots.length?screenshots:['None captured.']),'',providerNote);
+lines.push('','## Console errors','',...(report.consoleErrors.length?report.consoleErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Page errors','',...(report.pageErrors.length?report.pageErrors.map(item=>`- [${item.viewport}] ${item.text}`):['None captured.']),'','## Failed requests','',...(report.failedRequests.length?report.failedRequests.map(item=>`- [${item.viewport}] ${item.method} ${item.url} — ${item.failure}`):['None captured.']),'','## HTTP errors','',...(report.httpErrors.length?report.httpErrors.map(item=>`- [${item.viewport}] ${item.status} ${item.method} ${item.url}`):['None captured.']),'','## Cleanup','',...(report.cleanup.length?report.cleanup.map(item=>`- ${item.type}: ${item.status}${item.error?' — '+item.error:''}`):['No cleanup attempted.']),'','## Screenshots','',...(screenshots.length?screenshots:['None captured.']),'',providerNote);
 await writeFile(join(out,'report.md'),lines.join('\n'));
 console.log(JSON.stringify(report.summary,null,2));
 console.log('Report: '+join(out,'report.md'));

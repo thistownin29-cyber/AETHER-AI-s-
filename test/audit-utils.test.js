@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,isHealthy,urlPath} from "../scripts/audit-utils.mjs";
+import {createAuthErrorClassifier,isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,isHealthy,urlPath} from "../scripts/audit-utils.mjs";
 
 const healthy={status:200,body:{status:"ok",database:"connected"}};
 
@@ -50,10 +50,32 @@ test("only the active expected auth response is exempt",()=>{
 
 test("only the expected auth resource console error is exempt",()=>{
  const expected={path:"/api/auth/refresh",status:401};
- assert.equal(isExpectedAuthConsoleError(consoleMessage(),expected),true);
- assert.equal(isExpectedAuthConsoleError(consoleMessage({path:"/api/auth/login"}),expected),false);
- assert.equal(isExpectedAuthConsoleError(consoleMessage({status:500}),expected),false);
- assert.equal(isExpectedAuthConsoleError(consoleMessage({type:"warning"}),expected),false);
+ assert.equal(isExpectedAuthConsoleError(consoleMessage(),expected,true),true);
+ assert.equal(isExpectedAuthConsoleError(consoleMessage(),expected,false),false);
+ assert.equal(isExpectedAuthConsoleError(consoleMessage({path:"/api/auth/login"}),expected,true),false);
+ assert.equal(isExpectedAuthConsoleError(consoleMessage({status:500}),expected,true),false);
+ assert.equal(isExpectedAuthConsoleError(consoleMessage({type:"warning"}),expected,true),false);
+});
+
+test("console exemptions belong only to the exact expected auth response",()=>{
+ const tracker=createAuthErrorClassifier();
+ tracker.response(response(),true);
+ assert.equal(tracker.console(consoleMessage()),true);
+ assert.equal(tracker.console(consoleMessage()),false,"a duplicate message cannot reuse the exemption");
+ tracker.response(response(),false);
+ assert.equal(tracker.console(consoleMessage()),false,"a later authenticated refresh is not expected");
+});
+
+test("navigation and intentional invalid-login errors have independent exemptions",()=>{
+ const tracker=createAuthErrorClassifier();
+ tracker.response(response(),true);
+ tracker.navigated();
+ tracker.response(response(),false);
+ assert.equal(tracker.console(consoleMessage()),false,"an old navigation exemption cannot leak");
+ tracker.response(response({path:"/api/auth/login"}),true);
+ assert.equal(tracker.console(consoleMessage({path:"/api/auth/login"})),true);
+ tracker.response(response({path:"/api/auth/login"}),false);
+ assert.equal(tracker.console(consoleMessage({path:"/api/auth/login"})),false);
 });
 
 test("audit pass requires health, clean checks, and required AI proof",()=>{
