@@ -1,11 +1,14 @@
 import {randomBytes,createHash,timingSafeEqual} from "node:crypto";
 import argon2 from "argon2";
 import {SignJWT,jwtVerify} from "jose";
+import {z} from "zod";
 import {config} from "./config.js";
 import {pool} from "./db.js";
 import {sendEmailVerification} from "./recovery.js";
+import {DEFAULT_DISPLAY_TITLE,normalizeDisplayTitle,resolveDisplayTitle} from "./profile-utils.js";
 
 const COOKIE="aether_refresh";
+const profileSchema=z.object({displayTitle:z.string()}).strict();
 const hash=v=>createHash("sha256").update(v).digest("hex");
 const expires=()=>new Date(Date.now()+config.REFRESH_TOKEN_TTL_DAYS*86400000);
 export const cookieOptions={httpOnly:true,secure:config.secureCookies,sameSite:"strict",path:"/api/auth",maxAge:config.REFRESH_TOKEN_TTL_DAYS*86400000};
@@ -23,7 +26,7 @@ export async function register(req,res){
  try{
   await client.query("BEGIN");
   const passwordHash=await argon2.hash(req.validated.password,{type:argon2.argon2id});
-  const q=await client.query("INSERT INTO users(email,password_hash) VALUES($1,$2) RETURNING id,email,created_at",[req.validated.email.trim(),passwordHash]);
+  const q=await client.query("INSERT INTO users(email,password_hash,display_title) VALUES($1,$2,$3) RETURNING id,email,display_title,created_at",[req.validated.email.trim(),passwordHash,DEFAULT_DISPLAY_TITLE]);
   user=q.rows[0];
   const refresh=await newSession(client,user.id,req);
   await client.query("COMMIT");setCookie(res,refresh);
@@ -33,11 +36,11 @@ export async function register(req,res){
   throw e;
  }finally{client.release();}
  const emailVerificationSent=await sendEmailVerification(user);
- res.status(201).json({user:{id:user.id,email:user.email,createdAt:user.created_at,emailVerified:false},accessToken:await accessToken(user.id),tokenType:"Bearer",expiresIn:config.ACCESS_TOKEN_TTL_SECONDS,emailVerificationSent});
+ res.status(201).json({user:{id:user.id,email:user.email,createdAt:user.created_at,displayTitle:resolveDisplayTitle(user.display_title),emailVerified:false},accessToken:await accessToken(user.id),tokenType:"Bearer",expiresIn:config.ACCESS_TOKEN_TTL_SECONDS,emailVerificationSent});
 }
 
 export async function login(req,res){
- const q=await pool.query("SELECT id,email,password_hash,disabled_at,email_verified_at FROM users WHERE email_normalized=lower(trim($1))",[req.validated.email]);
+ const q=await pool.query("SELECT id,email,password_hash,disabled_at,email_verified_at,display_title FROM users WHERE email_normalized=lower(trim($1))",[req.validated.email]);
  const u=q.rows[0],ok=u&&!u.disabled_at&&await argon2.verify(u.password_hash,req.validated.password).catch(()=>false);
  if(!ok)return res.status(401).json({error:"Invalid email or password."});
  const c=await pool.connect();let refresh;
@@ -46,7 +49,7 @@ export async function login(req,res){
  }catch(e){await c.query("ROLLBACK").catch(()=>{});throw e;}
  finally{c.release();}
  setCookie(res,refresh);
- res.json({user:{id:u.id,email:u.email,emailVerified:Boolean(u.email_verified_at)},accessToken:await accessToken(u.id),tokenType:"Bearer",expiresIn:config.ACCESS_TOKEN_TTL_SECONDS});
+ res.json({user:{id:u.id,email:u.email,displayTitle:resolveDisplayTitle(u.display_title),emailVerified:Boolean(u.email_verified_at)},accessToken:await accessToken(u.id),tokenType:"Bearer",expiresIn:config.ACCESS_TOKEN_TTL_SECONDS});
 }
 
 export async function refresh(req,res){
@@ -93,10 +96,20 @@ export async function authenticate(req,res,next){
  try{
   const {payload}=await jwtVerify(h.slice(7),config.jwtSecret,{issuer:config.JWT_ISSUER,audience:config.JWT_AUDIENCE,algorithms:["HS256"]});
   if(!payload.sub)throw new Error("Missing subject");
-  const q=await pool.query("SELECT u.id,u.email,u.created_at,u.email_verified_at,(c.user_id IS NOT NULL) AS is_ceo FROM users u LEFT JOIN ceo_ownership c ON c.user_id=u.id AND c.singleton=true WHERE u.id=$1 AND u.disabled_at IS NULL",[payload.sub]);
+  const q=await pool.query("SELECT u.id,u.email,u.created_at,u.email_verified_at,u.display_title,(c.user_id IS NOT NULL) AS is_ceo FROM users u LEFT JOIN ceo_ownership c ON c.user_id=u.id AND c.singleton=true WHERE u.id=$1 AND u.disabled_at IS NULL",[payload.sub]);
   if(!q.rows[0])return res.status(401).json({error:"Account is unavailable."});
-  req.user={...q.rows[0],emailVerified:Boolean(q.rows[0].email_verified_at),role:q.rows[0].is_ceo?"ceo":"user"};next();
+  req.user={...q.rows[0],displayTitle:resolveDisplayTitle(q.rows[0].display_title),emailVerified:Boolean(q.rows[0].email_verified_at),role:q.rows[0].is_ceo?"ceo":"user"};next();
  }catch{return res.status(401).json({error:"Invalid or expired access token."});}
 }
 
-export async function me(req,res){res.json({user:{id:req.user.id,email:req.user.email,createdAt:req.user.created_at,role:req.user.role,emailVerified:Boolean(req.user.emailVerified)}});}
+export async function me(req,res){res.json({user:{id:req.user.id,email:req.user.email,createdAt:req.user.created_at,role:req.user.role,displayTitle:resolveDisplayTitle(req.user.displayTitle??req.user.display_title),emailVerified:Boolean(req.user.emailVerified)}});}
+
+export async function updateProfile(req,res){
+ const parsed=profileSchema.safeParse(req.body);
+ const displayTitle=parsed.success?normalizeDisplayTitle(parsed.data.displayTitle):null;
+ if(!displayTitle)return res.status(400).json({error:"Personal title must contain 1–80 characters without control characters."});
+ const q=await pool.query("UPDATE users SET display_title=$1,updated_at=now() WHERE id=$2 RETURNING id,email,created_at,display_title,email_verified_at",[displayTitle,req.user.id]);
+ if(!q.rowCount)return res.status(404).json({error:"Account not found."});
+ const u=q.rows[0];
+ res.json({user:{id:u.id,email:u.email,createdAt:u.created_at,role:req.user.role,displayTitle:resolveDisplayTitle(u.display_title),emailVerified:Boolean(u.email_verified_at)}});
+}

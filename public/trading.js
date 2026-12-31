@@ -31,8 +31,17 @@ $("#backtest-form")?.addEventListener("submit",async event=>{event.preventDefaul
 
 $("#overround-form")?.addEventListener("submit",event=>{event.preventDefault();try{const raw=$("#overround-odds").value.split(",").map(value=>value.trim());if(raw.some(value=>value===""))throw new RangeError("Enter every outcome odds value without empty comma-separated fields.");const result=calculateOverround(raw,$("#overround-format")?.value||"decimal");const output=$("#overround-result");if(output){output.replaceChildren();const summary=element("strong","", "Bookmaker overround: "+result.overroundPct.toFixed(2)+"%");const detail=element("p","muted","Raw implied probability sum: "+(result.impliedProbabilitySum*100).toFixed(2)+"%. Normalized fair probabilities: "+result.fairProbabilities.map(value=>(value*100).toFixed(2)+"%").join(" / ")+". Assumes mutually exclusive and collectively exhaustive outcomes.");output.append(summary,detail);}status("overround-status","Calculated from the odds you entered. This normalization assumes every possible outcome is included.");}catch(error){status("overround-status",error.message,true);}});
 $("#finance-ai-review")?.addEventListener("click",async event=>{const question=$("#finance-ai-question").value.trim();if(!question){status("finance-ai-status","Enter a question or paste the data you want reviewed.",true);return;}const button=event.currentTarget;button.disabled=true;status("finance-ai-status","AETHER is reviewing the information…");try{if(!window.aetherApi)throw new Error("Sign in to use AETHER analysis.");const proposalContext=state.proposals.length?"\n\nAETHER candidate queue (user-supplied assumptions; not live-verified): "+JSON.stringify(state.proposals.slice(0,30)): "";const prompt="Act as a cautious quantitative research and risk-analysis assistant. Analyze the user's supplied information, state assumptions, distinguish verified data from estimates, show calculations where useful, discuss downside scenarios and uncertainty, and identify missing data. Do not fabricate live prices, odds, sources, or backtest results. Do not give guaranteed-return claims or execute financial/gambling actions. Challenge subjective probabilities, show sensitivity to lower win rates and worse fills, flag stale or missing data, and recommend no action when evidence is insufficient. This is educational analysis, not personalized financial advice.\n\n"+question+proposalContext;const result=await window.aetherApi("/api/chat",{method:"POST",body:JSON.stringify({message:prompt,provider:$("#provider-select")?.value||"auto",model:$("#model-id")?.value.trim()||undefined,mode:"unified"})});const output=$("#finance-ai-result");if(output)output.textContent=result.reply||"No response returned.";status("finance-ai-status","Analysis complete. This is a model-generated assessment; verify data and calculations independently.");}catch(error){status("finance-ai-status",error.message||"Analysis failed.",true);}finally{button.disabled=false;}});
-window.addEventListener("aether:workspace-ready",load);
-document.addEventListener("DOMContentLoaded",load);
+let financeBooted=false;
+function ensureTrading(){
+ if(financeBooted)return;
+ financeBooted=true;
+ load();
+ void loadSecStatus();
+ void loadMarketStatus();
+}
+window.addEventListener("aether:workspace-ready",()=>{if(!$("#trading-section")?.classList.contains("hidden"))ensureTrading();});
+window.addEventListener("aether:section-activated",event=>{if(event.detail?.sectionId==="trading-section")ensureTrading();});
+window.addEventListener("aether:workspace-hidden",()=>{financeBooted=false;secStatusLoaded=false;marketStatusLoaded=false;});
 
 let secStatusLoaded=false;
 async function loadSecStatus(){
@@ -78,8 +87,6 @@ $("#sec-company-form")?.addEventListener("submit",async event=>{
  catch(error){status("sec-company-status",error.message||"SEC lookup failed.",true);$("#sec-company-summary")?.replaceChildren();$("#sec-company-filings")?.replaceChildren();}
  finally{button.disabled=false;}
 });
-window.addEventListener("aether:workspace-ready",loadSecStatus);
-
 let marketStatusLoaded=false;
 async function loadMarketStatus(){
  if(marketStatusLoaded||!window.aetherApi)return;
@@ -113,6 +120,5 @@ $("#market-live-form")?.addEventListener("submit",async event=>{
  }catch(error){status("market-live-status",error.message||"Market-data request failed.",true);$("#market-live-quote")?.replaceChildren();$("#market-live-chart")?.replaceChildren();}
  finally{button.disabled=false;}
 });
-window.addEventListener("aether:workspace-ready",loadMarketStatus);
 
 

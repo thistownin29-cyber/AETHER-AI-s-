@@ -22,3 +22,21 @@ for(const [name,viewport] of Object.entries(viewports)){
     await expect(logout).toBeHidden();
   });
 }
+
+test("profile title saves and survives session restoration",async({page})=>{
+  await mockAetherApi(page,{withConversation:false});
+  await page.goto("/");
+  await page.locator("#workspace-view").waitFor({state:"visible"});
+  await expect(page.locator("#account-title")).toHaveText("Founder");
+  await page.locator("#sidebar-more-toggle").click();
+  await page.locator('#sidebar-more-menu [data-section="settings-section"]').click();
+  await expect(page.locator("#settings-title")).toHaveValue("Founder");
+  await page.locator("#settings-title").fill("  Founder  ");
+  await page.locator("#profile-title-form button[type=submit]").click();
+  await expect(page.locator("#profile-title-status")).toHaveText(/Personal title saved/);
+  await expect(page.locator("#account-title")).toHaveText("Founder");
+  await page.reload();
+  await page.locator("#workspace-view").waitFor({state:"visible"});
+  await expect(page.locator("#account-title")).toHaveText("Founder");
+  await expect(page.locator("#settings-title")).toHaveValue("Founder");
+});

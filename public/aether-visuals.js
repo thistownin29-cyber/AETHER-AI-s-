@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const body = document.body;
   const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   if (motionPreference?.matches || !document.body) return;
 
@@ -26,11 +27,19 @@
     [165, 243, 252]
   ];
 
-  const count = () => Math.min(64, Math.max(24, Math.round(width * height / 26000)));
+  const available = () => !document.hidden && !body.classList.contains("workspace-active");
+  const reduced = () => Boolean(motionPreference?.matches || window.AetherPerformance?.isReduced());
+  const count = () => {
+    const constrained = Boolean(window.AetherPerformance?.isConstrained());
+    return constrained
+      ? Math.min(24, Math.max(12, Math.round(width * height / 70000)))
+      : Math.min(48, Math.max(20, Math.round(width * height / 36000)));
+  };
   const rgba = (color, alpha) => `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (!available()) return;
+    dpr = Math.min(window.devicePixelRatio || 1, window.AetherPerformance?.pixelRatioCap(1.5) || 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.max(1, Math.round(width * dpr));
@@ -78,8 +87,11 @@
 
   function draw(now) {
     raf = 0;
-    if (document.hidden) return;
-    if (now - last < 32) {
+    if (!available()) {
+      stop();
+      return;
+    }
+    if (!reduced() && now - last < (window.AetherPerformance?.frameInterval() || 32)) {
       raf = requestAnimationFrame(draw);
       return;
     }
@@ -132,11 +144,12 @@
       ctx.fillStyle = glow;
       ctx.fillRect(mouse.x - 190, mouse.y - 190, 380, 380);
     }
-    raf = requestAnimationFrame(draw);
+    if (available() && !reduced()) raf = requestAnimationFrame(draw);
   }
 
   function start() {
-    if (!raf && !document.hidden && !motionPreference?.matches) raf = requestAnimationFrame(draw);
+    if (!raf && available() && !reduced()) raf = requestAnimationFrame(draw);
+    else if (available() && reduced()) draw(performance.now());
   }
   function stop() {
     if (raf) cancelAnimationFrame(raf);
@@ -154,5 +167,13 @@
   window.addEventListener("pagehide", stop, {once: true});
   window.addEventListener("pageshow", start);
   motionPreference?.addEventListener?.("change", event => event.matches ? stop() : start());
+  new MutationObserver(() => {
+    if (!available()) stop();
+    else start();
+  }).observe(body, {attributes: true, attributeFilter: ["class"]});
+  window.AetherPerformance?.onChange(() => {
+    stop();
+    if (available()) start();
+  });
   window.aetherField = {start, stop, canvas};
 })();

@@ -200,6 +200,14 @@ aetherTestButton?.addEventListener("click",async()=>{
   aetherTestButton.textContent="Test model generation";
  }
 });
-window.addEventListener("aether:workspace-ready",()=>{renderVault();renderVaultGraph();renderResearch();void syncVault();void loadVaultMemoryPreference();void loadAetherCoreStatus();});
-document.addEventListener("DOMContentLoaded",()=>{renderVault();renderVaultGraph();renderResearch();});
-// Cloud preferences are account-scoped and are loaded by workspace-ready above.
+let intelligenceBooted=false;
+function ensureIntelligence(){
+ if(intelligenceBooted)return;
+ intelligenceBooted=true;
+ renderVault();renderVaultGraph();renderResearch();
+ if(window.aetherApi){void syncVault();void loadVaultMemoryPreference();void loadAetherCoreStatus();}
+}
+window.addEventListener("aether:workspace-ready",()=>{if(!$("#intelligence-section")?.classList.contains("hidden"))ensureIntelligence();});
+window.addEventListener("aether:section-activated",event=>{if(event.detail?.sectionId==="intelligence-section")ensureIntelligence();});
+window.addEventListener("aether:workspace-hidden",()=>{intelligenceBooted=false;});
+// Cloud data is requested only when Intelligence is first opened.

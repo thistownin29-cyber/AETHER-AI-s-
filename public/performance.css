@@ -1,0 +1,120 @@
+/* Adaptive rendering fallbacks. Kept last so existing visual layers retain their
+   normal appearance on capable devices. */
+html.aether-performance-mode .ambient,
+html.aether-performance-mode .trends-orb,
+html.aether-performance-mode .trends-glow,
+html.aether-performance-mode .tactical-word,
+html.aether-performance-mode .galaxy-reticle,
+html.aether-performance-mode .galaxy-waveform i,
+html.aether-performance-mode .trends-eq i,
+html.aether-performance-mode .status-dot,
+html.aether-performance-mode .aether-core-pulse {
+  animation: none !important;
+  filter: none !important;
+}
+html.aether-performance-mode .ambient {
+  opacity: .07 !important;
+  background: radial-gradient(circle, rgba(62, 242, 178, .22), transparent 68%) !important;
+}
+html.aether-performance-mode .topbar,
+html.aether-performance-mode .workspace-head,
+html.aether-performance-mode .panel,
+html.aether-performance-mode .page-card,
+html.aether-performance-mode .auth-card,
+html.aether-performance-mode .chat-form,
+html.aether-performance-mode .composer-wrap,
+html.aether-performance-mode .app-nav,
+html.aether-performance-mode .more-menu,
+html.aether-performance-mode .galaxy-hud-panel,
+html.aether-performance-mode .tactical-card,
+html.aether-performance-mode .feature-list > div {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.aether-performance-mode .section-view:not(.hidden) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* Command palette is created only when first requested. */
+.command-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: start center;
+  padding: min(14vh, 120px) 18px 18px;
+  background: rgba(2, 5, 10, .72);
+  backdrop-filter: blur(8px);
+}
+.command-palette[hidden] { display: none; }
+.command-palette-panel {
+  width: min(600px, 100%);
+  max-height: min(680px, 82vh);
+  overflow: hidden;
+  border: 1px solid rgba(142, 236, 196, .35);
+  border-radius: 18px;
+  background: rgba(12, 19, 29, .98);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+}
+.command-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(153, 179, 220, .16);
+}
+.command-palette-head span { color: #8af7ca; font-size: 18px; }
+.command-palette-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f2f8ff;
+  font: inherit;
+  font-size: 16px;
+}
+.command-palette-input::placeholder { color: #8291a9; }
+.command-palette-close {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: rgba(255, 255, 255, .07);
+  color: #c8d5e5;
+  cursor: pointer;
+}
+.command-palette-list {
+  max-height: min(500px, 62vh);
+  overflow-y: auto;
+  padding: 8px;
+}
+.command-palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #eaf5ff;
+  text-align: left;
+  cursor: pointer;
+}
+.command-palette-item:hover,
+.command-palette-item.active,
+.command-palette-item:focus-visible {
+  outline: none;
+  background: rgba(116, 245, 194, .12);
+}
+.command-palette-item small { color: #8fa3ba; text-align: right; }
+.command-palette-empty { padding: 24px 14px; color: #9eacc2; text-align: center; }
+.command-palette-hint { margin: 0; padding: 10px 16px; border-top: 1px solid rgba(153, 179, 220, .12); color: #8291a9; font-size: 11px; }
+@media (max-width: 600px) {
+  .command-palette { padding-top: 8vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .command-palette { backdrop-filter: none; }
+}

@@ -8,10 +8,14 @@ import {normalizeConversationTitle} from "./conversation-utils.js";
 import {UUID_RE,hashChatRequest,estimateTokens} from "./platform-utils.js";
 import {claimChatReceipt,completeChatReceipt,failChatReceipt,newIdempotencyKey} from "./chat-receipts.js";
 import {cancelUsage,completeUsage,getUsage,getUsageSnapshot,reserveUsage,usageRatesFromEnv} from "./usage.js";
+import {buildUserProfileMessage,resolveDisplayTitle} from "./profile-utils.js";
+import {buildConnectedContextMessage} from "./connected-context.js";
+import {getAssistantStylePreferences} from "./assistant-preferences.js";
+import {buildAssistantStyleMessage} from "./assistant-style.js";
 
 const MAX_HISTORY=20;
 const DEEP_REVIEW_PROMPT="Review the previous assistant draft against the user's original request and the full conversation context. Audit factual support, calculations, missing requirements, contradictions, code correctness, security, privacy, and unsupported claims. Correct every issue you can substantiate. Do not invent evidence or claim checks that were not run. Return only the final improved answer; do not describe private reasoning.";
-const SAFE_ERROR_CODES=new Set(["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED","USAGE_LIMIT_EXCEEDED","USAGE_COST_LIMIT_EXCEEDED","USAGE_COST_RATES_REQUIRED","USAGE_RESERVATION_EXPIRED","IDEMPOTENCY_KEY_INVALID","IDEMPOTENCY_CONFLICT","IDEMPOTENCY_IN_PROGRESS","IDEMPOTENCY_CLAIM_FAILED","IDEMPOTENCY_RESPONSE_INVALID","IDEMPOTENCY_RECEIPT_EXPIRED"]);
+const SAFE_ERROR_CODES=new Set(["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED","PROVIDER_UNAVAILABLE","PROVIDER_UPSTREAM_ERROR","PROVIDER_RESPONSE_INVALID","CANVA_NOT_CONFIGURED","CANVA_NOT_CONNECTED","CANVA_AUTH_FAILED","CANVA_PERMISSION_DENIED","CANVA_RATE_LIMITED","CANVA_REAUTHENTICATION_REQUIRED","CANVA_TOKEN_FAILED","CANVA_CREDENTIALS_INVALID","CANVA_UNAVAILABLE","CANVA_UPSTREAM_ERROR","USAGE_LIMIT_EXCEEDED","USAGE_COST_LIMIT_EXCEEDED","USAGE_COST_RATES_REQUIRED","USAGE_RESERVATION_EXPIRED","IDEMPOTENCY_KEY_INVALID","IDEMPOTENCY_CONFLICT","IDEMPOTENCY_IN_PROGRESS","IDEMPOTENCY_CLAIM_FAILED","IDEMPOTENCY_RESPONSE_INVALID","IDEMPOTENCY_RECEIPT_EXPIRED"]);
 
 async function generateDeepReply(userId,provider,model,messages,capability){
  const draft=await generateReply(userId,provider,model,messages,capability);
@@ -62,9 +66,26 @@ async function performChat(req,res,receipt){
   const history=await pool.query("SELECT role,content FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT $2",[id,MAX_HISTORY]);
   const messages=[...history.rows.reverse(),{role:"user",content:message}];
   const systemMessages=[{role:"system",content:"You are AETHER, the user-facing intelligence of the AETHER platform. Maintain a consistent identity, be capable, careful, candid, and practical. Follow the user's actual request and constraints before style preferences. Be accurate, candid, and practical. Separate verified facts from assumptions and estimates. Never fabricate sources, citations, browsing, tool use, tests, or completed actions. For code, preserve the existing architecture, consider side effects and security, and provide complete, usable changes. Use clear structure and adapt detail to the task. Do not expose private chain-of-thought; provide conclusions and useful rationale."}];
+  const profileMessage=buildUserProfileMessage(resolveDisplayTitle(req.user.displayTitle??req.user.display_title));
+  if(profileMessage)systemMessages.push(profileMessage);
+  try{
+   const styleMessage=buildAssistantStyleMessage(await getAssistantStylePreferences(req.user.id));
+   if(styleMessage)systemMessages.push(styleMessage);
+  }catch(error){
+   console.warn("Assistant style preferences unavailable safely:",error.message);
+  }
   const orchestration=buildAetherOrchestrationMessage(message);
   if(mode!=="standard")systemMessages.push(orchestration.message);
   if(mode==="deep")systemMessages.push({role:"system",content:"AETHER DEEP WORK MODE: Prioritize completeness and reliability over speed. Break complex tasks into subproblems internally; check dependencies, edge cases, conflicting requirements, calculations, likely failure modes, and whether each conclusion is supported by the available information. Do not claim actions, external access, or tests that were not performed."});
+  let connectedContext={summary:null};
+  try{
+   connectedContext=await buildConnectedContextMessage({userId:req.user.id,requestedProvider:provider,requestedModel:model});
+   systemMessages.push(connectedContext.message);
+  }catch(error){
+   console.warn("Connected context unavailable safely:",error.message);
+   connectedContext={summary:{error:"connection_context_unavailable"}};
+   systemMessages.push({role:"system",content:"CONNECTION AWARENESS IS TEMPORARILY UNAVAILABLE. Use only connections and content explicitly confirmed in this request. Do not claim access to Canva, another AI provider, a chat-host connector, or live external data."});
+  }
   let vaultReferences=[];
   const memorySetting=await pool.query("SELECT enabled FROM knowledge_preferences WHERE user_id=$1",[req.user.id]);
   if(memorySetting.rows[0]?.enabled===true){
@@ -126,6 +147,7 @@ async function performChat(req,res,receipt){
    knowledge:vaultSources.length?{references:vaultSources.map(({id,title,updatedAt})=>({id,title,updatedAt}))}:null,
    liveData:liveData.sources.length||liveData.failures.length?{sources:liveData.sources,failures:liveData.failures}:null,
    provider:answer.provider,model:answer.model,
+   connections:connectedContext.summary,
    capability:mode==="standard"?{lane:"general",label:"Standard response",secondary:[]}:orchestration.route,
    qualityPass:mode==="deep"?Boolean(answer.qualityPass):null
   };

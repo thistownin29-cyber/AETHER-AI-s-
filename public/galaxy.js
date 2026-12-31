@@ -148,7 +148,7 @@
     spread: 1, speed: 1, size: 1, linkOpacity: 0.24, burst: 0,
     dragging: false, lastX: 0, lastY: 0, seed: 0x41e7e2, layoutSeed: 0x41e7e2
   };
-  const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion"));
+  const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion") || window.AetherPerformance?.isReduced());
   const rgba = (color, alpha) => `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
   const palette = [[62,242,178], [56,189,248], [192,132,252], [244,114,182], [255,255,255]];
 
@@ -200,8 +200,14 @@
     return nearest;
   }
 
+  function nodeBudget() {
+    const mobile = state.width < 600;
+    const lowPower = Boolean(window.AetherPerformance?.isConstrained());
+    return lowPower ? (mobile ? 140 : 220) : (mobile ? 520 : 900);
+  }
+
   function generateGalaxy() {
-    const count = state.width < 600 ? 520 : 900;
+    const count = nodeBudget();
     state.seed = state.layoutSeed;
     state.pointCount = count;
     state.layoutRevision += 1;
@@ -223,7 +229,8 @@
         color: palette[colorIndex]
       };
     });
-    const linkCount = Math.min(280, Math.floor(count * 0.34));
+    const constrained = Boolean(window.AetherPerformance?.isConstrained());
+    const linkCount = constrained ? Math.min(140, Math.floor(count * 0.22)) : Math.min(280, Math.floor(count * 0.34));
     const links = [];
     const seen = new Set();
     const pointIndex = makePointIndex(state.points);
@@ -244,7 +251,7 @@
     if (!rect.width || !rect.height) return false;
     state.width = rect.width;
     state.height = rect.height;
-    state.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    state.dpr = Math.min(window.devicePixelRatio || 1, window.AetherPerformance?.pixelRatioCap(1.5) || 1.5);
     canvas.width = Math.max(1, Math.round(state.width * state.dpr));
     canvas.height = Math.max(1, Math.round(state.height * state.dpr));
     canvas.style.width = `${state.width}px`;
@@ -252,32 +259,28 @@
     ctx?.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     // Preserve the constellation during ordinary resizes and motion changes.
     // Only a node-budget change rebuilds it, using the current layout seed.
-    const count = state.width < 600 ? 520 : 900;
+    const count = nodeBudget();
     if (!state.points.length || state.pointCount !== count) generateGalaxy();
     return true;
   }
 
-  function project(point, cx, cy, radius) {
+  function project(point, cx, cy, radius, rotation) {
     const scale = state.spread + state.burst;
     const x = point.x * scale;
     const y = point.y * scale;
     const z = point.z * scale;
-    const cosY = Math.cos(state.rotationY);
-    const sinY = Math.sin(state.rotationY);
-    const cosX = Math.cos(state.rotationX);
-    const sinX = Math.sin(state.rotationX);
-    const x1 = x * cosY - z * sinY;
-    const z1 = x * sinY + z * cosY;
-    const y1 = y * cosX - z1 * sinX;
-    const z2 = y * sinX + z1 * cosX;
+    const x1 = x * rotation.cosY - z * rotation.sinY;
+    const z1 = x * rotation.sinY + z * rotation.cosY;
+    const y1 = y * rotation.cosX - z1 * rotation.sinX;
+    const z2 = y * rotation.sinX + z1 * rotation.cosX;
     const perspective = 3.8 / Math.max(1.2, 3.8 - z2);
-    return {x: cx + x1 * perspective * radius, y: cy + y1 * perspective * radius, z: z2, perspective};
+    return {x: cx + x1 * perspective * radius, y: cy + y1 * perspective * radius, z: z2, perspective, color: point.color, size: point.size};
   }
 
   function draw(now) {
     state.raf = 0;
     if (!state.active || document.hidden || !ctx || !state.width || !state.height) return;
-    if (!reduced() && now - state.last < 40) {
+    if (!reduced() && now - state.last < (window.AetherPerformance?.frameInterval() || 40)) {
       state.raf = requestAnimationFrame(draw);
       return;
     }
@@ -302,7 +305,11 @@
     ctx.fillRect(cx - radius * 1.5, cy - radius * 1.5, radius * 3, radius * 3);
     ctx.restore();
 
-    const projected = state.points.map(point => project(point, cx, cy, radius));
+    const rotation = {
+      cosY: Math.cos(state.rotationY), sinY: Math.sin(state.rotationY),
+      cosX: Math.cos(state.rotationX), sinX: Math.sin(state.rotationX)
+    };
+    const projected = state.points.map(point => project(point, cx, cy, radius, rotation));
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.lineWidth = 0.65;
@@ -318,14 +325,14 @@
     }
     ctx.restore();
 
-    const ordered = projected.map((point, index) => ({...point, point: state.points[index]})).sort((a, b) => a.z - b.z);
+    const ordered = [...projected].sort((a, b) => a.z - b.z);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const item of ordered) {
       const alpha = Math.max(0.16, Math.min(0.94, 0.28 + (item.z + 1.65) / 3.3 * 0.66));
       ctx.beginPath();
-      ctx.arc(item.x, item.y, Math.max(0.35, item.point.size * state.size * item.perspective), 0, Math.PI * 2);
-      ctx.fillStyle = rgba(item.point.color, alpha);
+      ctx.arc(item.x, item.y, Math.max(0.35, item.size * state.size * item.perspective), 0, Math.PI * 2);
+      ctx.fillStyle = rgba(item.color, alpha);
       ctx.fill();
     }
     ctx.restore();

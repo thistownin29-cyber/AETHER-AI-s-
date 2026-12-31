@@ -1,7 +1,7 @@
 const authView=document.querySelector("#auth-view"),workspaceView=document.querySelector("#workspace-view"),form=document.querySelector("#auth-form"),message=document.querySelector("#auth-message"),submit=document.querySelector("#submit"),submitLabel=document.querySelector("#submit-label"),password=document.querySelector("#password"),title=document.querySelector("#auth-title"),subtitle=document.querySelector("#auth-subtitle"),logoutButton=document.querySelector("#logout");
 let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0,historyLoad=null;
 function setSidebarOpen(open){const sidebar=document.querySelector("#chat-sidebar"),backdrop=document.querySelector("#sidebar-backdrop"),toggle=document.querySelector("#sidebar-toggle");if(!sidebar)return;const mobile=window.matchMedia("(max-width: 850px)").matches;isSidebarOpen=Boolean(open)&&mobile;const isOpen=isSidebarOpen;sidebar.classList.toggle("drawer-open",isOpen);backdrop?.classList.toggle("hidden",!isOpen);backdrop?.setAttribute("aria-hidden",String(!isOpen));backdrop?.setAttribute("tabindex",isOpen?"0":"-1");toggle?.setAttribute("aria-expanded",String(isOpen));toggle?.setAttribute("aria-label",isOpen?"Close navigation":"Open navigation");document.body.classList.toggle("sidebar-is-open",isOpen);if(isOpen)document.querySelector("#sidebar-close")?.focus({preventScroll:true});else if(mobile)toggle?.focus({preventScroll:true});}
-function activateSection(sectionId){const allowed=["dashboard-section","chat-section","agents-section","projects-section","coding-section","library-section","connections-section","jarvis-section","settings-section","trading-section","intelligence-section","tools-directory-section","sports-section","video-gallery-section","trends-section","owner-section"];if(!allowed.includes(sectionId))return;for(const id of allowed){const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==sectionId);}document.body.classList.toggle("aether-chat-active",sectionId==="chat-section");document.querySelectorAll("#chat-sidebar [data-section]").forEach(button=>{const active=button.dataset.section===sectionId;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");setSidebarOpen(false);document.body.classList.remove("model-sheet-open");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");}
+function activateSection(sectionId){const allowed=["dashboard-section","chat-section","agents-section","projects-section","coding-section","library-section","connections-section","jarvis-section","settings-section","trading-section","intelligence-section","tools-directory-section","sports-section","video-gallery-section","trends-section","owner-section"];if(!allowed.includes(sectionId))return;for(const id of allowed){const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==sectionId);}document.body.classList.toggle("aether-chat-active",sectionId==="chat-section");document.querySelectorAll("#chat-sidebar [data-section]").forEach(button=>{const active=button.dataset.section===sectionId;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");setSidebarOpen(false);document.body.classList.remove("model-sheet-open");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");window.dispatchEvent(new CustomEvent("aether:section-activated",{detail:{sectionId}}));}
 document.querySelectorAll("[data-section]").forEach(button=>button.addEventListener("click",()=>activateSection(button.dataset.section)));
 document.querySelector("#more-toggle")?.addEventListener("click",()=>{const menu=document.querySelector("#more-menu");if(!menu)return;menu.classList.toggle("hidden");document.querySelector("#more-toggle").setAttribute("aria-expanded",String(!menu.classList.contains("hidden")));});
 document.querySelector("#sidebar-toggle")?.addEventListener("click",()=>setSidebarOpen(!isSidebarOpen));
@@ -23,9 +23,14 @@ function updateAccountVerification(user){
  if(label)label.textContent=user.emailVerified?"Email verified":"Email not verified";
  if(button)button.hidden=Boolean(user.emailVerified);
 }
+function updateProfileTitle(user){
+ const title=typeof user?.displayTitle==="string"&&user.displayTitle.trim()?user.displayTitle.trim():"Founder";
+ const label=document.querySelector("#account-title");if(label)label.textContent=title;
+ const input=document.querySelector("#settings-title");if(input&&document.activeElement!==input)input.value=title;
+}
 function showWorkspace(user){
  document.body.classList.add("workspace-active","aether-chat-active");authView.classList.add("hidden");workspaceView.classList.remove("hidden");logoutButton.classList.remove("hidden");
- document.body.dataset.accountId=user.id||"";document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();updateAccountVerification(user);
+ document.body.dataset.accountId=user.id||"";document.querySelector("#account-email").textContent=user.email;document.querySelector("#avatar").textContent=(user.email?.[0]||"A").toUpperCase();updateProfileTitle(user);updateAccountVerification(user);
  conversationListRequest++;newConversation();window.dispatchEvent(new CustomEvent("aether:workspace-ready",{detail:{user}}));void loadWorkspace();
 }
 function showAuth(reason=""){
@@ -126,7 +131,7 @@ async function loadUsage(){
 async function loadCeo(){
  try{
   const profile=await api("/api/auth/me"),user=profile.user;
-  updateAccountVerification(user);
+  updateProfileTitle(user);updateAccountVerification(user);
   const claimStatus=await api("/api/ceo/claim-status"),claimEligible=claimStatus.claimEligible===true;
   const panel=document.querySelector("#ceo-panel"),claim=document.querySelector("#ceo-claim-form"),active=document.querySelector("#ceo-active");
   if(claimEligible){claim.classList.remove("hidden");document.querySelector("#ceo-nav-item")?.classList.remove("hidden");document.querySelector("#ceo-more-item")?.classList.remove("hidden");}
@@ -158,6 +163,16 @@ function newConversation(){chatRequest++;historyRequest++;currentConversation=nu
 document.querySelector("#login-tab").addEventListener("click",()=>setMode("login"));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register"));
 form.addEventListener("submit",async event=>{event.preventDefault();showMessage("");setBusy(true);const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};try{const data=await api(mode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});accessToken=data.accessToken;showWorkspace(data.user);form.reset();}catch(error){showMessage(error.message);setBusy(false);}});
 logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
+document.querySelector("#profile-title-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=form.querySelector("button[type=submit]"),input=form.elements.displayTitle,statusEl=document.querySelector("#profile-title-status");
+ button.disabled=true;statusEl.textContent="Saving title…";statusEl.classList.remove("error");
+ try{
+  const data=await api("/api/auth/profile",{method:"PUT",body:JSON.stringify({displayTitle:input.value})});
+  updateProfileTitle(data.user);statusEl.textContent="Personal title saved. AETHER will use it in chat context.";
+ }catch(error){statusEl.textContent=error.message;statusEl.classList.add("error");}
+ finally{button.disabled=false;}
+});
 
 function recoveryMessage(text,type="error"){const element=document.querySelector("#recovery-status");if(!element)return;element.textContent=text;element.className="message "+type;}
 async function submitRecovery(form,path,payload){

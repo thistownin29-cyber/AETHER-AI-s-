@@ -55,6 +55,11 @@ CREATE INDEX IF NOT EXISTS chat_request_receipts_processing_idx ON chat_request_
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+-- A display title is account-scoped profile metadata, never an authorization role.
+-- New accounts are initialized by the register handler; legacy rows use the API fallback.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_title TEXT;
+ALTER TABLE users ALTER COLUMN display_title DROP DEFAULT;
+ALTER TABLE users ALTER COLUMN display_title DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS auth_recovery_tokens (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

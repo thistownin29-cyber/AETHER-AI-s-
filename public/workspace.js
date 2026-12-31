@@ -46,9 +46,10 @@ function renderLibrary(){
 }
 $("#library-upload")?.addEventListener("change",async event=>{const input=event.currentTarget,files=[...input.files];if(!files.length)return;const status=$("#library-status");let items=read("files"),used=items.reduce((n,x)=>n+(x.size||0),0);for(const file of files){if(file.size>1048576){status.textContent=file.name+" is larger than the 1 MB per-file limit.";continue;}if(used+file.size>3670016){status.textContent="The 5 MB library storage limit has been reached.";break;}try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read "+file.name));reader.readAsDataURL(file);});items.unshift({id:uid(),name:file.name,type:file.type,size:file.size,data,addedAt:new Date().toISOString()});used+=file.size;status.textContent=file.name+" added to your library.";}catch(error){status.textContent=error.message;}}if(!write("files",items))status.textContent="Browser storage is full. Remove files and try again.";renderLibrary();updateMetrics();input.value="";});
 $("#library-search")?.addEventListener("input",renderLibrary);
-function loadSettings(){const prefs=read("preferences",{});for(const id of ["pref-compact","pref-motion","pref-contrast"]){const el=$("#"+id);if(el)el.checked=Boolean(prefs[id]);}applySettings(prefs);const email=$("#settings-email");if(email)email.value=$("#account-email")?.textContent||"";}
-function applySettings(prefs){document.body.classList.toggle("compact-workspace",Boolean(prefs["pref-compact"]));document.body.classList.toggle("high-contrast",Boolean(prefs["pref-contrast"]));document.documentElement.classList.toggle("reduce-motion",Boolean(prefs["pref-motion"]));}
-$("#settings-save")?.addEventListener("click",()=>{const prefs={};for(const id of ["pref-compact","pref-motion","pref-contrast"])prefs[id]=$("#"+id).checked;if(!write("preferences",prefs)){$("#settings-status").textContent="Could not save preferences in this browser.";return;}applySettings(prefs);$("#settings-status").textContent="Your workspace preferences are saved on this device.";});
+function loadSettings(){const prefs=read("preferences",{});for(const id of ["pref-compact","pref-motion","pref-contrast"]){const el=$("#"+id);if(el)el.checked=Boolean(prefs[id]);}applySettings(prefs);const performanceInput=$("#pref-performance");if(performanceInput)performanceInput.checked=window.AetherPerformance?.snapshot().manual==="on";const email=$("#settings-email");if(email)email.value=$("#account-email")?.textContent||"";const title=$("#settings-title");if(title&&document.activeElement!==title)title.value=$("#account-title")?.textContent||"Founder";}
+function applySettings(prefs){document.body.classList.toggle("compact-workspace",Boolean(prefs["pref-compact"]));document.body.classList.toggle("high-contrast",Boolean(prefs["pref-contrast"]));document.documentElement.classList.toggle("reduce-motion",Boolean(prefs["pref-motion"]));if(Object.prototype.hasOwnProperty.call(prefs,"pref-performance")){const manual=prefs["pref-performance"]?"on":"off";if(window.AetherPerformance&&window.AetherPerformance.snapshot().manual!==manual)window.AetherPerformance.setManual(manual);}}
+$("#pref-performance")?.addEventListener("change",event=>window.AetherPerformance?.setManual(event.currentTarget.checked?"on":"off"));
+$("#settings-save")?.addEventListener("click",()=>{const prefs={};for(const id of ["pref-compact","pref-motion","pref-contrast","pref-performance"])prefs[id]=$("#"+id).checked;if(!write("preferences",prefs)){$("#settings-status").textContent="Could not save preferences in this browser.";return;}applySettings(prefs);$("#settings-status").textContent="Your workspace preferences are saved on this device.";});
 $("#settings-signout")?.addEventListener("click",()=>$("#logout")?.click());
 $("#settings-export")?.addEventListener("click",()=>{const payload={exportedAt:new Date().toISOString(),account:$("#account-email")?.textContent||"",projects:read("projects"),agents:read("agents",starterAgents),files:read("files"),preferences:read("preferences",{})};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="aether-workspace-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$("#data-status").textContent="Local workspace backup exported. Server-side chats and API keys are not included.";});
 $("#settings-clear")?.addEventListener("click",()=>{if(!confirm("Clear your local projects, agents, library files, and display preferences from this browser? Server-side conversations and provider connections will not be changed."))return;for(const name of ["projects","agents","files","preferences"])localStorage.removeItem(key(name));renderProjects();renderAgents();renderLibrary();loadSettings();updateMetrics();$("#data-status").textContent="Local workspace data cleared.";});
@@ -78,7 +79,11 @@ function updateOwnerPanel(){const panel=$("#ceo-panel");if(!panel||panel.classLi
 function refreshAll(){const email=$("#account-email")?.textContent?.trim().toLowerCase();ownerKey=email||"guest";renderProjects();renderAgents();renderLibrary();loadSettings();renderTrading();updateOdds();updateMetrics();updateOwnerPanel();setSectionTitle("chat-section");}
 window.addEventListener("aether:workspace-ready",refreshAll);
 document.addEventListener("DOMContentLoaded",()=>{renderProjects();renderAgents();renderLibrary();renderTrading();updateOdds();});
-const providerRoot=$("#provider-list"),conversationRoot=$("#conversation-list");if(providerRoot)new MutationObserver(updateMetrics).observe(providerRoot,{childList:true,subtree:true});if(conversationRoot)new MutationObserver(updateMetrics).observe(conversationRoot,{childList:true,subtree:true});
+const providerRoot=$("#provider-list"),conversationRoot=$("#conversation-list");
+let metricsFrame=0;
+function scheduleMetrics(){if(metricsFrame)return;metricsFrame=requestAnimationFrame(()=>{metricsFrame=0;updateMetrics();});}
+if(providerRoot)new MutationObserver(scheduleMetrics).observe(providerRoot,{childList:true,subtree:true});
+if(conversationRoot)new MutationObserver(scheduleMetrics).observe(conversationRoot,{childList:true,subtree:true});
 
 // Trends Lab ’09: local, accessible tab navigation and shareable lab summaries.
 const trendLabs={
@@ -121,22 +126,31 @@ $("#trendsDownloadBtn")?.addEventListener("click",()=>{
 (()=>{
  const canvas=$("#bokeh-canvas");if(!canvas)return;
  const ctx=canvas.getContext("2d");if(!ctx)return;
- const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
- let width=0,height=0,raf=0,particles=[];
+ const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+ const reduced=()=>Boolean(motionPreference.matches||document.documentElement.classList.contains("reduce-motion")||window.AetherPerformance?.isReduced());
+ const glowSprite=document.createElement("canvas");glowSprite.width=64;glowSprite.height=64;
+ const spriteContext=glowSprite.getContext("2d");
+ if(spriteContext){const gradient=spriteContext.createRadialGradient(32,32,0,32,32,30);gradient.addColorStop(0,"rgba(0,216,255,.22)");gradient.addColorStop(.55,"rgba(56,94,180,.08)");gradient.addColorStop(1,"rgba(5,5,8,0)");spriteContext.fillStyle=gradient;spriteContext.fillRect(0,0,64,64);}
+ let width=0,height=0,raf=0,last=0,particles=[];
  const resize=()=>{
-  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,window.AetherPerformance?.pixelRatioCap(1.5)||1.5);
   width=rect.width;height=rect.height;canvas.width=Math.max(1,Math.round(width*dpr));canvas.height=Math.max(1,Math.round(height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
-  particles=Array.from({length:Math.max(22,Math.min(54,Math.round(width/22)))},(_,i)=>({x:((i*97.31)%100)/100*width,y:((i*61.73)%100)/100*height,r:2+(i%7)*2.1,a:.06+(i%5)*.018,dx:((i%3)-1)*.08,dy:-.04-(i%4)*.025}));
+  const constrained=Boolean(window.AetherPerformance?.isConstrained());
+  const particleCount=constrained?Math.max(14,Math.min(24,Math.round(width/36))):Math.max(18,Math.min(42,Math.round(width/28)));
+  particles=Array.from({length:particleCount},(_,i)=>({x:((i*97.31)%100)/100*width,y:((i*61.73)%100)/100*height,r:2+(i%7)*2.1,a:.06+(i%5)*.018,dx:((i%3)-1)*.08,dy:-.04-(i%4)*.025}));
  };
- const draw=()=>{
+ const draw=(now=performance.now())=>{
+  if(!reduced()&&now-last<(window.AetherPerformance?.frameInterval()||40)){raf=requestAnimationFrame(draw);return;}
+  last=now;
+  const staticFrame=reduced();
   ctx.clearRect(0,0,width,height);
   for(const p of particles){
-   const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*3.4);
-   glow.addColorStop(0,"rgba(0,216,255,"+p.a+")");glow.addColorStop(.55,"rgba(56,94,180,"+(p.a*.35)+")");glow.addColorStop(1,"rgba(5,5,8,0)");
-   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,p.r*3.4,0,Math.PI*2);ctx.fill();
-   if(!reduced){p.x+=p.dx;p.y+=p.dy;if(p.y<-30)p.y=height+30;if(p.x<-30)p.x=width+30;if(p.x>width+30)p.x=-30;}
+   if(spriteContext)ctx.drawImage(glowSprite,p.x-p.r*3.4,p.y-p.r*3.4,p.r*6.8,p.r*6.8);
+   else{ctx.fillStyle="rgba(0,216,255,"+p.a+")";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
+   if(!staticFrame){p.x+=p.dx;p.y+=p.dy;if(p.y<-30)p.y=height+30;if(p.x<-30)p.x=width+30;if(p.x>width+30)p.x=-30;}
   }
-  if(!reduced)raf=requestAnimationFrame(draw);
+  if(!staticFrame)raf=requestAnimationFrame(draw);
  };
  const section=$("#trends-section");let active=false;const stop=()=>{active=false;if(raf)cancelAnimationFrame(raf);raf=0;};const start=()=>{if(active||document.hidden||section?.classList.contains("hidden"))return;active=true;resize();draw();};const sync=()=>{if(section&&!section.classList.contains("hidden"))start();else stop();};sync();if(section){const observer=new MutationObserver(sync);observer.observe(section,{attributes:true,attributeFilter:["class"]});}document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else sync();});window.addEventListener("resize",()=>{if(active){stop();start();}},{passive:true});
+window.AetherPerformance?.onChange(()=>{stop();sync();});
 })();

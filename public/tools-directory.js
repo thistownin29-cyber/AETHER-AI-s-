@@ -68,6 +68,10 @@ function render(){
   section.append(table);root.append(section);
  }
 }
+let toolsDirectoryInitialized=false;
+function ensureToolsDirectory(){if(toolsDirectoryInitialized)return;toolsDirectoryInitialized=true;render();}
 [search,workflow,category].forEach(control=>control?.addEventListener("input",render));
 [workflow,category].forEach(control=>control?.addEventListener("change",render));
-render();
+window.addEventListener("aether:section-activated",event=>{if(event.detail?.sectionId==="tools-directory-section")ensureToolsDirectory();});
+window.addEventListener("aether:workspace-ready",()=>{if(!document.querySelector("#tools-directory-section")?.classList.contains("hidden"))ensureToolsDirectory();});
+window.addEventListener("aether:workspace-hidden",()=>{toolsDirectoryInitialized=false;});
