@@ -1,5 +1,5 @@
 const authView=document.querySelector("#auth-view"),workspaceView=document.querySelector("#workspace-view"),form=document.querySelector("#auth-form"),message=document.querySelector("#auth-message"),submit=document.querySelector("#submit"),submitLabel=document.querySelector("#submit-label"),password=document.querySelector("#password"),title=document.querySelector("#auth-title"),subtitle=document.querySelector("#auth-subtitle"),logoutButton=document.querySelector("#logout");
-let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0,historyLoad=null;
+let mode="login",accessToken=null,currentConversation=null,isSidebarOpen=false,historyRequest=0,chatRequest=0,conversationListRequest=0,historyLoad=null,authRevision=0;
 function setSidebarOpen(open){const sidebar=document.querySelector("#chat-sidebar"),backdrop=document.querySelector("#sidebar-backdrop"),toggle=document.querySelector("#sidebar-toggle");if(!sidebar)return;const mobile=window.matchMedia("(max-width: 850px)").matches;isSidebarOpen=Boolean(open)&&mobile;const isOpen=isSidebarOpen;sidebar.classList.toggle("drawer-open",isOpen);backdrop?.classList.toggle("hidden",!isOpen);backdrop?.setAttribute("aria-hidden",String(!isOpen));backdrop?.setAttribute("tabindex",isOpen?"0":"-1");toggle?.setAttribute("aria-expanded",String(isOpen));toggle?.setAttribute("aria-label",isOpen?"Close navigation":"Open navigation");document.body.classList.toggle("sidebar-is-open",isOpen);if(isOpen)document.querySelector("#sidebar-close")?.focus({preventScroll:true});else if(mobile)toggle?.focus({preventScroll:true});}
 function activateSection(sectionId){const allowed=["dashboard-section","chat-section","agents-section","projects-section","coding-section","library-section","connections-section","jarvis-section","settings-section","trading-section","intelligence-section","tools-directory-section","sports-section","video-gallery-section","trends-section","owner-section"];if(!allowed.includes(sectionId))return;for(const id of allowed){const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==sectionId);}document.body.classList.toggle("aether-chat-active",sectionId==="chat-section");document.querySelectorAll("#chat-sidebar [data-section]").forEach(button=>{const active=button.dataset.section===sectionId;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});document.querySelector("#more-menu")?.classList.add("hidden");document.querySelector("#more-toggle")?.setAttribute("aria-expanded","false");setSidebarOpen(false);document.body.classList.remove("model-sheet-open");document.querySelector("#sidebar-more-menu")?.classList.add("hidden");document.querySelector("#sidebar-more-toggle")?.setAttribute("aria-expanded","false");window.dispatchEvent(new CustomEvent("aether:section-activated",{detail:{sectionId}}));}
 document.querySelectorAll("[data-section]").forEach(button=>button.addEventListener("click",()=>activateSection(button.dataset.section)));
@@ -17,7 +17,7 @@ window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 850px)"
 function showMessage(text,type="error"){message.textContent=text;message.className="message "+type;}
 function resetChatComposer(){const input=document.querySelector("#chat-input"),button=document.querySelector("#send-chat");if(input)input.readOnly=false;if(button)button.disabled=false;}
 function setBusy(busy){submit.disabled=busy;submitLabel.textContent=busy?"Please wait…":mode==="login"?"Sign in securely":"Create my account";}
-function setMode(next){mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
+function setMode(next,{userInitiated=false}={}){if(userInitiated)authRevision++;mode=next;const login=mode==="login";document.querySelector("#login-tab").classList.toggle("active",login);document.querySelector("#register-tab").classList.toggle("active",!login);document.querySelector("#login-tab").setAttribute("aria-selected",String(login));document.querySelector("#register-tab").setAttribute("aria-selected",String(!login));title.textContent=login?"Welcome back.":"Create your account.";subtitle.textContent=login?"Sign in to continue to your workspace.":"Start building your private AI workspace.";password.autocomplete=login?"current-password":"new-password";showMessage("");setBusy(false);}
 function updateAccountVerification(user){
  const label=document.querySelector("#account-verification"),button=document.querySelector("#verify-email");
  if(label)label.textContent=user.emailVerified?"Email verified":"Email not verified";
@@ -34,6 +34,7 @@ function showWorkspace(user){
  conversationListRequest++;newConversation();window.dispatchEvent(new CustomEvent("aether:workspace-ready",{detail:{user}}));void loadWorkspace();
 }
 function showAuth(reason=""){
+ authRevision++;
  document.body.classList.remove("workspace-active","model-sheet-open","sidebar-is-open","aether-chat-active");
  setSidebarOpen(false);accessToken=null;currentConversation=null;historyRequest++;chatRequest++;conversationListRequest++;resetChatComposer();
  window.dispatchEvent(new CustomEvent("aether:workspace-hidden"));
@@ -42,15 +43,15 @@ function showAuth(reason=""){
  setMode("login");showMessage(reason);
 }
 let refreshPromise=null;
-async function api(path,options={},retry=true){
- const headers={"Content-Type":"application/json",...(options.headers||{})};if(accessToken)headers.Authorization="Bearer "+accessToken;
+async function api(path,options={},retry=true,authToken=null){
+ const headers={"Content-Type":"application/json",...(options.headers||{})},token=authToken||accessToken;if(token)headers.Authorization="Bearer "+token;
  const response=await fetch(path,{...options,headers,credentials:"same-origin"});
  const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register"||path==="/api/auth/password-reset/confirm"||path==="/api/auth/email-verification/confirm";
- if(response.status===401&&!authEndpoint){
+ if(response.status===401&&!authEndpoint&&!authToken){
   if(retry){
    if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).catch(()=>null).finally(()=>{refreshPromise=null;});
    const refreshed=await refreshPromise;
-   if(refreshed?.accessToken){accessToken=refreshed.accessToken;return api(path,options,false);}
+   if(refreshed?.accessToken){accessToken=refreshed.accessToken;return api(path,options,false,authToken);}
   }
   const expiredMessage="Your session expired. Please sign in again.";
   showAuth(expiredMessage);
@@ -62,7 +63,23 @@ async function api(path,options={},retry=true){
  return data;
 }
 window.aetherApi=api;
-async function restoreSession(){try{const data=await api("/api/auth/refresh",{method:"POST"});accessToken=data.accessToken;const profile=await api("/api/auth/me");showWorkspace(profile.user);}catch(error){const reason=/invalid or expired|expired.*sign in/i.test(error?.message||"")?"Your session expired. Please sign in again.":"";showAuth(reason);}}
+async function restoreSession(){
+ const revision=authRevision;
+ try{
+  const data=await api("/api/auth/refresh",{method:"POST"});
+  if(revision!==authRevision)return;
+  // Keep the refreshed token private to this restoration until the profile
+  // request succeeds. A newer tab choice or login must never inherit it.
+  const profile=await api("/api/auth/me",{headers:{Authorization:"Bearer "+data.accessToken}},true,data.accessToken);
+  if(revision!==authRevision)return;
+  accessToken=data.accessToken;
+  showWorkspace(profile.user);
+ }catch(error){
+  if(revision!==authRevision)return;
+  const reason=/invalid or expired|expired.*sign in/i.test(error?.message||"")?"Your session expired. Please sign in again.":"";
+  showAuth(reason);
+ }
+}
 function status(text,error=false){const el=document.querySelector("#chat-status");el.textContent=text;el.classList.toggle("error",error);}
 function setCoreSetupVisible(visible,recovery=""){
  const button=document.querySelector("#chat-setup-link");if(!button)return;
@@ -160,8 +177,21 @@ function openConversation(id){
 }
 window.aetherOpenConversation=openConversation;
 function newConversation(){chatRequest++;historyRequest++;currentConversation=null;resetChatComposer();setCoreSetupVisible(false);const input=document.querySelector("#chat-input");if(input){input.value="";input.style.height="auto";}const root=document.querySelector("#chat-messages");root.innerHTML='<div class="empty-chat">Start a new conversation with AETHER.</div>';status("");}
-document.querySelector("#login-tab").addEventListener("click",()=>setMode("login"));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register"));
-form.addEventListener("submit",async event=>{event.preventDefault();showMessage("");setBusy(true);const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};try{const data=await api(mode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});accessToken=data.accessToken;showWorkspace(data.user);form.reset();}catch(error){showMessage(error.message);setBusy(false);}});
+document.querySelector("#login-tab").addEventListener("click",()=>setMode("login",{userInitiated:true}));document.querySelector("#register-tab").addEventListener("click",()=>setMode("register",{userInitiated:true}));
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const revision=++authRevision,submittedMode=mode;
+ showMessage("");setBusy(true);
+ const payload={email:form.elements.email.value.trim(),password:form.elements.password.value};
+ try{
+  const data=await api(submittedMode==="login"?"/api/auth/login":"/api/auth/register",{method:"POST",body:JSON.stringify(payload)});
+  if(revision!==authRevision)return;
+  accessToken=data.accessToken;showWorkspace(data.user);form.reset();
+ }catch(error){
+  if(revision!==authRevision)return;
+  showMessage(error.message);setBusy(false);
+ }
+});
 logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
 document.querySelector("#profile-title-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
