@@ -36,6 +36,7 @@ function fulfillJson(route, body, status = 200) {
 /** Deterministic browser fixtures; no real account, database, or provider is used. */
 export async function mockAetherApi(page, {withConversation = true, providers = [], displayTitle = "Founder"} = {}) {
   let currentDisplayTitle = displayTitle;
+  let labsState = {};
   const previewUser = () => ({id: "design-preview", email: "design@example.com", role: "user", displayTitle: currentDisplayTitle, emailVerified: false});
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -48,6 +49,11 @@ export async function mockAetherApi(page, {withConversation = true, providers = 
       return fulfillJson(route, {user: previewUser()});
     }
     if (path === "/api/providers") return fulfillJson(route, {providers});
+    if (path === "/api/providers/models") return fulfillJson(route, {provider: new URL(route.request().url()).searchParams.get("provider"), models: []});
+    if (path === "/api/labs/state" && route.request().method() === "GET") return fulfillJson(route, {state: labsState, updatedAt: null, source: "account"});
+    if (path === "/api/labs/state" && route.request().method() === "PUT") { labsState = route.request().postDataJSON()?.state || {}; return fulfillJson(route, {state: labsState, updatedAt: new Date().toISOString(), source: "account"}); }
+    if (path === "/api/labs/collection" && route.request().method() === "PUT") { const body = route.request().postDataJSON(); labsState = {...labsState, [body?.collection]: body?.items || []}; return fulfillJson(route, {state: labsState, updatedAt: new Date().toISOString(), source: "account"}); }
+    if (path === "/api/labs/preferences" && route.request().method() === "PUT") { labsState = {...labsState, preferences: route.request().postDataJSON()?.preferences || {}}; return fulfillJson(route, {state: labsState, updatedAt: new Date().toISOString(), source: "account"}); }
     if (path === "/api/canva/status") return fulfillJson(route, {canva: {configured: false, encryptionConfigured: false, redirectUri: "http://127.0.0.1:3000/api/canva/callback", connected: false, contextEnabled: false, reason: "not_configured", requestedScopes: ["design:meta:read", "design:content:read"], scopes: [], capabilities: {designMetadata: false, pageMetadata: false, rawTextExtraction: false}, hostConnector: {availableToServer: false}}});
     if (path === "/api/canva/designs") return fulfillJson(route, {designs: [], source: "Canva Connect API"});
     if (path.startsWith("/api/canva/designs/") && path.endsWith("/pages")) return fulfillJson(route, {designId: "preview-design", pages: [], source: "Canva Connect API preview metadata"});

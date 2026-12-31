@@ -159,9 +159,9 @@ const responsiveMarkers=["#trends-section .trends-layout","@media(max-width:767p
 const missingResponsiveMarkers=responsiveMarkers.filter(marker=>!css.includes(marker));
 
 const missingSingleMenuGlyphMarkers=singleMenuGlyphMarkers.filter(marker=>!premium.includes(marker));
-if(nesting.errors.length||nesting.sectionViewCount!==17||singleElementMisuse.length||missingWorkspaceCascadeMarkers.length){
+if(nesting.errors.length||nesting.sectionViewCount!==20||singleElementMisuse.length||missingWorkspaceCascadeMarkers.length){
  if(nesting.errors.length)console.error("HTML nesting/workspace structure errors:",nesting.errors.join("; "));
- if(nesting.sectionViewCount!==17)console.error("Expected 17 workspace sections, found:",nesting.sectionViewCount);
+ if(nesting.sectionViewCount!==20)console.error("Expected 20 workspace sections, found:",nesting.sectionViewCount);
  if(singleElementMisuse.length)console.error("Single-element jQuery-style helpers cannot use filter/map/forEach:",singleElementMisuse.join(", "));
  if(missingWorkspaceCascadeMarkers.length)console.error("Workspace cascade-safety markers are missing:",missingWorkspaceCascadeMarkers.join(", "));
  process.exitCode=1;

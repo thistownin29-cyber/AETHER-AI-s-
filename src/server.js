@@ -26,6 +26,7 @@ import {chat,listConversations,getConversation,renameConversation,deleteConversa
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 import {listKnowledge,createKnowledge,updateKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
 import {getCanvaStatus,startCanvaAuthorization,canvaCallback,listCanvaDesigns,getCanvaDesignPages,updateCanvaContext,disconnectCanva} from "./canva.js";
+import {getLabsState,updateLabsState,updateLabsCollection,updateLabsPreferences} from "./labs.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -50,6 +51,7 @@ const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8"
 const financeDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Financial data lookup limit reached. Try again shortly."}});
 const sportsDataLimit=rateLimit({windowMs:60000,limit:6,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Sports data lookup limit reached. Try again shortly."}});
 const knowledgeWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Knowledge Vault changes. Try again shortly."}});
+const labsWriteLimit=rateLimit({windowMs:60000,limit:30,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Labs changes. Try again shortly."}});
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function trusted(req,res,next){
  const host=req.get("host");
@@ -120,6 +122,10 @@ app.get("/api/knowledge",authenticate,wrap(listKnowledge));
 app.post("/api/knowledge",authenticate,trusted,knowledgeWriteLimit,wrap(createKnowledge));
 app.put("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledge));
 app.delete("/api/knowledge/:id",authenticate,trusted,knowledgeWriteLimit,wrap(deleteKnowledge));
+app.get("/api/labs/state",authenticate,wrap(getLabsState));
+app.put("/api/labs/state",authenticate,trusted,labsWriteLimit,wrap(updateLabsState));
+app.put("/api/labs/collection",authenticate,trusted,labsWriteLimit,wrap(updateLabsCollection));
+app.put("/api/labs/preferences",authenticate,trusted,labsWriteLimit,wrap(updateLabsPreferences));
 app.get("/api/knowledge/preferences",authenticate,wrap(getKnowledgePreferences));
 app.put("/api/knowledge/preferences",authenticate,trusted,knowledgeWriteLimit,wrap(updateKnowledgePreferences));
 app.get("/api/jarvis/preferences",authenticate,wrap(getPreferences));

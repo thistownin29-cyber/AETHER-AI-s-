@@ -1,0 +1,29 @@
+:root{--aether-accent:#8df7c5;--aether-accent-rgb:141,247,197}
+:root[data-theme="midnight"]{color-scheme:dark}
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+body.account-reduced-motion *,body.reduce-motion *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.sidebar-collapsed #chat-sidebar .side-nav .app-nav-item{font-size:0;gap:0;justify-content:center}
+body.sidebar-collapsed #chat-sidebar .side-nav .app-nav-item span{font-size:16px}
+body.sidebar-collapsed #chat-sidebar .side-label,body.sidebar-collapsed #chat-sidebar .side-profile small,body.sidebar-collapsed #chat-sidebar .side-search,body.sidebar-collapsed #chat-sidebar .conversation-list,body.sidebar-collapsed #chat-sidebar .history-heading,body.sidebar-collapsed #chat-sidebar .invite-card,body.sidebar-collapsed #chat-sidebar .side-usage{display:none!important}
+body.sidebar-collapsed #chat-sidebar{width:76px!important}
+body.sidebar-collapsed #chat-sidebar .side-brand span:last-child,body.sidebar-collapsed #chat-sidebar .side-profile>span:nth-child(2),body.sidebar-collapsed #chat-sidebar #sidebar-more-toggle{display:none!important}
+.widget-hidden{display:none!important}
+.global-nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:5px 0 7px;scrollbar-width:thin}
+.global-nav .app-nav-item{flex:0 0 auto;white-space:nowrap}
+.global-nav .app-nav-item.active{border-color:rgba(var(--aether-accent-rgb),.5);color:var(--aether-accent)}
+/* Keep the original six shortcuts visible and expose the three new primary destinations. */
+#workspace-view #chat-sidebar .side-nav .app-nav-item[data-section="labs-section"],
+#workspace-view #chat-sidebar .side-nav .app-nav-item[data-section="automations-section"],
+#workspace-view #chat-sidebar .side-nav .app-nav-item[data-section="history-section"]{display:flex!important}
+:root[data-theme="light"] body,#workspace-view .section-view,#workspace-view .page-card,#workspace-view .panel{color:#17232d}
+:root[data-theme="light"] #workspace-view .workspace-main,#workspace-view .workspace-head,#workspace-view .page-card,#workspace-view .panel,#workspace-view .labs-panel{background:#f4f7f8;color:#17232d}
+:root[data-theme="light"] #workspace-view .muted,#workspace-view .labs-panel .muted{color:#526671}
+:root[data-theme="light"] #workspace-view input,#workspace-view select,#workspace-view textarea{background:#fff;color:#17232d;border-color:#b7c5cc}
+:root[data-theme="light"] #workspace-view .labs-hero{background:linear-gradient(135deg,#e8f2f1,#f4f0fb);color:#17232d}
+:root[data-theme="light"] #workspace-view .labs-hero h1,#workspace-view .labs-panel-heading h2{color:#17232d}
+.personalization-card{grid-column:1/-1}
+.personalization-card .settings-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.personalization-card .wide{grid-column:1/-1}
+@media(max-width:1100px){.personalization-card .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.personalization-card .settings-grid{grid-template-columns:1fr}.personalization-card .wide{grid-column:auto}.global-nav{width:100%;padding-bottom:8px}.global-nav .app-nav-item{padding:7px 9px;font-size:10px}}
