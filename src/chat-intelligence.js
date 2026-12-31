@@ -10,9 +10,9 @@ const SPORT_KEYS=[
 export function detectLiveDataIntent(message=""){
  const text=String(message).slice(0,12000);
  const marketIntent=/\b(?:live|current|latest|quote|stock price|share price|market price)\b/i.test(text);
- const dollarTicker=/\$([A-Z]{1,5})\b/.exec(text);
+ const dollarTicker=/\$([A-Za-z]{1,5})\b/.exec(text);
  const labeledTicker=/\b([A-Z]{1,5})\s+(?:stock|quote|price|shares)\b/.exec(text);
- const marketSymbol=marketIntent?(dollarTicker?.[1]||labeledTicker?.[1]||null):null;
+ const marketSymbol=marketIntent?(dollarTicker?.[1]?.toUpperCase()||labeledTicker?.[1]||null):null;
  const sport=SPORT_KEYS.find(item=>item.pattern.test(text));
  const oddsIntent=/\b(?:odds|moneyline|spread|spreads|over.under|bookmaker)\b/i.test(text);
  const scoreIntent=/\b(?:score|scores|result|results|live game|game status)\b/i.test(text);

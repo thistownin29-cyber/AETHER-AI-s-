@@ -42,7 +42,10 @@ test("does not request sports data without an explicit supported sport and data 
  assert.equal(detectLiveDataIntent("Show me today's sports news").sportsKey,null);
 });
 
-test("does not infer market symbols from lowercase prose",()=>{
+test("normalizes explicit lowercase dollar tickers without guessing prose",()=>{
+ const result=detectLiveDataIntent("What is the current price of $tsla?");
+ assert.equal(result.marketRequested,true);
+ assert.equal(result.marketSymbol,"TSLA");
  assert.equal(detectLiveDataIntent("current price of tesla").marketRequested,false);
 });
 

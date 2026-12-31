@@ -155,3 +155,24 @@ test("still researches live market or sports questions when research is explicit
  assert.equal(shouldSearchResearch("Research the latest stock price of $TSLA and cite sources"),true);
  assert.equal(shouldSearchResearch("Search the web for current NBA odds and compare sources"),true);
 });
+
+test("bounds streamed research responses by bytes before reading the full body",async t=>{
+ let reads=0,cancelled=false;
+ const chunk=new TextEncoder().encode("🙂".repeat(300000));
+ const response={
+  headers:new Headers(),
+  body:{getReader(){return {
+   read:async()=>{reads++;return {done:false,value:chunk};},
+   cancel:async()=>{cancelled=true;},
+   releaseLock(){}
+  };}},
+  text:async()=>{throw new Error("The full response body should not be read.");}
+ };
+ t.mock.method(globalThis,"fetch",async()=>response);
+ let error;
+ try{await searchResearch({query:"bounded response test",providers:["wikipedia"]});}catch(caught){error=caught;}
+ assert.ok(error,"Oversized response should fail");
+ assert.match(error.details?.[0]?.message||error.message,/size limit/);
+ assert.equal(reads,1,"The reader should stop at the first oversized chunk");
+ assert.equal(cancelled,true,"The oversized stream should be cancelled");
+});
