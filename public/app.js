@@ -46,7 +46,7 @@ let refreshPromise=null;
 async function api(path,options={},retry=true,authToken=null){
  const headers={"Content-Type":"application/json",...(options.headers||{})},token=authToken||accessToken;if(token)headers.Authorization="Bearer "+token;
  const response=await fetch(path,{...options,headers,credentials:"same-origin"});
- const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register"||path==="/api/auth/password-reset/confirm"||path==="/api/auth/email-verification/confirm";
+ const authEndpoint=path==="/api/auth/refresh"||path==="/api/auth/login"||path==="/api/auth/register"||path==="/api/auth/logout"||path==="/api/auth/password-reset/confirm"||path==="/api/auth/email-verification/confirm";
  if(response.status===401&&!authEndpoint&&!authToken){
   if(retry){
    if(!refreshPromise)refreshPromise=fetch("/api/auth/refresh",{method:"POST",credentials:"same-origin"}).then(async r=>r.ok?await r.json():null).catch(()=>null).finally(()=>{refreshPromise=null;});
@@ -192,7 +192,15 @@ form.addEventListener("submit",async event=>{
   showMessage(error.message);setBusy(false);
  }
 });
-logoutButton.addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}showAuth();setMode("login");showMessage("You have been signed out.","success");});
+logoutButton.addEventListener("click",async()=>{
+ logoutButton.disabled=true;
+ try{
+  await api("/api/auth/logout",{method:"POST"});
+  showAuth();setMode("login");showMessage("You have been signed out.","success");
+ }catch{
+  showMessage("Sign-out failed. Please try again.","error");
+ }finally{logoutButton.disabled=false;}
+});
 document.querySelector("#profile-title-form")?.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.currentTarget,button=form.querySelector("button[type=submit]"),input=form.elements.displayTitle,statusEl=document.querySelector("#profile-title-status");

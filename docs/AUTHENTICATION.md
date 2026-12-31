@@ -12,7 +12,7 @@
 2. Login: look up normalized email, verify Argon2id hash, create a refresh session, return access token. Unknown email and wrong password share the same 401 response.
 3. Protected request: client sends `Authorization: Bearer <access-token>`; middleware checks signature, algorithm, issuer, audience, expiry, and that the account remains active.
 4. Refresh: browser sends cookie to `POST /api/auth/refresh`; API locks the old session row, creates a replacement, revokes the old row, and sets a new cookie.
-5. Logout: current refresh session is revoked and cookie cleared.
+5. Logout: current refresh session is revoked and cookie cleared. If that request fails, the browser keeps the authenticated workspace visible and shows an error instead of falsely claiming that the session was signed out.
 
 ## Origin and proxy behavior
 

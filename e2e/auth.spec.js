@@ -122,6 +122,19 @@ for(const [name,viewport] of Object.entries(viewports)){
   });
 }
 
+test("a failed logout keeps the authenticated workspace and reports the error",async({page})=>{
+  await mockAetherApi(page,{withConversation:false});
+  await page.route("**/api/auth/logout",route=>route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({error:"Logout unavailable"})}));
+  await page.goto("/");
+  await page.locator("#workspace-view").waitFor({state:"visible"});
+  const logout=page.locator("#logout");
+  await logout.click();
+  await expect(page.locator("#auth-message")).toHaveText("Sign-out failed. Please try again.");
+  await expect(page.locator("#workspace-view")).toBeVisible();
+  await expect(page.locator("#auth-view")).toBeHidden();
+  await expect(logout).toBeEnabled();
+});
+
 test("profile title saves and survives session restoration",async({page})=>{
   await mockAetherApi(page,{withConversation:false});
   await page.goto("/");
