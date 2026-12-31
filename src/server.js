@@ -12,7 +12,7 @@ import {config} from "./config.js";
 import {isTrustedOrigin} from "./origin-utils.js";
 import {safeHealthError} from "./health-utils.js";
 import {pool} from "./db.js";
-import {register,login,refresh,logout,authenticate,me,claimCeo} from "./auth.js";
+import {register,login,refresh,logout,authenticate,me,updateProfile,claimCeo} from "./auth.js";
 import {recoveryStatus,requestPasswordReset,confirmPasswordReset,requestEmailVerification,confirmEmailVerification} from "./recovery.js";
 import {getUsage,updateUsageBudget} from "./usage.js";
 import {listSecurityEvents} from "./security-events.js";
@@ -74,6 +74,7 @@ app.post("/api/auth/password-reset/confirm",recoveryConfirmLimit,trusted,validat
 app.post("/api/auth/email-verification",authenticate,trusted,recoveryLimit,wrap(requestEmailVerification));
 app.post("/api/auth/email-verification/confirm",recoveryConfirmLimit,trusted,validateRecoveryToken,wrap(confirmEmailVerification));
 app.get("/api/auth/me",authenticate,me);
+app.put("/api/auth/profile",authenticate,trusted,wrap(updateProfile));
 app.get("/api/ceo/claim-status",authenticate,(req,res)=>{
  const claimEligible=Boolean(config.CEO_EMAIL&&config.CEO_SETUP_TOKEN&&req.user.role!=="ceo"&&req.user.email.trim().toLowerCase()===config.CEO_EMAIL);
  res.json({claimEligible});

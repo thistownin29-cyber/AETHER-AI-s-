@@ -34,11 +34,19 @@ function fulfillJson(route, body, status = 200) {
 }
 
 /** Deterministic browser fixtures; no real account, database, or provider is used. */
-export async function mockAetherApi(page, {withConversation = true, providers = []} = {}) {
+export async function mockAetherApi(page, {withConversation = true, providers = [], displayTitle = "Founder"} = {}) {
+  let currentDisplayTitle = displayTitle;
+  const previewUser = () => ({id: "design-preview", email: "design@example.com", role: "user", displayTitle: currentDisplayTitle, emailVerified: false});
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/auth/refresh") return fulfillJson(route, {accessToken: "playwright-preview"});
-    if (path === "/api/auth/me") return fulfillJson(route, {user: {id: "design-preview", email: "design@example.com", role: "user", emailVerified: false}});
+    if (path === "/api/auth/me") return fulfillJson(route, {user: previewUser()});
+    if (path === "/api/auth/profile" && route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      if (typeof body?.displayTitle !== "string" || !body.displayTitle.trim()) return fulfillJson(route, {error: "Personal title is required."}, 400);
+      currentDisplayTitle = body.displayTitle.trim();
+      return fulfillJson(route, {user: previewUser()});
+    }
     if (path === "/api/providers") return fulfillJson(route, {providers});
     if (path === "/api/conversations") return fulfillJson(route, {conversations: withConversation ? [{id: previewConversation.id, title: previewConversation.title}] : []});
     if (path === `/api/conversations/${previewConversation.id}`) return fulfillJson(route, {conversation: {id: previewConversation.id, title: previewConversation.title}, messages: previewConversation.messages});

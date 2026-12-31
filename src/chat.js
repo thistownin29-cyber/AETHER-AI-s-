@@ -8,6 +8,7 @@ import {normalizeConversationTitle} from "./conversation-utils.js";
 import {UUID_RE,hashChatRequest,estimateTokens} from "./platform-utils.js";
 import {claimChatReceipt,completeChatReceipt,failChatReceipt,newIdempotencyKey} from "./chat-receipts.js";
 import {cancelUsage,completeUsage,getUsage,getUsageSnapshot,reserveUsage,usageRatesFromEnv} from "./usage.js";
+import {buildUserProfileMessage,resolveDisplayTitle} from "./profile-utils.js";
 
 const MAX_HISTORY=20;
 const DEEP_REVIEW_PROMPT="Review the previous assistant draft against the user's original request and the full conversation context. Audit factual support, calculations, missing requirements, contradictions, code correctness, security, privacy, and unsupported claims. Correct every issue you can substantiate. Do not invent evidence or claim checks that were not run. Return only the final improved answer; do not describe private reasoning.";
@@ -62,6 +63,8 @@ async function performChat(req,res,receipt){
   const history=await pool.query("SELECT role,content FROM chat_messages WHERE conversation_id=$1 ORDER BY created_at DESC LIMIT $2",[id,MAX_HISTORY]);
   const messages=[...history.rows.reverse(),{role:"user",content:message}];
   const systemMessages=[{role:"system",content:"You are AETHER, the user-facing intelligence of the AETHER platform. Maintain a consistent identity, be capable, careful, candid, and practical. Follow the user's actual request and constraints before style preferences. Be accurate, candid, and practical. Separate verified facts from assumptions and estimates. Never fabricate sources, citations, browsing, tool use, tests, or completed actions. For code, preserve the existing architecture, consider side effects and security, and provide complete, usable changes. Use clear structure and adapt detail to the task. Do not expose private chain-of-thought; provide conclusions and useful rationale."}];
+  const profileMessage=buildUserProfileMessage(resolveDisplayTitle(req.user.displayTitle??req.user.display_title));
+  if(profileMessage)systemMessages.push(profileMessage);
   const orchestration=buildAetherOrchestrationMessage(message);
   if(mode!=="standard")systemMessages.push(orchestration.message);
   if(mode==="deep")systemMessages.push({role:"system",content:"AETHER DEEP WORK MODE: Prioritize completeness and reliability over speed. Break complex tasks into subproblems internally; check dependencies, edge cases, conflicting requirements, calculations, likely failure modes, and whether each conclusion is supported by the available information. Do not claim actions, external access, or tests that were not performed."});
