@@ -16,6 +16,7 @@
     ["tools-directory-section", "AI Tool Directory", "Search the workflow catalog"],
     ["intelligence-section", "AETHER Intelligence", "Knowledge, models, and research"],
     ["video-gallery-section", "Video Gallery", "Featured clips"],
+    ["roleplay-section", "Online LARP Studio", "Original online roleplay concepts"],
     ["trends-section", "Trends Lab ’09", "Culture and visual experiments"],
     ["owner-section", "CEO Center", "Owner controls"]
   ];
