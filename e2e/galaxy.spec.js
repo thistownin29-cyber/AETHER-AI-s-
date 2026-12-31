@@ -28,7 +28,7 @@ test("galaxy uses real navigation, physics controls, and safe chat handoffs", as
   await expect(page.locator(".galaxy-pill-nav")).toBeVisible();
   await expect(page.locator("#galaxy-canvas")).toBeVisible();
   await expect(page.locator("#dashboard-section .metric-grid")).toBeVisible();
-  await expect(page.locator(".section-view")).toHaveCount(17);
+  await expect(page.locator(".section-view")).toHaveCount(20);
   await expect(page.locator("#galaxy-provider-count")).toHaveText("00");
   await expect(page.locator("#galaxy-node-count")).toHaveText("900 NODES");
   await expect(page.locator("#galaxy-canvas")).toHaveAttribute("data-node-count", "900");

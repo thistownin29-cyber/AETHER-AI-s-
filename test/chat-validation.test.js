@@ -50,6 +50,14 @@ test("chat passes Cloudflare model IDs beyond request validation",async t=>{
  assert.notEqual(res.body.error,"Invalid model identifier.");
 });
 
+test("chat rejects invalid Labs generation controls before database access",async t=>{
+ const query=t.mock.method(pool,"query",async()=>({rows:[],rowCount:0}));
+ for(const [field,value,message] of [["system","x".repeat(2001),/System instructions/],["temperature",3,/Creativity/],["maxTokens",0,/Response length/]]){
+  const res=mockResponse();await chat({body:{message:"Hello",[field]:value},user:{id:"test-user"}},res);assert.equal(res.statusCode,400);assert.match(res.body.error,message);
+ }
+ assert.equal(query.mock.callCount(),0);
+});
+
 test("chat still rejects malformed model IDs before database access",async t=>{
  const query=t.mock.method(pool,"query",async()=>({rows:[],rowCount:0}));
  const res=mockResponse();

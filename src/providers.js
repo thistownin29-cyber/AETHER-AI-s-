@@ -124,16 +124,16 @@ function extractProviderText(provider,data){
  return "";
 }
 
-export async function requestProvider(provider,apiKey,model,messages){
+export async function requestProvider(provider,apiKey,model,messages,options={}){
  const spec=providers[provider];
  if(!spec)throw Object.assign(new Error("Choose a supported AI provider."),{status:400});
  let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
  const system=messages.filter(m=>m.role==="system").map(m=>m.content).filter(Boolean).join("\n\n");
- if(provider==="aether")return await requestAetherCore(messages,model);
- if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system")};}
- else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:4096,messages:messages.filter(m=>m.role!=="system"),system};}
- else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:4096}};}
- else if(provider==="openrouter"){headers.Authorization="Bearer "+apiKey;body={model,messages};}
+ if(provider==="aether")return await requestAetherCore(messages,model,options);
+ if(provider==="openai"){headers.Authorization="Bearer "+apiKey;body={model,instructions:system,input:messages.filter(m=>m.role!=="system"),...(options.temperature!==undefined?{temperature:options.temperature}:{}),...(options.maxTokens!==undefined?{max_output_tokens:options.maxTokens}:{})};}
+ else if(provider==="anthropic"){headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";body={model,max_tokens:options.maxTokens??4096,messages:messages.filter(m=>m.role!=="system"),system,...(options.temperature!==undefined?{temperature:options.temperature}:{})};}
+ else if(provider==="gemini"){headers["x-goog-api-key"]=apiKey;url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;body={contents:messages.filter(m=>m.role!=="system").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]})),systemInstruction:system?{parts:[{text:system}]}:undefined,generationConfig:{maxOutputTokens:options.maxTokens??4096,...(options.temperature!==undefined?{temperature:options.temperature}:{})}};}
+ else if(provider==="openrouter"){headers.Authorization="Bearer "+apiKey;body={model,messages,...(options.temperature!==undefined?{temperature:options.temperature}:{}),...(options.maxTokens!==undefined?{max_tokens:options.maxTokens}:{})};}
  let response;
  try{response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:AbortSignal.timeout(60000),redirect:"error"});}
  catch{throw Object.assign(new Error(spec.label+" could not be reached. Check your connection and try again, or select another connected provider."),{status:502,code:"PROVIDER_UNAVAILABLE"});}
@@ -155,7 +155,7 @@ export async function requestProvider(provider,apiKey,model,messages){
  if(typeof text!=="string"||!text.trim())throw Object.assign(new Error("The provider returned an empty response or unreadable content. Try again."),{status:502,code:"PROVIDER_RESPONSE_INVALID"});
  return text.trim();
 }
-export async function generateReply(userId,requestedProvider,requestedModel,messages,capability="general"){
+export async function generateReply(userId,requestedProvider,requestedModel,messages,capability="general",options={}){
  const automatic=requestedProvider==="auto";
  const order=automatic?["aether"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^@?[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
@@ -172,7 +172,7 @@ export async function generateReply(userId,requestedProvider,requestedModel,mess
     analysis:config.AETHER_MODEL_ANALYSIS
    })
    :requestedModel||providers[provider].defaultModel;
-  try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages)};}
+  try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages,options)};}
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
  if(lastError)throw lastError;

@@ -10,13 +10,13 @@ if(!process.env.DATABASE_URL){
 
 const pool=new pg.Pool({
  connectionString:process.env.DATABASE_URL,
- ssl:{rejectUnauthorized:false},
+ ssl:process.env.DATABASE_SSL_MODE==="disable"?false:{rejectUnauthorized:false},
  max:1,
  connectionTimeoutMillis:10000
 });
 
 const root=dirname(fileURLToPath(import.meta.url));
-const migrations=["../db/schema.sql","../db/ai-schema.sql","../db/jarvis-schema.sql","../db/ceo-schema.sql","../db/intelligence-schema.sql","../db/platform-schema.sql","../db/canva-schema.sql"];
+const migrations=["../db/schema.sql","../db/ai-schema.sql","../db/jarvis-schema.sql","../db/ceo-schema.sql","../db/intelligence-schema.sql","../db/platform-schema.sql","../db/labs-schema.sql","../db/canva-schema.sql"];
 
 try{
  const client=await pool.connect();
