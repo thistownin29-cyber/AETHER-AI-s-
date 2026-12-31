@@ -2,6 +2,7 @@ import {chromium} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {isAuditPassed,isExpectedAuthConsoleError,isExpectedAuthResponse,urlPath} from './audit-utils.mjs';
 
 const base=process.env.LIVE_BASE_URL||'https://aether-ai-s.onrender.com';
 const out=process.env.LIVE_STRESS_AUDIT_OUT||join(process.cwd(),'test-results','ai-stress');
@@ -12,13 +13,32 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.PL
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page=await context.newPage();
 page.setDefaultTimeout(30000);
-const report={base,startedAt:new Date().toISOString(),rounds,concurrency,accountCreated:false,requests:[],consoleErrors:[],pageErrors:[],failedRequests:[],httpErrors:[],cleanup:[]};
+const report={base,startedAt:new Date().toISOString(),rounds,concurrency,accountCreated:false,health:null,requests:[],consoleErrors:[],expectedConsoleErrors:[],pageErrors:[],failedRequests:[],expectedFailedRequests:[],httpErrors:[],expectedHttpErrors:[],cleanup:[]};
+let awaitingInitialRefresh=false;
 const email=`stress-${Date.now()}-${randomBytes(6).toString('hex')}@example.com`;
 const password=`Aether!${randomBytes(24).toString('base64url')}`;
-page.on('console',message=>{if(message.type()==='error')report.consoleErrors.push(message.text());});
+page.on('console',message=>{
+ if(message.type()!=='error')return;
+ const item={text:message.text(),location:message.location()};
+ if(isExpectedAuthConsoleError(message,{path:'/api/auth/refresh',status:401}))report.expectedConsoleErrors.push(item);
+ else report.consoleErrors.push(item);
+});
 page.on('pageerror',error=>report.pageErrors.push(error.message));
-page.on('requestfailed',request=>report.failedRequests.push({method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'}));
-page.on('response',response=>{if(response.status()>=400)report.httpErrors.push({method:response.request().method(),url:response.url(),status:response.status()});});
+page.on('requestfailed',request=>{
+ const item={method:request.method(),url:request.url(),failure:request.failure()?.errorText||'unknown'};
+ if(item.failure==='net::ERR_ABORTED')report.expectedFailedRequests.push(item);
+ else report.failedRequests.push(item);
+});
+page.on('response',response=>{
+ const expected={path:'/api/auth/refresh',method:'POST',status:401};
+ const isRefresh=urlPath(response.url())===expected.path&&response.request().method()===expected.method;
+ const matches=isRefresh&&isExpectedAuthResponse(response,expected,awaitingInitialRefresh);
+ if(isRefresh)awaitingInitialRefresh=false;
+ if(response.status()<400)return;
+ const item={method:response.request().method(),url:response.url(),status:response.status()};
+ if(matches)report.expectedHttpErrors.push(item);
+ else report.httpErrors.push(item);
+});
 
 async function cleanup(){
  if(!report.accountCreated)return;
@@ -39,6 +59,12 @@ async function cleanup(){
 }
 
 try{
+ try{
+  const health=await context.request.get(base+'/health',{timeout:60000});
+  const healthBody=await health.json().catch(()=>null);
+  report.health={status:health.status(),body:healthBody};
+ }catch(error){report.health={status:'error',error:error.message};}
+ awaitingInitialRefresh=true;
  await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:60000});
  await page.locator('#auth-view').waitFor({state:'visible',timeout:30000});
  await page.locator('#register-tab').click();
@@ -78,19 +104,23 @@ try{
   total:report.requests.length,
   pageErrors:report.pageErrors.length,
   consoleErrors:report.consoleErrors.length,
+  expectedConsoleErrors:report.expectedConsoleErrors.length,
   failedRequests:report.failedRequests.length,
+  expectedFailedRequests:report.expectedFailedRequests.length,
   httpErrors:report.httpErrors.length,
+  expectedHttpErrors:report.expectedHttpErrors.length,
   models:[...new Set(report.requests.map(item=>item.model).filter(Boolean))]
  };
  report.aiGenerationVerified=!report.fatal&&report.summary.total===rounds*concurrency&&report.summary.failed===0;
  report.defaultAiGenerationVerified=report.aiGenerationVerified;
+ report.auditPassed=isAuditPassed(report,{requireAi:true});
  await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
- const lines=['# AETHER AI bounded stress audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Configuration: ${rounds} rounds × ${concurrency} concurrent requests`,`Models: ${report.summary.models.join(', ')||'none'}`,'',`Requests: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.total} total`,`Page errors: ${report.summary.pageErrors}; console errors: ${report.summary.consoleErrors}; failed requests: ${report.summary.failedRequests}; HTTP errors: ${report.summary.httpErrors}`,'',report.fatal?`Fatal error: ${report.fatal}`:'No fatal execution error.','','## Requests',''];
+ const lines=['# AETHER AI bounded stress audit','',`URL: ${base}`,`Started: ${report.startedAt}`,`Finished: ${report.finishedAt}`,'',`Health: HTTP ${report.health?.status ?? 'not run'} — ${JSON.stringify(report.health?.body||report.health?.error)}`,`Audit result: ${report.auditPassed?'PASS':'FAIL'}`,'',`Configuration: ${rounds} rounds × ${concurrency} concurrent requests`,`Models: ${report.summary.models.join(', ')||'none'}`,'',`Requests: ${report.summary.passed} passed, ${report.summary.failed} failed, ${report.summary.total} total`,`Page errors: ${report.summary.pageErrors}; console errors: ${report.summary.consoleErrors}; expected console errors: ${report.summary.expectedConsoleErrors}; failed requests: ${report.summary.failedRequests}; expected failed requests: ${report.summary.expectedFailedRequests}; HTTP errors: ${report.summary.httpErrors}; expected HTTP errors: ${report.summary.expectedHttpErrors}`,'',report.fatal?`Fatal error: ${report.fatal}`:'No fatal execution error.','','## Requests',''];
  for(const item of report.requests)lines.push(`- **${item.ok&&item.replyLength>0?'PASSED':'FAILED'}** round ${item.round}, request ${item.index+1}: HTTP ${item.status??'unknown'}, ${item.latencyMs} ms${item.model?' · '+item.model:''}${item.error?' — '+item.error:''}`);
  lines.push('','## Cleanup','',...(report.cleanup.length?report.cleanup.map(item=>`- ${item.type}: ${item.status}${item.error?' — '+item.error:''}`):['No cleanup attempted.']),'','A random temporary account was used. Credentials and tokens are not included in this report. The app has no account-deletion route; conversation cleanup and logout were attempted.','');
  await writeFile(join(out,'report.md'),lines.join('\n'));
  await browser.close();
  console.log(JSON.stringify(report.summary,null,2));
  console.log('Report: '+join(out,'report.md'));
- if(report.fatal||report.summary.failed||report.summary.pageErrors)process.exitCode=1;
+ if(!report.auditPassed)process.exitCode=1;
 }

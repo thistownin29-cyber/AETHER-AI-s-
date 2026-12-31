@@ -2,6 +2,11 @@ name: Live site audit
 
 on:
   workflow_dispatch:
+    inputs:
+      base_url:
+        description: Public HTTPS origin to audit; leave empty for the Render default
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +27,7 @@ jobs:
       - name: Run live browser audit
         run: node scripts/live-audit.mjs
         env:
-          LIVE_BASE_URL: https://aether-ai-s.onrender.com
+          LIVE_BASE_URL: ${{ inputs.base_url || 'https://aether-ai-s.onrender.com' }}
       - name: Print audit report
         if: always()
         run: |
