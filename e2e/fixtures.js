@@ -48,6 +48,11 @@ export async function mockAetherApi(page, {withConversation = true, providers = 
       return fulfillJson(route, {user: previewUser()});
     }
     if (path === "/api/providers") return fulfillJson(route, {providers});
+    if (path === "/api/canva/status") return fulfillJson(route, {canva: {configured: false, encryptionConfigured: false, redirectUri: "http://127.0.0.1:3000/api/canva/callback", connected: false, contextEnabled: false, reason: "not_configured", requestedScopes: ["design:meta:read", "design:content:read"], scopes: [], capabilities: {designMetadata: false, pageMetadata: false, rawTextExtraction: false}, hostConnector: {availableToServer: false}}});
+    if (path === "/api/canva/designs") return fulfillJson(route, {designs: [], source: "Canva Connect API"});
+    if (path.startsWith("/api/canva/designs/") && path.endsWith("/pages")) return fulfillJson(route, {designId: "preview-design", pages: [], source: "Canva Connect API preview metadata"});
+    if (path === "/api/canva/context" && route.request().method() === "PUT") return fulfillJson(route, {canva: {contextEnabled: route.request().postDataJSON()?.enabled === true}});
+    if (path === "/api/canva" && route.request().method() === "DELETE") return route.fulfill({status: 204, body: ""});
     if (path === "/api/conversations") return fulfillJson(route, {conversations: withConversation ? [{id: previewConversation.id, title: previewConversation.title}] : []});
     if (path === `/api/conversations/${previewConversation.id}`) return fulfillJson(route, {conversation: {id: previewConversation.id, title: previewConversation.title}, messages: previewConversation.messages});
     if (path === "/api/usage") return fulfillJson(route, {used: 0, inFlight: 0, dailyLimit: null, costLimitUsd: null, hardLimit: true, softLimitPercent: 80, estimatedCostUsd: 0, unlimited: true, events: []});

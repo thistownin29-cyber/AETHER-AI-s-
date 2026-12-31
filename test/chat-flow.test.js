@@ -45,6 +45,10 @@ async function query(sql,params=[]){
  if(text.startsWith("SELECT id FROM conversations"))return {rows:state.conversation?[{id:conversationId}]:[],rowCount:state.conversation?1:0};
  if(text.startsWith("SELECT role,content FROM chat_messages"))return {rows:[],rowCount:0};
  if(text.startsWith("SELECT enabled FROM knowledge_preferences"))return {rows:[{enabled:false}],rowCount:1};
+ if(text.startsWith("SELECT assistant_name,personality,custom_personality,language,locale,tone FROM assistant_preferences")){
+  assert.equal(params[0],userId);assert.doesNotMatch(text,/voice|timezone|briefing|notification/);
+  return {rows:[{assistant_name:"Nova",personality:"concise",custom_personality:"Use clear bullet points for actionable steps.",language:"en",locale:"en-GB",tone:"calm"}],rowCount:1};
+ }
  if(text.startsWith("DELETE FROM usage_events WHERE user_id"))return {rows:[],rowCount:0};
  if(text.includes("usage_budgets"))return {rows:[],rowCount:0};
  if(text.includes("count(*)::int AS requests"))return {rows:[{requests:state.usage?1:0,estimated_cost_usd:String(state.usage?.estimated_cost_usd||0)}],rowCount:1};
@@ -75,6 +79,11 @@ test("chat commits messages, usage, and a replayable receipt through a local pro
  assert.equal(first.statusCode,200);assert.equal(first.body.reply,"Local test answer");assert.equal(state.messages.length,2);assert.equal(state.receipt.status,"completed");assert.equal(state.usage.status,"completed");assert.ok(state.usage.input_tokens>0);assert.ok(first.body.usage.averageLatencyMs>=0);
  const profileMessage=inferenceRequests[0].messages.find(message=>message.role==="system"&&message.content.includes("USER-PROVIDED PROFILE METADATA"));
  assert.ok(profileMessage);assert.match(profileMessage.content,/Founder/);assert.doesNotMatch(JSON.stringify(inferenceRequests[0].messages),/Browser supplied title/);
+ const styleMessage=inferenceRequests[0].messages.find(message=>message.role==="system"&&message.content.includes("USER-SELECTED ASSISTANT STYLE PREFERENCES"));
+ assert.ok(styleMessage);assert.match(styleMessage.content,/Nova/);assert.match(styleMessage.content,/clear bullet points/);assert.doesNotMatch(styleMessage.content,/private-voice-id|twilio/);
+ const connectionMessage=inferenceRequests[0].messages.find(message=>message.role==="system"&&message.content.includes("AI PROVIDER CONNECTION AWARENESS"));
+ assert.ok(connectionMessage);assert.match(connectionMessage.content,/AETHER Core/);assert.match(connectionMessage.content,/Canva is not configured on this AETHER server/);assert.match(connectionMessage.content,/Chat-host\/Arena connector sessions are separate/);
+ assert.equal(first.body.connections.aiProviders.length,5);assert.equal(first.body.connections.canva.connected,false);
  const second=response();await chat(request(),second);
  assert.equal(second.statusCode,200);assert.equal(second.body.idempotentReplay,true);assert.equal(second.body.reply,"Local test answer");assert.equal(providerCalls,1);assert.equal(state.messages.length,2);
 });

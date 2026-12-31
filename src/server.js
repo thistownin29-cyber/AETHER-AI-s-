@@ -25,6 +25,7 @@ import {listSports,getSportsOdds,getSportsScores,sportsDataStatus} from "./sport
 import {chat,listConversations,getConversation,renameConversation,deleteConversation} from "./chat.js";
 import {getPreferences,updatePreferences,listConsents,setConsent,revokeConsent,startPhoneVerification,confirmPhoneVerification,previewCall,listDeliveries,runScheduledBriefings} from "./jarvis.js";
 import {listKnowledge,createKnowledge,updateKnowledge,deleteKnowledge,getKnowledgePreferences,updateKnowledgePreferences} from "./knowledge.js";
+import {getCanvaStatus,startCanvaAuthorization,canvaCallback,listCanvaDesigns,getCanvaDesignPages,updateCanvaContext,disconnectCanva} from "./canva.js";
 
 const app=express();
 const here=dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,7 @@ const accountChatLimit=rateLimit({windowMs:60000,limit:60,keyGenerator:req=>req.
 const recoveryLimit=rateLimit({windowMs:900000,limit:5,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many recovery requests. Try again later."}});
 const recoveryConfirmLimit=rateLimit({windowMs:900000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many recovery attempts. Try again later."}});
 const providerLimit=rateLimit({windowMs:60000,limit:5,standardHeaders:"draft-8",legacyHeaders:false});
+const canvaLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many Canva requests. Wait a moment and try again."}});
 const phoneVerificationLimit=rateLimit({windowMs:900000,limit:3,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many phone verification attempts. Try again later."}});
 const phoneCallLimit=rateLimit({windowMs:60000,limit:2,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Too many call requests. Try again later."}});
 const researchLimit=rateLimit({windowMs:60000,limit:10,standardHeaders:"draft-8",legacyHeaders:false,message:{error:"Research search limit reached. Try again shortly."}});
@@ -99,6 +101,13 @@ app.get("/api/providers",authenticate,wrap(listProviders));
 app.get("/api/providers/models",authenticate,providerLimit,wrap(listModels));
 app.post("/api/providers",authenticate,trusted,providerLimit,wrap(saveProvider));
 app.delete("/api/providers/:provider",authenticate,trusted,providerLimit,wrap(removeProvider));
+app.get("/api/canva/callback",canvaLimit,wrap(canvaCallback));
+app.get("/api/canva/status",authenticate,wrap(getCanvaStatus));
+app.post("/api/canva/authorize",authenticate,trusted,canvaLimit,wrap(startCanvaAuthorization));
+app.get("/api/canva/designs/:id/pages",authenticate,canvaLimit,wrap(getCanvaDesignPages));
+app.get("/api/canva/designs",authenticate,canvaLimit,wrap(listCanvaDesigns));
+app.put("/api/canva/context",authenticate,trusted,canvaLimit,wrap(updateCanvaContext));
+app.delete("/api/canva",authenticate,trusted,canvaLimit,wrap(disconnectCanva));
 app.post("/api/chat",authenticate,trusted,accountChatLimit,chatLimit,wrap(chat));
 app.get("/api/conversations",authenticate,wrap(listConversations));
 app.get("/api/conversations/:id",authenticate,wrap(getConversation));
@@ -129,7 +138,7 @@ app.get(["/","/index.html"],wrap(async(_req,res)=>{
 app.use(express.static(join(here,"..","public"),{index:"index.html",fallthrough:true}));
 app.use((e,_req,res,_next)=>{
  console.error("Unhandled API error:",e.message);
- const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED","USAGE_LIMIT_EXCEEDED","USAGE_COST_LIMIT_EXCEEDED","USAGE_COST_RATES_REQUIRED","USAGE_RESERVATION_EXPIRED","RECOVERY_EMAIL_NOT_CONFIGURED","RECOVERY_EMAIL_DELIVERY_FAILED"].includes(e.code)?e.code:undefined;
+ const code=typeof e.code==="string"&&["AETHER_CORE_NOT_CONFIGURED","AETHER_CORE_UNREACHABLE","AETHER_CORE_MODEL_UNAVAILABLE","AETHER_CORE_UPSTREAM_ERROR","PROVIDER_BILLING_EXHAUSTED","PROVIDER_AUTH_FAILED","PROVIDER_RATE_LIMITED","PROVIDER_UNAVAILABLE","PROVIDER_UPSTREAM_ERROR","PROVIDER_RESPONSE_INVALID","CANVA_NOT_CONFIGURED","CANVA_NOT_CONNECTED","CANVA_AUTH_FAILED","CANVA_PERMISSION_DENIED","CANVA_RATE_LIMITED","CANVA_REAUTHENTICATION_REQUIRED","CANVA_TOKEN_FAILED","CANVA_CREDENTIALS_INVALID","CANVA_UNAVAILABLE","CANVA_UPSTREAM_ERROR","USAGE_LIMIT_EXCEEDED","USAGE_COST_LIMIT_EXCEEDED","USAGE_COST_RATES_REQUIRED","USAGE_RESERVATION_EXPIRED","RECOVERY_EMAIL_NOT_CONFIGURED","RECOVERY_EMAIL_DELIVERY_FAILED"].includes(e.code)?e.code:undefined;
  const upstreamStatus=code&&Number.isInteger(e.upstreamStatus)?e.upstreamStatus:undefined;
  res.status(e.status||500).json({error:e.status?e.message:"Internal server error.",...(code?{code}:{}),...(upstreamStatus?{upstreamStatus}:{})});
 });

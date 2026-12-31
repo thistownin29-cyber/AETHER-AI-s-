@@ -76,6 +76,8 @@ $("#sports-form")?.addEventListener("submit",async event=>{
  }catch(error){setStatus(error.message||"Sports lookup failed.",true);}
  finally{button.disabled=false;}
 });
-window.addEventListener("aether:workspace-ready",loadSports);
-// Cloud sports data is account-scoped. Load it only after authentication;
-// the signed-out landing page must not probe protected endpoints.
+function ensureSports(){if(window.aetherApi)void loadSports();}
+window.addEventListener("aether:workspace-ready",()=>{if(!$("#sports-section")?.classList.contains("hidden"))ensureSports();});
+window.addEventListener("aether:section-activated",event=>{if(event.detail?.sectionId==="sports-section")ensureSports();});
+window.addEventListener("aether:workspace-hidden",()=>{loaded=false;});
+// Cloud sports data is requested on first use, after authentication.

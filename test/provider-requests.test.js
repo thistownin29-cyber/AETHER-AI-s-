@@ -153,3 +153,44 @@ test("empty provider output is rejected instead of being saved as a successful a
   error=>error.status===502&&/empty response/.test(error.message)
  );
 });
+
+test("OpenRouter structured text parts are normalized into a reply string",async t=>{
+ mockFetch(t,jsonResponse({choices:[{message:{content:[{type:"text",text:"First part"},{type:"text",text:"Second part"}]}}]}));
+ const text=await requestProvider("openrouter","test-openrouter-key","openai/gpt-test",messages);
+ assert.equal(text,"First part\nSecond part");
+});
+
+test("malformed successful provider payloads become safe response errors",async t=>{
+ mockFetch(t,jsonResponse({output:{unexpected:true}}));
+ await assert.rejects(
+  requestProvider("openai","test-openai-key","gpt-test",messages),
+  error=>error.status===502&&error.code==="PROVIDER_RESPONSE_INVALID"
+ );
+});
+
+test("generic upstream errors do not expose upstream details or secrets",async t=>{
+ mockFetch(t,jsonResponse({error:{message:"private upstream secret: sk-test-secret"}},500));
+ await assert.rejects(
+  requestProvider("openai","test-openai-key","gpt-test",messages),
+  error=>{
+   assert.equal(error.status,502);
+   assert.equal(error.code,"PROVIDER_UPSTREAM_ERROR");
+   assert.doesNotMatch(error.message,/private upstream secret|sk-test-secret/);
+   assert.match(error.message,/HTTP 500/);
+   return true;
+  }
+ );
+});
+
+test("provider transport failures are retryable and do not leak network details",async t=>{
+ mockFetch(t,()=>{throw new Error("private socket detail");});
+ await assert.rejects(
+  requestProvider("openai","test-openai-key","gpt-test",messages),
+  error=>{
+   assert.equal(error.status,502);
+   assert.equal(error.code,"PROVIDER_UNAVAILABLE");
+   assert.doesNotMatch(error.message,/private socket detail/);
+   return true;
+  }
+ );
+});

@@ -3,12 +3,14 @@
 
   const canvas = document.querySelector("#landing-orbit-canvas");
   if (canvas) {
+    const authView = document.querySelector("#auth-view");
     const context = canvas.getContext("2d", {alpha: true});
     const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let width = 0;
     let height = 0;
     let dpr = 1;
     let frame = 0;
+    let last = 0;
     let points = [];
     let seed = 41;
 
@@ -16,7 +18,8 @@
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion"));
+    const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion") || window.AetherPerformance?.isReduced());
+    const available = () => !document.hidden && !authView?.classList.contains("hidden");
     const color = (alpha, cyan = false) => cyan ? `rgba(139,216,192,${alpha})` : `rgba(181,244,207,${alpha})`;
 
     function resize() {
@@ -24,11 +27,12 @@
       if (!rect.width || !rect.height || !context) return;
       width = rect.width;
       height = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, window.AetherPerformance?.pixelRatioCap(1.5) || 1.5);
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(2200, Math.max(900, Math.round(width * height / 240)));
+      const baseCount = Math.min(2200, Math.max(900, Math.round(width * height / 240)));
+      const count = window.AetherPerformance?.isConstrained() ? Math.max(300, Math.round(baseCount * 0.45)) : baseCount;
       seed = 41;
       points = Array.from({length: count}, (_, index) => {
         const phi = Math.acos(1 - 2 * (index + 0.5) / count);
@@ -47,7 +51,12 @@
 
     function draw(now) {
       frame = 0;
-      if (!context || !width || !height || document.hidden) return;
+      if (!context || !width || !height || !available()) return;
+      if (!reduced() && now - last < (window.AetherPerformance?.frameInterval() || 40)) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      last = now;
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width, height) * 0.34;
@@ -97,11 +106,12 @@
       }
       context.restore();
 
-      if (!reduced() && !document.hidden) frame = requestAnimationFrame(draw);
+      if (!reduced() && available()) frame = requestAnimationFrame(draw);
     }
 
     function start() {
-      if (!frame && !document.hidden && !reduced()) frame = requestAnimationFrame(draw);
+      if (!available()) return;
+      if (!frame && !reduced()) frame = requestAnimationFrame(draw);
       else if (reduced()) draw(performance.now());
     }
     function stop() {
@@ -116,6 +126,10 @@
     window.addEventListener("pagehide", stop, {once: true});
     window.addEventListener("pageshow", () => { resize(); start(); });
     motionQuery?.addEventListener?.("change", () => { stop(); start(); });
+    if (authView) new MutationObserver(() => {
+      if (!available()) stop();
+      else start();
+    }).observe(authView, {attributes: true, attributeFilter: ["class"]});
     new MutationObserver(() => {
       if (document.documentElement.classList.contains("reduce-motion")) { stop(); draw(performance.now()); }
       else start();

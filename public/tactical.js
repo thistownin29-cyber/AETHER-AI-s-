@@ -68,7 +68,7 @@
   let active = false;
   let points = [];
 
-  const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion"));
+  const reduced = () => Boolean(motionQuery?.matches || document.documentElement.classList.contains("reduce-motion") || window.AetherPerformance?.isReduced());
   const rgba = (color, alpha) => `rgba(${color},${alpha})`;
   const byId = id => document.getElementById(id);
 
@@ -77,13 +77,16 @@
     if (!rect.width || !rect.height) return false;
     width = rect.width;
     height = rect.height;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, window.AetherPerformance?.pixelRatioCap(1.5) || 1.5);
     canvas.width = Math.max(1, Math.round(width * dpr));
     canvas.height = Math.max(1, Math.round(height * dpr));
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.min(1050, Math.max(360, Math.round(width * height / 1900)));
+    const constrained = Boolean(window.AetherPerformance?.isConstrained());
+    const count = constrained
+      ? Math.min(360, Math.max(160, Math.round(width * height / 4200)))
+      : Math.min(1050, Math.max(360, Math.round(width * height / 1900)));
     points = Array.from({length: count}, (_, index) => {
       const phi = Math.acos(1 - 2 * (index + 0.5) / count);
       const theta = Math.PI * (1 + Math.sqrt(5)) * index;
@@ -102,7 +105,7 @@
   function draw(now) {
     raf = 0;
     if (!active || document.hidden || !ctx || !width || !height) return;
-    if (!reduced() && now - last < 40) {
+    if (!reduced() && now - last < (window.AetherPerformance?.frameInterval() || 40)) {
       raf = requestAnimationFrame(draw);
       return;
     }
@@ -217,7 +220,8 @@
   }
 
   function syncCanvas() {
-    const visible = body.classList.contains("workspace-active") && !workspace.classList.contains("hidden") && getComputedStyle(stage).display !== "none";
+    const section = [...document.querySelectorAll(".section-view")].find(item => !item.classList.contains("hidden"))?.id;
+    const visible = body.classList.contains("workspace-active") && !workspace.classList.contains("hidden") && ["chat-section", "dashboard-section"].includes(section) && getComputedStyle(stage).display !== "none";
     if (visible) start();
     else stop();
   }

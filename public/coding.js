@@ -94,4 +94,8 @@ function importProject(fileBlob){
 q('#code-import')?.addEventListener('click',()=>q('#code-import-input').click());
 q('#code-import-input')?.addEventListener('change',e=>{importProject(e.currentTarget.files?.[0]);e.currentTarget.value='';});
 
-window.addEventListener('aether:workspace-ready', boot);
+let codingBooted=false;
+function ensureCodingStudio(){if(codingBooted)return;codingBooted=true;boot();}
+window.addEventListener('aether:workspace-ready',()=>{if(!q('#coding-section')?.classList.contains('hidden'))ensureCodingStudio();});
+window.addEventListener('aether:section-activated',event=>{if(event.detail?.sectionId==='coding-section')ensureCodingStudio();});
+window.addEventListener('aether:workspace-hidden',()=>{codingBooted=false;});
