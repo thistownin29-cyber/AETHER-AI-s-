@@ -216,6 +216,7 @@ try{
     throw new Error(message);
    }
    assert(typeof data?.reply==='string'&&data.reply.trim(),'AI response did not contain a non-empty reply');
+   assert(typeof conversationId==='string'&&conversationId.length>0,'AI response did not include a conversation ID');
    await page.locator('#chat-messages .chat-message.assistant').last().waitFor({state:'visible',timeout:30000});
    await screenshot('live-auth-desktop-ai-chat.png');
    return {httpStatus:response.status(),conversationCreated:Boolean(conversationId),replyLength:data.reply.length,modelOverride:auditModel,responseModel:data.model||null};

@@ -24,7 +24,7 @@ function report(overrides={}){
  return {
   health:healthy,
   checks:[{status:"passed"}],
-  cleanup:[{status:"deleted"}],
+  cleanup:[{type:"conversation",status:"deleted"},{type:"session",status:"logged-out"}],
   summary:{failed:0,blocked:0,consoleErrors:0,pageErrors:0,failedRequests:0,httpErrors:0},
   aiGenerationVerified:true,
   ...overrides
@@ -85,6 +85,8 @@ test("audit pass requires health, clean checks, and required AI proof",()=>{
  assert.equal(isAuditPassed(report({health:{status:503,body:{status:"unavailable"}}}),{requireAi:true}),false);
  assert.equal(isAuditPassed(report({checks:[{status:"blocked"}]}),{requireAi:true}),false);
  assert.equal(isAuditPassed(report({fatal:"registration failed"}),{requireAi:true}),false);
+ assert.equal(isAuditPassed(report({cleanup:[{type:"session",status:"logged-out"}]}),{requireAi:true}),false,"conversation deletion is required");
+ assert.equal(isAuditPassed(report({cleanup:[{type:"conversation",status:"deleted"}]}),{requireAi:true}),false,"logout cleanup is required");
 });
 
 test("unexpected errors and failed cleanup prevent a passing audit",()=>{

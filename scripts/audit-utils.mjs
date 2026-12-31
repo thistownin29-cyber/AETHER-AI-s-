@@ -55,6 +55,8 @@ export function isAuditPassed(report,{requireAi=false}={}){
  const summary=report.summary||{};
  const failedCheck=(report.checks||[]).some(item=>item.status==="failed"||item.status==="blocked");
  const failedCleanup=(report.cleanup||[]).some(item=>item.status==="failed");
+ const deletedConversation=(report.cleanup||[]).some(item=>item.type==="conversation"&&item.status==="deleted");
+ const loggedOut=(report.cleanup||[]).some(item=>item.type==="session"&&item.status==="logged-out");
  return Boolean(
   isHealthy(report.health)&&
   !report.fatal&&
@@ -66,6 +68,6 @@ export function isAuditPassed(report,{requireAi=false}={}){
   !summary.pageErrors&&
   !summary.failedRequests&&
   !summary.httpErrors&&
-  (!requireAi||report.aiGenerationVerified===true)
+  (!requireAi||(report.aiGenerationVerified===true&&deletedConversation&&loggedOut))
  );
 }
