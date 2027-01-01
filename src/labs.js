@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {isDeepStrictEqual} from "node:util";
 import {pool} from "./db.js";
 
 const item=z.record(z.string(),z.unknown());
@@ -16,6 +17,17 @@ const preferencesSchema=z.object({
  voice:z.string().trim().max(100).optional(),
  notifications:z.object({briefings:z.boolean().optional(),productUpdates:z.boolean().optional(),security:z.boolean().optional()}).strict().optional()
 }).strict();
+const larpSessionSchema=z.object({
+ id:z.string().trim().min(1).max(100),
+ name:z.string().trim().min(1).max(100),
+ character:z.string().trim().min(1).max(120),
+ goal:z.string().trim().min(1).max(500),
+ boundaries:z.string().trim().min(1).max(500),
+ safeWord:z.string().trim().min(1).max(80),
+ notes:z.string().trim().max(1000).default(""),
+ createdAt:z.string().datetime({offset:true}),
+ updatedAt:z.string().datetime({offset:true})
+}).strict();
 const stateSchema=z.object({
  preferences:preferencesSchema.optional(),
  experiments:z.array(item).max(50).optional(),
@@ -26,7 +38,8 @@ const stateSchema=z.object({
  workflowRuns:z.array(item).max(100).optional(),
  visionSessions:z.array(item).max(50).optional(),
  knowledgeSessions:z.array(item).max(50).optional(),
- audioSessions:z.array(item).max(50).optional()
+ audioSessions:z.array(item).max(50).optional(),
+ larpSessions:z.array(larpSessionSchema).max(20).optional()
 }).strict();
 
 function unsafeKeys(value,seen=new Set()){
@@ -60,7 +73,9 @@ export async function updateLabsState(req,res){
  );
  res.json({state:result.rows[0].state,updatedAt:result.rows[0].updated_at,source:"account"});
 }
-const sameItem=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+// JSONB object key order is not stable. Compare JSON values semantically so a
+// harmless reorder cannot be mistaken for a concurrent edit.
+const sameItem=(left,right)=>isDeepStrictEqual(left,right);
 const itemKey=item=>String(item.id);
 function uniqueItems(items){
  if(!items.every(item=>item&&typeof item==="object"&&!Array.isArray(item)&&(typeof item.id==="string"||typeof item.id==="number")&&String(item.id)))return false;
@@ -111,21 +126,27 @@ async function updateLabsCollectionWithDiff(req,res,name,items,baseItems){
   await client.query("COMMIT");res.json({state:result.rows[0].state,updatedAt:result.rows[0].updated_at,source:"account"});
  }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}
 }
+const labsCollectionNames=new Set(["experiments","prompts","agents","workflows","codeProjects","workflowRuns","visionSessions","knowledgeSessions","audioSessions","larpSessions"]);
+export function validateLabsCollection(body){
+ const name=body?.collection;
+ if(!Object.hasOwn(stateSchema.shape,name||"")||!labsCollectionNames.has(name))return {error:"Choose a supported Labs collection."};
+ const parsed=stateSchema.shape[name].safeParse(body?.items);
+ if(!parsed.success||unsafeKeys(body?.items)||unsafeKeys(parsed.data))return {error:"Labs collection contains an unsupported or malformed value."};
+ if(JSON.stringify(parsed.data).length>18000)return {error:"Labs collection is too large. Remove some saved items and try again."};
+ const baseItems=body?.baseItems;
+ if(baseItems===undefined)return {name,items:parsed.data};
+ const base=stateSchema.shape[name].safeParse(baseItems);
+ if(!base.success||unsafeKeys(baseItems)||unsafeKeys(base.data))return {error:"Labs collection base contains an unsupported or malformed value."};
+ return {name,items:parsed.data,baseItems:base.data};
+}
 export async function updateLabsCollection(req,res){
- const name=req.body?.collection;
- if(!Object.hasOwn(stateSchema.shape,name||"")||!["experiments","prompts","agents","workflows","codeProjects","workflowRuns","visionSessions","knowledgeSessions","audioSessions"].includes(name))return res.status(400).json({error:"Choose a supported Labs collection."});
- const parsed=stateSchema.shape[name].safeParse(req.body?.items);
- if(!parsed.success||unsafeKeys(req.body?.items)||unsafeKeys(parsed.data))return res.status(400).json({error:"Labs collection contains an unsupported or malformed value."});
- if(JSON.stringify(parsed.data).length>18000)return res.status(400).json({error:"Labs collection is too large. Remove some saved items and try again."});
- const baseItems=req.body?.baseItems;
- if(baseItems!==undefined){
-  const base=stateSchema.shape[name].safeParse(baseItems);
-  if(!base.success||unsafeKeys(baseItems)||unsafeKeys(base.data))return res.status(400).json({error:"Labs collection base contains an unsupported or malformed value."});
-  return updateLabsCollectionWithDiff(req,res,name,parsed.data,base.data);
- }
+ const validated=validateLabsCollection(req.body);
+ if(validated.error)return res.status(400).json({error:validated.error});
+ const {name,items,baseItems}=validated;
+ if(baseItems!==undefined)return updateLabsCollectionWithDiff(req,res,name,items,baseItems);
  const result=await pool.query(
   "INSERT INTO labs_workspace_state(user_id,state) VALUES($1,jsonb_build_object($2::text,$3::jsonb)) ON CONFLICT(user_id) DO UPDATE SET state=labs_workspace_state.state||jsonb_build_object($2::text,$3::jsonb),updated_at=now() RETURNING state,updated_at",
-  [req.user.id,name,JSON.stringify(parsed.data)]
+  [req.user.id,name,JSON.stringify(items)]
  );
  res.json({state:result.rows[0].state,updatedAt:result.rows[0].updated_at,source:"account"});
 }
