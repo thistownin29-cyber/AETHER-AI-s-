@@ -71,3 +71,50 @@
 .larp-empty{margin:16px 0;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:12px;color:#b7c5d2}
 @media(max-width:650px){.larp-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.larp-tab{width:100%}.larp-panel-heading{display:block}.larp-panel-heading .count-chip{display:inline-block;margin-top:12px}.larp-resource-grid{grid-template-columns:1fr}.larp-search{max-width:none}}
 @media(prefers-reduced-motion:reduce){#roleplay-section *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Account-backed LARP session planner */
+.larp-planner{margin-top:24px;padding:20px;border:1px solid rgba(151,178,255,.18);border-radius:18px;background:linear-gradient(145deg,rgba(20,28,43,.96),rgba(13,19,31,.96))}
+.larp-planner-heading{margin:0 0 12px;align-items:flex-start}
+.larp-planner-heading h3{margin:7px 0;color:#edf5fc;font-size:22px;letter-spacing:-.03em}
+.larp-planner-heading .muted{max-width:760px;line-height:1.6}
+.larp-planner-note{margin:0 0 16px;padding:11px 13px;border-left:2px solid rgba(255,210,140,.5);border-radius:0 9px 9px 0;background:rgba(255,190,105,.055);color:#d7c4a7;font-size:11px;line-height:1.6}
+.larp-session-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.larp-session-form label{display:grid;gap:6px;margin:0;color:#b7c5d2;font-size:11px;font-weight:600}
+.larp-session-form input,.larp-session-form textarea{width:100%;min-height:44px;padding:10px 11px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:#0d131d;color:#edf5fc;font:13px/1.5 inherit;resize:vertical}
+.larp-session-form textarea{min-height:68px}
+.larp-session-form .larp-wide{grid-column:1/-1}
+.larp-session-form-actions{display:flex;flex-wrap:wrap;gap:10px}
+.larp-session-form-actions .button{width:auto;min-width:150px}
+.larp-session-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+.larp-session-toolbar .chat-status{flex:1;margin:0;min-height:20px;line-height:1.5}
+.larp-session-toolbar .chat-status.error{color:#ff9b9b}
+.larp-session-toolbar .chat-status.success{color:#8df7c5}
+.larp-session-toolbar .text-button{min-height:44px;padding:0 4px;white-space:nowrap}
+.larp-planner .larp-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px}
+.larp-planner .larp-list-heading h4{margin:0;color:#edf5fc;font-size:15px}
+.larp-planner .larp-list-heading span{color:#8fa3b2;font-size:11px}
+.larp-session-list{display:grid;gap:10px}
+.larp-session-card{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;min-width:0;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.025)}
+.larp-session-card>div:first-child{min-width:0}
+.larp-session-card h4{margin:0 0 6px;color:#edf5fc;font-size:15px;overflow-wrap:anywhere}
+.larp-session-card p{margin:0 0 7px;color:#9eafbd;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.larp-session-card small{color:#748899;font-size:10px}
+.larp-session-actions{display:flex;flex:0 0 auto;gap:7px}
+.larp-session-actions .button{min-height:38px;padding:8px 11px;font-size:11px!important}
+.larp-session-actions .larp-delete{color:#ffb0bd}
+.larp-session-list .larp-empty{margin:0}
+@media(max-width:650px){
+ .larp-planner{padding:16px}
+ .larp-planner-heading{display:block}
+ .larp-planner-heading .count-chip{display:inline-block;margin-top:12px}
+ .larp-session-form{grid-template-columns:1fr}
+ .larp-session-form .larp-wide{grid-column:auto}
+ .larp-session-form-actions{flex-direction:column}
+ .larp-session-form-actions .button{width:100%;min-width:0}
+ .larp-session-toolbar{align-items:flex-start;flex-direction:column;gap:4px}
+ .larp-session-toolbar .text-button{align-self:flex-start}
+ .larp-session-card{flex-direction:column;gap:12px}
+ .larp-session-actions{width:100%}
+ .larp-session-actions .button{flex:1}
+}
+@media(max-width:380px){.larp-session-actions{flex-direction:column}.larp-session-actions .button{width:100%}}
