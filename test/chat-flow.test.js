@@ -86,7 +86,8 @@ test("chat commits messages, usage, and a replayable receipt through a local pro
  assert.ok(styleMessage);assert.match(styleMessage.content,/Nova/);assert.match(styleMessage.content,/clear bullet points/);assert.doesNotMatch(styleMessage.content,/private-voice-id|twilio/);
  const connectionMessage=inferenceRequests[0].messages.find(message=>message.role==="system"&&message.content.includes("AI PROVIDER CONNECTION AWARENESS"));
  assert.ok(connectionMessage);assert.match(connectionMessage.content,/AETHER Core/);assert.match(connectionMessage.content,/Canva is not configured on this AETHER server/);assert.match(connectionMessage.content,/Chat-host\/Arena connector sessions are separate/);
- assert.equal(first.body.connections.aiProviders.length,5);assert.equal(first.body.connections.canva.connected,false);
+ assert.equal(first.body.connections.aiProviders.length,7); // Nemotron and Adnyeus are explicit server-managed selections.
+ assert.equal(first.body.connections.canva.connected,false);
  const second=response();await chat(request(),second);
  assert.equal(second.statusCode,200);assert.equal(second.body.idempotentReplay,true);assert.equal(second.body.reply,"Local test answer");assert.equal(providerCalls,1);assert.equal(state.messages.length,2);
 });

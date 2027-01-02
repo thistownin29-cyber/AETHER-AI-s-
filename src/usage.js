@@ -1,7 +1,7 @@
 import {pool} from "./db.js";
 import {estimateTokens} from "./platform-utils.js";
 
-const PROVIDERS=new Set(["aether","auto","openai","anthropic","gemini","openrouter"]);
+const PROVIDERS=new Set(["aether","nemotron","adnyeus","auto","openai","anthropic","gemini","openrouter"]);
 const DEFAULT_OUTPUT_ALLOWANCE=1024;
 
 export function usageError(message,code="USAGE_LIMIT_EXCEEDED"){
@@ -15,7 +15,7 @@ function outputAllowance(value){
 
 export function ratesForProvider(rates,provider){
  if(!rates||typeof rates!=="object"||Array.isArray(rates))return null;
- const selected=rates[provider==="auto"?"aether":provider]||rates[provider];
+ const selected=rates[provider==="auto"||provider==="nemotron"?"aether":provider]||rates[provider];
  if(!selected||typeof selected!=="object"||Array.isArray(selected))return null;
  const input=Number(selected.inputPerMillion),output=Number(selected.outputPerMillion);
  if(!Number.isFinite(input)||!Number.isFinite(output)||input<0||output<0)return null;

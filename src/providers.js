@@ -3,9 +3,13 @@ import {pool} from "./db.js";
 import {config} from "./config.js";
 import {aetherCoreStatus,probeAetherCore,requestAetherCore,listAetherModels} from "./aether-core.js";
 import {selectAetherModel,resolveAetherModel} from "./aether-core-utils.js";
+import {assertGeneralProviderAllowed} from "./external-ai.js";
+import {ADNYEUS_MODEL,listAdnyeusModels,probeAdnyeusSite,requestAdnyeusBridge} from "./adnyeus.js";
 
 const providers={
  aether:{label:"AETHER Core",defaultModel:resolveAetherModel(config.AETHER_MODEL_NAME),endpoint:null},
+ nemotron:{label:"Nemotron · AETHER Core",defaultModel:config.AETHER_NEMOTRON_MODEL_NAME||"",endpoint:null},
+ adnyeus:{label:"Adnyeus · local text bridge",defaultModel:ADNYEUS_MODEL,endpoint:null},
  openai:{label:"OpenAI",defaultModel:"gpt-4.1-mini",endpoint:"https://api.openai.com/v1/responses"},
  anthropic:{label:"Claude",defaultModel:"claude-opus-5-6",endpoint:"https://api.anthropic.com/v1/messages"},
  gemini:{label:"Gemini",defaultModel:"gemini-2.5-flash"},
@@ -18,32 +22,67 @@ function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-
 function decrypt(row){const decipher=createDecipheriv("aes-256-gcm",key(),Buffer.from(row.iv,"base64"));decipher.setAuthTag(Buffer.from(row.auth_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.ciphertext,"base64")),decipher.final()]).toString("utf8");}
 const providerCapabilities={
  aether:["self-hosted text generation","task-aware model selection","no personal API key"],
+ nemotron:["optional Nemotron model through AETHER Core","live compatible model catalog","no separate provider key"],
+ adnyeus:["text-only local bridge generation","fixed adnyeus model","no tools or desktop actions"],
  openai:["OpenAI Responses text generation","live model catalog when connected"],
  anthropic:["Claude Messages text generation","live model catalog when connected"],
  gemini:["Gemini text generation","live model catalog when connected"],
  openrouter:["OpenRouter chat completions","aggregate model catalog when connected"]
 };
-export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel,isNative:id==="aether",capabilities:providerCapabilities[id]}));
+export const providerInfo=Object.entries(providers).map(([id,p])=>({id,label:p.label,defaultModel:p.defaultModel,isNative:["aether","nemotron"].includes(id),serverManaged:isServerManagedProvider(id),capabilities:providerCapabilities[id]}));
+// Nemotron is an optional model selection on the server-managed AETHER Core
+// endpoint, not a separate provider or an implicit automatic fallback.
+export function resolveProviderId(provider){
+ return provider==="nemotron"?"aether":provider;
+}
+export function isServerManagedProvider(provider){
+ return ["aether","nemotron","adnyeus"].includes(provider);
+}
+async function adnyeusConnection(){
+ const configured=Boolean(config.ADNYEUS_SITE_URL&&config.ADNYEUS_SITE_KEY);
+ if(!configured)return {configured:false,reachable:false,reason:"not_configured",description:"Set ADNYEUS_SITE_URL and ADNYEUS_SITE_KEY on the AETHER server to enable the text-only local bridge."};
+ try{
+  const probe=await probeAdnyeusSite({url:config.ADNYEUS_SITE_URL,apiKey:config.ADNYEUS_SITE_KEY});
+  return {configured:true,reachable:probe.connected,reason:null,description:probe.notice};
+ }catch(error){
+  return {configured:true,reachable:false,reason:error.code||"unreachable",description:error.message};
+ }
+}
 export async function listProviders(req,res){
- const core=await probeAetherCore();
- const q=await pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id]);
+ const [core,adnyeus,q]=await Promise.all([probeAetherCore(),adnyeusConnection(),pool.query("SELECT c.provider, true AS has_key, (p.accepted_at IS NOT NULL AND p.revoked_at IS NULL) AS consented FROM provider_credentials c LEFT JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider WHERE c.user_id=$1",[req.user.id])]);
  res.json({providers:providerInfo.map(p=>{
-  if(p.id==="aether")return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,setupRequired:core.reason==="not_configured",description:core.description,reason:core.reason};
+  if(p.id==="adnyeus")return {...p,hasKey:false,consented:false,connected:adnyeus.reachable,configured:adnyeus.configured,reachable:adnyeus.reachable,setupRequired:!adnyeus.configured,description:adnyeus.description,reason:adnyeus.reason};
+  if(isServerManagedProvider(p.id))return {...p,hasKey:false,consented:false,connected:core.reachable,configured:core.configured,reachable:core.reachable,setupRequired:core.reason==="not_configured",description:p.id==="nemotron"?"Optional Nemotron selection through the configured AETHER Core compatible endpoint; choose a live model ID.":core.description,reason:core.reason};
   const row=q.rows.find(r=>r.provider===p.id);
   return {...p,hasKey:Boolean(row),consented:Boolean(row?.consented),connected:Boolean(row?.consented),configured:Boolean(row?.consented)};
  })});
 }
 export async function listModels(req,res){
- const provider=String(req.query.provider||"");
- if(!providers[provider])return res.status(400).json({error:"Choose a supported provider."});
+ const requestedProvider=String(req.query.provider||"");
+ assertGeneralProviderAllowed(requestedProvider);
+ if(!Object.hasOwn(providers,requestedProvider))return res.status(400).json({error:"Choose a supported provider."});
+ const provider=resolveProviderId(requestedProvider);
+ if(provider==="adnyeus"){
+  if(!config.ADNYEUS_SITE_URL||!config.ADNYEUS_SITE_KEY)return res.status(409).json({error:"Adnyeus is not configured. Set ADNYEUS_SITE_URL and ADNYEUS_SITE_KEY on the AETHER server.",code:"ADNYEUS_NOT_CONFIGURED"});
+  try{
+   const models=await listAdnyeusModels({url:config.ADNYEUS_SITE_URL,apiKey:config.ADNYEUS_SITE_KEY});
+   return res.json({provider:"adnyeus",models,source:"live Adnyeus text bridge"});
+  }catch(error){return res.status(error.status||502).json({error:error.message||"Could not load the Adnyeus text bridge.",code:error.code});}
+ }
  if(provider==="aether"){
   const core=await probeAetherCore();
   if(!core.reachable)return res.status(409).json({error:core.reason==="not_configured"?CORE_SETUP_MESSAGE:core.description+" Check that your Ollama or vLLM server is running and its HTTPS endpoint is reachable from the AETHER server.",code:core.reason==="not_configured"?"AETHER_CORE_NOT_CONFIGURED":"AETHER_CORE_UNREACHABLE"});
   try{
-   const models=await listAetherModels();
-   const defaultModel=resolveAetherModel(config.AETHER_MODEL_NAME);
-   if(!models.some(item=>item.id===defaultModel))models.unshift({id:defaultModel,name:(defaultModel===config.AETHER_MODEL_NAME?"Configured default · ":"Compatibility default · ")+defaultModel,contextLength:null});
-   return res.json({provider,models:models.slice(0,500),source:"live AETHER inference-host catalog"});
+   let models=await listAetherModels();
+   if(requestedProvider==="nemotron"){
+    const configuredNemotron=config.AETHER_NEMOTRON_MODEL_NAME;
+    models=models.filter(item=>/nemotron/i.test(item.id+" "+item.name)||item.id===configuredNemotron);
+    if(!models.length)return res.status(409).json({error:"The live AETHER Core catalog did not contain a Nemotron-identified model. Verify the endpoint and model ID; AETHER will not substitute an unrelated model.",code:"NEMOTRON_MODEL_UNAVAILABLE"});
+   }else{
+    const defaultModel=resolveAetherModel(config.AETHER_MODEL_NAME);
+    if(!models.some(item=>item.id===defaultModel))models.unshift({id:defaultModel,name:(defaultModel===config.AETHER_MODEL_NAME?"Configured default · ":"Compatibility default · ")+defaultModel,contextLength:null});
+   }
+   return res.json({provider:requestedProvider,models:models.slice(0,500),source:"live AETHER inference-host catalog",...(requestedProvider==="nemotron"?{defaultModel:config.AETHER_NEMOTRON_MODEL_NAME||null}:{})});
   }catch(error){return res.status(error.status||502).json({error:error.message||"Could not load AETHER Core models."});}
  }
  const apiKey=await credential(req.user.id,provider);
@@ -72,7 +111,7 @@ export async function verifyProviderKey(provider,apiKey){
   gemini:{url:"https://generativelanguage.googleapis.com/v1beta/models",headers:{"x-goog-api-key":apiKey}},
   openrouter:{url:"https://openrouter.ai/api/v1/key",headers:{Authorization:"Bearer "+apiKey}}
  };
- const target=endpoints[provider];
+ const target=Object.hasOwn(endpoints,provider)?endpoints[provider]:null;
  if(!target)throw Object.assign(new Error("Choose a supported provider."),{status:400});
  try{
   const response=await fetch(target.url,{method:"GET",headers:target.headers,signal:AbortSignal.timeout(15000),redirect:"error"});
@@ -94,9 +133,9 @@ export async function verifyProviderKey(provider,apiKey){
   throw Object.assign(new Error("Could not verify the provider key because the provider could not be reached. Try again."),{status:502});
  }
 }
-export async function saveProvider(req,res){const {provider,apiKey,consent}=req.body??{};if(provider==="aether")return res.status(400).json({error:"AETHER Core is managed by your AETHER server, not by a personal API key."});if(!providers[provider]||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});if(consent!==true)return res.status(403).json({error:"Review the connection disclosure and explicitly approve this provider before connecting."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey),client=await pool.connect();try{await client.query("BEGIN");await client.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);await client.query("INSERT INTO provider_connection_consents(user_id,provider,disclosure_version,accepted_at,revoked_at) VALUES($1,$2,'provider-v1-2026-12',now(),NULL) ON CONFLICT(user_id,provider) DO UPDATE SET disclosure_version=EXCLUDED.disclosure_version,accepted_at=now(),revoked_at=NULL",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(201).json({connected:true,provider,consentRecorded:true});}
-export async function removeProvider(req,res){const {provider}=req.params;if(!providers[provider])return res.status(400).json({error:"Unknown provider."});const client=await pool.connect();try{await client.query("BEGIN");await client.query("UPDATE provider_connection_consents SET revoked_at=now() WHERE user_id=$1 AND provider=$2 AND revoked_at IS NULL",[req.user.id,provider]);await client.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(204).end();}
-async function credential(userId,provider){if(provider==="aether")return config.AETHER_MODEL_BASE_URL?(config.AETHER_MODEL_API_KEY||"aether-core-server-managed"):null;const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
+export async function saveProvider(req,res){const {provider,apiKey,consent}=req.body??{};assertGeneralProviderAllowed(provider);if(isServerManagedProvider(provider))return res.status(400).json({error:"Server-managed model selections are configured on the AETHER server, not by a personal API key."});if(!Object.hasOwn(providers,provider)||typeof apiKey!=="string"||apiKey.length<12||apiKey.length>500)return res.status(400).json({error:"Choose a supported provider and enter a valid API key."});if(consent!==true)return res.status(403).json({error:"Review the connection disclosure and explicitly approve this provider before connecting."});await verifyProviderKey(provider,apiKey);const encrypted=encrypt(apiKey),client=await pool.connect();try{await client.query("BEGIN");await client.query("INSERT INTO provider_credentials(user_id,provider,ciphertext,iv,auth_tag) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id,provider) DO UPDATE SET ciphertext=EXCLUDED.ciphertext,iv=EXCLUDED.iv,auth_tag=EXCLUDED.auth_tag,updated_at=now()",[req.user.id,provider,encrypted.ciphertext,encrypted.iv,encrypted.tag]);await client.query("INSERT INTO provider_connection_consents(user_id,provider,disclosure_version,accepted_at,revoked_at) VALUES($1,$2,'provider-v1-2026-12',now(),NULL) ON CONFLICT(user_id,provider) DO UPDATE SET disclosure_version=EXCLUDED.disclosure_version,accepted_at=now(),revoked_at=NULL",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(201).json({connected:true,provider,consentRecorded:true});}
+export async function removeProvider(req,res){const {provider}=req.params;assertGeneralProviderAllowed(provider);if(isServerManagedProvider(provider))return res.status(400).json({error:"Server-managed model selections cannot be disconnected as personal provider keys."});if(!Object.hasOwn(providers,provider))return res.status(400).json({error:"Unknown provider."});const client=await pool.connect();try{await client.query("BEGIN");await client.query("UPDATE provider_connection_consents SET revoked_at=now() WHERE user_id=$1 AND provider=$2 AND revoked_at IS NULL",[req.user.id,provider]);await client.query("DELETE FROM provider_credentials WHERE user_id=$1 AND provider=$2",[req.user.id,provider]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}finally{client.release();}res.status(204).end();}
+async function credential(userId,provider){provider=resolveProviderId(provider);if(provider==="adnyeus")return config.ADNYEUS_SITE_URL&&config.ADNYEUS_SITE_KEY?config.ADNYEUS_SITE_KEY:null;if(provider==="aether")return config.AETHER_MODEL_BASE_URL?(config.AETHER_MODEL_API_KEY||"aether-core-server-managed"):null;const q=await pool.query("SELECT c.ciphertext,c.iv,c.auth_tag FROM provider_credentials c JOIN provider_connection_consents p ON p.user_id=c.user_id AND p.provider=c.provider AND p.revoked_at IS NULL WHERE c.user_id=$1 AND c.provider=$2",[userId,provider]);return q.rows[0]?decrypt(q.rows[0]):null;}
 
 function textFromParts(parts){
  if(typeof parts==="string")return parts;
@@ -125,8 +164,14 @@ function extractProviderText(provider,data){
 }
 
 export async function requestProvider(provider,apiKey,model,messages,options={}){
- const spec=providers[provider];
+ assertGeneralProviderAllowed(provider);
+ provider=resolveProviderId(provider);
+ const spec=Object.hasOwn(providers,provider)?providers[provider]:null;
  if(!spec)throw Object.assign(new Error("Choose a supported AI provider."),{status:400});
+ if(provider==="adnyeus"){
+  if(!config.ADNYEUS_SITE_URL||!config.ADNYEUS_SITE_KEY)throw Object.assign(new Error("Adnyeus is not configured. Set ADNYEUS_SITE_URL and ADNYEUS_SITE_KEY on the AETHER server."),{status:409,code:"ADNYEUS_NOT_CONFIGURED"});
+  return await requestAdnyeusBridge({url:config.ADNYEUS_SITE_URL,apiKey,model:model||ADNYEUS_MODEL,messages,maxTokens:options.maxTokens??256});
+ }
  let url=spec.endpoint,headers={"Content-Type":"application/json"},body;
  const system=messages.filter(m=>m.role==="system").map(m=>m.content).filter(Boolean).join("\n\n");
  if(provider==="aether")return await requestAetherCore(messages,model,options);
@@ -156,26 +201,32 @@ export async function requestProvider(provider,apiKey,model,messages,options={})
  return text.trim();
 }
 export async function generateReply(userId,requestedProvider,requestedModel,messages,capability="general",options={}){
+ assertGeneralProviderAllowed(requestedProvider);
  const automatic=requestedProvider==="auto";
  const order=automatic?["aether"]:[requestedProvider];
  if(requestedModel!==undefined&&(typeof requestedModel!=="string"||! /^@?[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)))throw Object.assign(new Error("Invalid model identifier."),{status:400});
+ if(!automatic&&!Object.hasOwn(providers,requestedProvider))throw Object.assign(new Error("Choose a supported AI provider."),{status:400});
+ if(requestedProvider==="nemotron"&&!requestedModel&&!config.AETHER_NEMOTRON_MODEL_NAME)throw Object.assign(new Error("Choose a Nemotron model from the live AETHER Core catalog, or configure AETHER_NEMOTRON_MODEL_NAME on the server."),{status:400,code:"NEMOTRON_MODEL_REQUIRED"});
+ if(requestedProvider==="adnyeus"&&requestedModel&&requestedModel!==ADNYEUS_MODEL)throw Object.assign(new Error("The Adnyeus bridge accepts only the model name 'adnyeus'."),{status:400,code:"ADNYEUS_MODEL_INVALID"});
  let lastError=null,foundCredential=false;
- for(const provider of order){
-  if(!providers[provider])continue;
-  const apiKey=await credential(userId,provider);
+ for(const requested of order){
+  const provider=resolveProviderId(requested);
+  if(!Object.hasOwn(providers,provider))continue;
+  const apiKey=await credential(userId,requested);
   if(!apiKey)continue;
   foundCredential=true;
   const model=provider==="aether"
-   ?selectAetherModel(capability,requestedModel,providers[provider].defaultModel,{
+   ?requested==="nemotron"?requestedModel||config.AETHER_NEMOTRON_MODEL_NAME:selectAetherModel(capability,requestedModel,providers[provider].defaultModel,{
     coding:config.AETHER_MODEL_CODING,research:config.AETHER_MODEL_RESEARCH,quant:config.AETHER_MODEL_QUANT,
     sports:config.AETHER_MODEL_SPORTS,creative:config.AETHER_MODEL_CREATIVE,planning:config.AETHER_MODEL_PLANNING,
     analysis:config.AETHER_MODEL_ANALYSIS
    })
    :requestedModel||providers[provider].defaultModel;
-  try{return {provider,model,text:await requestProvider(provider,apiKey,model,messages,options)};}
+  try{return {provider:requested,model,text:await requestProvider(provider,apiKey,model,messages,options)};}
   catch(error){lastError=error;if(!automatic||requestedModel!==undefined)throw error;}
  }
  if(lastError)throw lastError;
- if(!foundCredential&&(automatic||requestedProvider==="aether"))throw coreSetupError();
+ if(!foundCredential&&requestedProvider==="adnyeus")throw Object.assign(new Error("Adnyeus is not configured. Set ADNYEUS_SITE_URL and ADNYEUS_SITE_KEY on the AETHER server, then start its local text bridge."),{status:409,code:"ADNYEUS_NOT_CONFIGURED"});
+ if(!foundCredential&&(automatic||isServerManagedProvider(requestedProvider)))throw coreSetupError();
  throw Object.assign(new Error(!foundCredential?"That provider is not connected. Add its API key and explicitly select it in Settings first.":"No selected provider could complete the request."),{status:409});
 }

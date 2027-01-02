@@ -10,7 +10,7 @@ const preferencesSchema=z.object({
  animations:z.boolean().optional(),
  sidebar:z.enum(["expanded","collapsed"]).optional(),
  widgets:z.array(z.enum(["activity","providers","projects","recent"])).max(4).optional(),
- defaultProvider:z.enum(["auto","aether","openai","anthropic","gemini","openrouter"]).optional(),
+ defaultProvider:z.enum(["auto","aether","nemotron","adnyeus","openai","anthropic","gemini","openrouter"]).optional(),
  defaultModel:z.string().trim().max(100).regex(/^@?[a-zA-Z0-9._:/-]{1,100}$/).optional(),
  personality:z.enum(["friendly","professional","concise","humorous","futuristic"]).optional(),
  language:z.string().trim().max(20).regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?$/).optional(),

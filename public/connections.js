@@ -219,17 +219,34 @@ $("#canva-disconnect")?.addEventListener("click", async () => {
     setCanvaStatus("Canva disconnected from AETHER. Saved tokens and metadata sharing were removed.");
   } catch (error) { setCanvaStatus(error.message, true); }
 });
+async function loadExternalAiStatus() {
+  const root = $("#external-ai-status");
+  if (!root) return;
+  try {
+    const data = await canvaApi("/api/integrations/external-ai");
+    const nemotron = data?.nemotron?.status || "status unavailable";
+    const adnyeus = data?.adnyeus?.status || "status unavailable";
+    const adnyeusDetail = data?.adnyeus?.error ? " · " + data.adnyeus.error : "";
+    root.textContent = "Nemotron: " + nemotron + " (explicit AETHER Core model selection; Auto never uses it). Adnyeus: " + adnyeus + adnyeusDetail + " (text-only local bridge when configured; no tools, MCP, or desktop actions). ARTEX: disabled for general AI and customer calls.";
+  } catch (error) {
+    root.textContent = "Integration status unavailable: " + error.message;
+  }
+}
 window.addEventListener("aether:workspace-ready", () => {
   void loadCanvaStatus();
+  void loadExternalAiStatus();
   handleCanvaCallback();
 });
 window.addEventListener("aether:workspace-hidden", () => {
   canvaStatus = null;
   canvaDesignRequest++;
   setCanvaStatus("");
+  const externalStatus = $("#external-ai-status");
+  if (externalStatus) externalStatus.textContent = "Sign in to view integration status.";
 });
 window.aetherLoadCanva = loadCanvaStatus;
 if (document.body.classList.contains("workspace-active")) {
   void loadCanvaStatus();
+  void loadExternalAiStatus();
   handleCanvaCallback();
 }

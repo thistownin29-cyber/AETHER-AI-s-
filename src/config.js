@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { z } from "zod";
 import {isSecureAetherModelUrl,isSecureAetherCatalogUrl} from "./aether-core-utils.js";
+import {isSafeAdnyeusBridgeUrl} from "./external-ai.js";
+import {isSafeAdnyeusSiteUrl} from "./adnyeus.js";
 
 const schema=z.object({
  NODE_ENV:z.enum(["development","test","production"]).default("development"),
@@ -30,6 +32,10 @@ const schema=z.object({
  AETHER_MODEL_API_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(500).optional()),
  AETHER_MODEL_CATALOG_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(isSecureAetherCatalogUrl,"Use HTTPS for remote model catalog URLs without embedded credentials or fragments.").optional()),
  AETHER_MODEL_NAME:z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/).default("qwen3.5:4b"),
+ AETHER_NEMOTRON_MODEL_NAME:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/).optional()),
+ ADNYEUS_OLLAMA_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(isSafeAdnyeusBridgeUrl,"Use a loopback-only HTTP Ollama base URL without credentials, query parameters, or a path.").optional()),
+ ADNYEUS_SITE_URL:z.preprocess(v=>v===""?undefined:v,z.string().url().refine(isSafeAdnyeusSiteUrl,"Use the loopback-only Adnyeus /v1 base URL without credentials, query parameters, or another path.").optional()),
+ ADNYEUS_SITE_KEY:z.preprocess(v=>v===""?undefined:v,z.string().min(32).max(500).regex(/^\S+$/,"Adnyeus bridge keys cannot contain whitespace.").optional()),
  AETHER_MODEL_CODING:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/).optional()),
  AETHER_MODEL_RESEARCH:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/).optional()),
  AETHER_MODEL_QUANT:z.preprocess(v=>v===""?undefined:v,z.string().min(1).max(100).regex(/^@?[a-zA-Z0-9._:/-]+$/).optional()),
