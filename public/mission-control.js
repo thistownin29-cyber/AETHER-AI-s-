@@ -32,7 +32,7 @@
 
   const provider = document.querySelector("#provider-select");
   const mode = document.querySelector("#work-mode");
-  const providerLabels = {auto: "AUTO", aether: "CORE", openai: "OPENAI", anthropic: "CLAUDE", gemini: "GEMINI", openrouter: "OPENROUTER"};
+  const providerLabels = {auto: "AUTO", aether: "CORE", nemotron: "NEMOTRON", adnyeus: "ADNYEUS", openai: "OPENAI", anthropic: "CLAUDE", gemini: "GEMINI", openrouter: "OPENROUTER"};
   const modeLabels = {unified: "UNIFIED", standard: "STANDARD", deep: "DEEP WORK"};
 
   function syncMissionTelemetry() {

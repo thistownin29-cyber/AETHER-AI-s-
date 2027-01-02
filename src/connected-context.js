@@ -1,6 +1,6 @@
 import {pool} from "./db.js";
 import {config} from "./config.js";
-import {providerInfo} from "./providers.js";
+import {providerInfo,isServerManagedProvider} from "./providers.js";
 import {getCanvaChatContext} from "./canva.js";
 
 function unavailableProviders(){
@@ -15,9 +15,13 @@ export async function getAIProviderSnapshot(userId){
   return unavailableProviders();
  }
  return providerInfo.map(provider=>{
-  if(provider.id==="aether"){
+  if(provider.id==="adnyeus"){
+   const configured=Boolean(config.ADNYEUS_SITE_URL&&config.ADNYEUS_SITE_KEY);
+   return {...provider,hasKey:false,consented:false,connected:null,configured,reachable:null,status:configured?"configured_not_probed":"not_configured",statusDetail:configured?"Adnyeus is configured as a text-only local bridge; live reachability was not checked for this chat. System context and tools are not forwarded.":"Set ADNYEUS_SITE_URL and ADNYEUS_SITE_KEY on the AETHER server to enable the local text bridge."};
+  }
+  if(isServerManagedProvider(provider.id)){
    const configured=Boolean(config.AETHER_MODEL_BASE_URL);
-   return {...provider,hasKey:false,consented:false,connected:null,configured,reachable:null,status:configured?"configured_not_probed":"not_configured",statusDetail:configured?"Server configuration exists; live model-host reachability was not checked for this chat.":"No server-managed AETHER Core endpoint is configured."};
+   return {...provider,hasKey:false,consented:false,connected:null,configured,reachable:null,status:configured?"configured_not_probed":"not_configured",statusDetail:configured?(provider.id==="nemotron"?"Nemotron is an explicit model selection through the server-managed AETHER Core endpoint; live catalog reachability was not checked for this chat.":"Server configuration exists; live model-host reachability was not checked for this chat."):"No server-managed AETHER Core endpoint is configured."};
   }
   const row=result.rows.find(item=>item.provider===provider.id);
   const hasKey=Boolean(row),consented=Boolean(row?.consented),connected=hasKey&&consented;
@@ -39,7 +43,7 @@ export function formatProviderContext(providers,requestedProvider="auto",request
  const selectedId=providerId==="auto"?"aether":providerId;
  const selected=providers.find(provider=>provider.id===selectedId);
  const lines=providers.map(provider=>"- "+provider.label+": "+providerStatus(provider)+". Capabilities: "+(provider.capabilities?.join(", ")||"text generation")+". Default model: "+provider.defaultModel+".").join("\n");
- const model=typeof requestedModel==="string"&&/^@?[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)?requestedModel:(selected?.defaultModel||"task-based default");
+ const model=typeof requestedModel==="string"&&/^@?[a-zA-Z0-9._:/-]{1,100}$/.test(requestedModel)?requestedModel:(selected?.defaultModel||(providerId==="nemotron"?"choose a live Nemotron model":"task-based default"));
  const selection=providerId==="auto"?"Auto requests AETHER Core only; external providers are never automatic fallbacks.":"Explicitly requested "+(selected?.label||providerId)+".";
  return "AI PROVIDER CONNECTION AWARENESS (server-derived, not live health verification):\n"+lines+"\nRequest selection: "+selection+" Model: "+model+". Use this information to recommend an appropriate connected provider when asked; do not claim to switch providers, use an unconnected key, or receive another provider's data. Only the provider selected for this request receives this context.";
 }

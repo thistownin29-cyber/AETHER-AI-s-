@@ -93,6 +93,7 @@ function renderModels(){
 }
 async function loadCatalog(provider){
  const catalogProvider=provider==="auto"?"aether":provider,requestId=++state.catalogRequest;state.catalogProvider=catalogProvider;
+ const maxTokens=$("#labs-max-tokens");if(catalogProvider==="adnyeus"&&maxTokens&&Number(maxTokens.value)>512)maxTokens.value="512";
  if(!state.connected.has(catalogProvider)){state.models=[];renderModels();return;}
  try{
   const data=await request(`/api/providers/models?provider=${encodeURIComponent(catalogProvider)}`);
